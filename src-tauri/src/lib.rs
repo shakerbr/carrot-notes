@@ -862,10 +862,84 @@ fn note_min_size() -> tauri::Size {
     tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT))
 }
 
+struct NoteWindowPrefs {
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+    always_on_top: Option<bool>,
+}
+
+fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<NoteWindowPrefs> {
+    let path = get_notes_path(app_handle).ok()?;
+    if !path.exists() {
+        return None;
+    }
+    let notes_json = fs::read_to_string(&path).ok()?;
+    let notes = parse_notes_array(&notes_json).ok()?;
+    notes
+        .into_iter()
+        .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(id))
+        .map(|note| NoteWindowPrefs {
+            x: note.get("x").and_then(|v| v.as_f64()),
+            y: note.get("y").and_then(|v| v.as_f64()),
+            width: note.get("width").and_then(|v| v.as_f64()),
+            height: note.get("height").and_then(|v| v.as_f64()),
+            always_on_top: note.get("alwaysOnTop").and_then(|v| v.as_bool()),
+        })
+}
+
+fn resolve_note_window_prefs(
+    app_handle: &tauri::AppHandle,
+    id: &str,
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+    always_on_top: Option<bool>,
+) -> NoteWindowPrefs {
+    match load_note_window_prefs(app_handle, id) {
+        Some(stored) => NoteWindowPrefs {
+            x: x.or(stored.x),
+            y: y.or(stored.y),
+            width: width.or(stored.width),
+            height: height.or(stored.height),
+            always_on_top: always_on_top.or(stored.always_on_top),
+        },
+        None => NoteWindowPrefs {
+            x,
+            y,
+            width,
+            height,
+            always_on_top,
+        },
+    }
+}
+
+fn apply_note_geometry(
+    win: &tauri::WebviewWindow,
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> Result<(), String> {
+    if let (Some(px), Some(py)) = (x, y) {
+        win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(px, py)))
+            .map_err(|e| e.to_string())?;
+    }
+    if let (Some(w), Some(h)) = (width, height) {
+        let w = w.max(NOTE_MIN_WIDTH);
+        let h = h.max(NOTE_MIN_HEIGHT);
+        win.set_size(tauri::Size::Logical(tauri::LogicalSize::new(w, h)))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn reveal_note_window_now(
     window: tauri::WebviewWindow,
     note_id: String,
-    always_on_top: Option<bool>,
+    always_on_top: bool,
 ) {
     let win = window.clone();
     let _ = window.run_on_main_thread(move || {
@@ -877,9 +951,7 @@ fn reveal_note_window_now(
             return;
         }
         let _ = win.set_focus();
-        if let Some(aot) = always_on_top {
-            let _ = apply_always_on_top(&win, aot, Some(&note_id));
-        }
+        let _ = apply_always_on_top(&win, always_on_top, Some(&note_id));
     });
 }
 
@@ -1020,9 +1092,23 @@ async fn sync_notes_to_cloud(
     }
 }
 
+/// Show and focus the dashboard when a second app launch is redirected here.
+fn focus_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.show();
+        }
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            focus_main_window(app);
+        }))
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
