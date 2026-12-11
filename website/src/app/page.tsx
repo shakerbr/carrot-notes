@@ -15,13 +15,12 @@ const FEATURES = [
     ),
     items: [
       "Independent floating note windows",
-      "WYSIWYG editing — bold, italic, underline, strikethrough",
+      "WYSIWYG editing — bold, italic, underline, strikethrough, and highlight",
+      "In-note find (Ctrl+F) with live match highlighting and navigation",
+      "Carrot note menu with customizable pin-to-toolbar actions",
       "Bullets, numbered lists, and interactive checklists",
-      "Keyboard shortcuts (Ctrl+B/I/U, Ctrl+Shift+L/O/C, Ctrl+S)",
-      "Per-note colors, fonts, and sizes",
-      "Temporary notes (excluded from sync until named)",
-      "Autosave or manual save with unsaved indicators",
-      "Read-only mode — global, default, or per-note",
+      "Per-note color schemes applied across menus, inputs, and highlights",
+      "Temporary notes, autosave/manual save, and read-only lock",
     ],
   },
   {
@@ -35,13 +34,13 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Grid preview of all notes",
-      "Float, archive, pin, rename, duplicate, delete",
+      "Instant full-text search across titles and note bodies",
+      "Custom global hotkey to create a note or toggle the dashboard",
+      "In-app auto-updater with live download progress and one-click install",
+      "Start on Boot and single-instance tray guard",
       "System / Light / Dark appearance",
+      "Always-on-top per note with saved window position and size",
       "System tray with pinned and recent notes",
-      "Always-on-top per note",
-      "Dock / taskbar entries (Linux)",
-      "Remembers window position and size",
     ],
   },
   {
@@ -250,8 +249,8 @@ export default function HomePage() {
 
               <article className="screenshot-card">
                 <div className="screenshot-card-text">
-                  <h3>Note toolbar</h3>
-                  <p>Save, lock, color, font, formatting, and always-on-top — everything in reach.</p>
+                  <h3>Note toolbar &amp; Carrot menu</h3>
+                  <p>Find, highlight, lock, theme, font, formatting, and pinnable quick actions — everything in reach.</p>
                 </div>
                 <div className="screenshot-media">
                   <img
@@ -269,7 +268,7 @@ export default function HomePage() {
                 <div className="screenshot-card-text">
                   <h3>Dashboard</h3>
                   <p>
-                    Manage all your notes from one place — create, float, archive, pin, and preview at a glance.
+                    Search, preview, float, pin, and organize all your notes from one clean view.
                   </p>
                 </div>
                 <div className="screenshot-media">
@@ -304,7 +303,7 @@ export default function HomePage() {
               <article className="screenshot-card">
                 <div className="screenshot-card-text">
                   <h3>Preferences</h3>
-                  <p>Appearance, autosave, default formatting, custom fonts, and note colors.</p>
+                  <p>Appearance, global hotkey, Start on Boot, autosave, custom fonts, and note colors.</p>
                 </div>
                 <div className="screenshot-media">
                   <ThemeScreenshot

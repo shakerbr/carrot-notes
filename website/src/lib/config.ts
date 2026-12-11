@@ -9,7 +9,7 @@ export const SITE = {
   issues: "https://github.com/shakerbr/carrot-notes/issues",
   version: "0.2.0",
   versionTag: "v0.2.0",
-  releaseHighlight: "Full-text & in-note search, custom global hotkey, and Carrot note menu",
+  releaseHighlight: "Text highlighting, live update progress, and full theme coverage",
   author: "Shaker Br",
   license: "MIT",
   downloads: {

@@ -7,7 +7,10 @@
     if (global.CarrotMarked && global.CarrotMarked.marked) {
       const html = global.CarrotMarked.marked.parse(md);
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      const text = (doc.body.textContent || '').replace(/\s+\n/g, '\n').trim();
+      const text = (doc.body.textContent || '')
+        .replace(/==([^=\n]+)==/g, '$1')
+        .replace(/\s+\n/g, '\n')
+        .trim();
       return text;
     }
     return md.trim();
