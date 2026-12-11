@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build (e.g. v0.2.1)"
+        description: "Release tag to build (e.g. v0.3.0)"
         required: true
         type: string
 
@@ -16,9 +16,9 @@ permissions:
   actions: write
 
 jobs:
-  build-linux:
-    name: Build & Publish Linux Bundles
-    runs-on: ubuntu-22.04
+  prepare:
+    name: Prepare GitHub Release
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       version: ${{ steps.meta.outputs.version }}
@@ -31,12 +31,40 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
+      - name: Ensure GitHub Release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "Carrot Notes ${TAG}" \
+              --generate-notes
+          fi
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: prepare
+    fail-fast: false
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - platform: linux-x64
+            os: ubuntu-22.04
+          - platform: windows-x64
+            os: windows-latest
+          - platform: macos-universal
+            os: macos-latest
+
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.meta.outputs.tag }}
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install Linux Tauri & packaging dependencies
+        if: matrix.platform == 'linux-x64'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -57,49 +85,62 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-universal' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          key: ${{ matrix.platform }}
 
       - name: Install JS dependencies & build vendor bundle
         run: |
           npm ci
           npm run build:vendor
 
-      - name: Build Linux bundles (.deb, .rpm, .AppImage)
+      - name: Build & Upload Linux bundles (.deb, .rpm, .AppImage)
+        if: matrix.platform == 'linux-x64'
         env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
           APPIMAGE_EXTRACT_AND_RUN: "1"
           NO_STRIP: "true"
         run: |
           ./node_modules/.bin/tauri build --bundles deb,rpm,appimage
-          ls -lh src-tauri/target/release/bundle/deb/*.deb \
-                 src-tauri/target/release/bundle/rpm/*.rpm \
-                 src-tauri/target/release/bundle/appimage/*.AppImage
-
-      - name: Create or update GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
           DEB=$(ls src-tauri/target/release/bundle/deb/*.deb | head -n 1)
           RPM=$(ls src-tauri/target/release/bundle/rpm/*.rpm | head -n 1)
           APPIMAGE=$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -n 1)
+          ls -lh "$DEB" "$RPM" "$APPIMAGE"
+          gh release upload "$TAG" "$DEB" "$RPM" "$APPIMAGE" --clobber
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$DEB" "$RPM" "$APPIMAGE" --clobber
-          else
-            gh release create "$TAG" \
-              --title "Carrot Notes ${TAG}" \
-              --generate-notes \
-              "$DEB" "$RPM" "$APPIMAGE"
-          fi
+      - name: Build & Upload Windows installers (.msi, .exe)
+        if: matrix.platform == 'windows-x64'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          npx tauri build --bundles msi,nsis
+          $msi = Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" | Select-Object -First 1 -ExpandProperty FullName
+          $exe = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" | Select-Object -First 1 -ExpandProperty FullName
+          Get-Item $msi, $exe | Format-Table Name, Length
+          gh release upload $env:TAG $msi $exe --clobber
+
+      - name: Build & Upload macOS Universal bundle (.dmg)
+        if: matrix.platform == 'macos-universal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          ./node_modules/.bin/tauri build --target universal-apple-darwin --bundles dmg
+          DMG=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -n 1)
+          ls -lh "$DMG"
+          gh release upload "$TAG" "$DMG" --clobber
 
   update-website-config:
     name: Sync Website Download Links
-    needs: build-linux
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -108,10 +149,10 @@ jobs:
           ref: main
           token: ${{ github.token }}
 
-      - name: Bump website/src/lib/config.ts to ${{ needs.build-linux.outputs.tag }}
+      - name: Bump website/src/lib/config.ts to ${{ needs.prepare.outputs.tag }}
         env:
-          TAG: ${{ needs.build-linux.outputs.tag }}
-          VERSION: ${{ needs.build-linux.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           node -e '
             const fs = require("fs");
@@ -129,6 +170,14 @@ jobs:
               /appImage:\s*\n?\s*"https:\/\/github\.com\/shakerbr\/carrot-notes\/releases\/download\/[^"]+"/,
               `appImage:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_amd64.AppImage"`
             );
+            src = src.replace(
+              /windowsExe:\s*\n?\s*"https:\/\/github\.com\/shakerbr\/carrot-notes\/releases\/download\/[^"]+"/,
+              `windowsExe:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_x64-setup.exe"`
+            );
+            src = src.replace(
+              /macosDmg:\s*\n?\s*"https:\/\/github\.com\/shakerbr\/carrot-notes\/releases\/download\/[^"]+"/,
+              `macosDmg:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_universal.dmg"`
+            );
             fs.writeFileSync(file, src);
           '
           git diff website/src/lib/config.ts
@@ -136,7 +185,7 @@ jobs:
       - name: Commit, push, and trigger website deploy
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build-linux.outputs.tag }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           if git diff --quiet website/src/lib/config.ts; then
             echo "website/src/lib/config.ts already up to date for ${TAG}"

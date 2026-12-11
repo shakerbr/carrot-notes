@@ -14,13 +14,13 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Independent floating note windows",
+      "Independent floating note windows with custom context menus",
       "WYSIWYG editing — bold, italic, underline, strikethrough, and highlight",
+      "Tags & multi-reminders per note with native desktop notifications",
       "In-note find (Ctrl+F) with live match highlighting and navigation",
       "Carrot note menu with customizable pin-to-toolbar actions",
       "Bullets, numbered lists, and interactive checklists",
-      "Per-note color schemes applied across menus, inputs, and highlights",
-      "Temporary notes, autosave/manual save, and read-only lock",
+      "Per-note color schemes, custom fonts, autosave, and read-only lock",
     ],
   },
   {
@@ -34,12 +34,12 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Instant full-text search across titles and note bodies",
+      "Instant full-text search and one-click #tag filtering",
+      "Always on Top for both floating notes and the Dashboard",
       "Custom global hotkey to create a note or toggle the dashboard",
       "In-app auto-updater with live download progress and one-click install",
       "Start on Boot and single-instance tray guard",
       "System / Light / Dark appearance",
-      "Always-on-top per note with saved window position and size",
       "System tray with pinned and recent notes",
     ],
   },
@@ -55,11 +55,11 @@ const FEATURES = [
     ),
     items: [
       "Local folder — JSON backup + individual .md files",
-      "Cloud — POST to your own endpoint (Bearer token)",
-      "Manual, on-save, or scheduled sync",
-      "Deleted notes archived to deleted/ on sync",
-      "Restore from sync — recover deleted or overwritten notes",
-      "Danger zone with typed confirmation",
+      "Nextcloud / WebDAV — native Rust WebDAV client",
+      "Self-hosted Cloud — REST API + Docker Compose reference server",
+      "Conflict resolution modal — Keep Local, Keep Remote, or Keep Both",
+      "Symmetric .zip backup & Markdown (.md) folder import/export",
+      "Restore from sync & collapsible Danger Zone across all sources",
     ],
     link: { href: "/docs/cloud-sync", label: "Self-hosted cloud sync API →" },
   },
@@ -72,9 +72,9 @@ const FEATURES = [
     ),
     items: [
       "Notes stored locally on your machine",
-      "Markdown export via sync folder",
-      "No telemetry or bundled cloud service",
-      "Self-hosted sync when you want it",
+      "Full-fidelity .zip and plain Markdown (.md) portability",
+      "Strict Content Security Policy (script-src 'self')",
+      "No telemetry, no accounts, and no bundled cloud service",
       "Temporary notes never leave your device until named",
     ],
   },
@@ -267,13 +267,13 @@ export default function HomePage() {
 
               <article className="screenshot-card">
                 <div className="screenshot-card-text">
-                  <h3>Note toolbar &amp; Carrot menu</h3>
-                  <p>Find, highlight, lock, theme, font, formatting, and pinnable quick actions — everything in reach.</p>
+                  <h3>Tags &amp; reminders</h3>
+                  <p>Organize with #tags and attach multiple reminders per note with a custom date &amp; time picker and native notifications.</p>
                 </div>
                 <div className="screenshot-media">
                   <img
-                    src="/assets/screenshots/note-toolbar.png"
-                    alt="Note window toolbar with labeled controls"
+                    src="/assets/screenshots/note-reminders-tags.png"
+                    alt="Floating note with Reminders bar and checklist"
                     className="screenshot-img"
                     loading="lazy"
                   />
@@ -303,8 +303,8 @@ export default function HomePage() {
                 <div className="screenshot-card-text">
                   <h3>Sync &amp; Cloud</h3>
                   <p>
-                    Local folder sync, self-hosted cloud, restore from backup, and a danger zone for
-                    cleanup.{" "}
+                    Unified Local Folder, Nextcloud / WebDAV, and self-hosted Cloud sync with live status
+                    dots, conflict resolution, and .zip/.md import &amp; export.{" "}
                     <Link href="/docs/cloud-sync">Self-hosted cloud sync API →</Link>
                   </p>
                 </div>
@@ -341,10 +341,9 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Platform</span>
-            <h2 className="section-title">Built for Linux</h2>
+            <h2 className="section-title">Linux-first, cross-platform ready</h2>
             <p className="section-subtitle">
-              Carrot Notes is Linux-first. Windows and macOS builds may work but
-              have not been validated in this release.
+              Built and verified on Linux with automated Windows and macOS installers on every release.
             </p>
           </div>
 
@@ -363,17 +362,17 @@ export default function HomePage() {
                   <td className="status-primary">
                     Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora
                   </td>
-                  <td>.deb, AppImage, .rpm</td>
+                  <td>.deb, .rpm, AppImage, Flatpak</td>
                 </tr>
                 <tr>
                   <td><strong>Windows</strong></td>
-                  <td className="status-muted">May build via Tauri</td>
-                  <td>Not officially tested</td>
+                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
+                  <td>.exe (NSIS), .msi</td>
                 </tr>
                 <tr>
                   <td><strong>macOS</strong></td>
-                  <td className="status-muted">May build via Tauri</td>
-                  <td>Not officially tested</td>
+                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
+                  <td>Universal .dmg (Apple Silicon + Intel)</td>
                 </tr>
               </tbody>
             </table>

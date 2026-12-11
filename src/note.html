@@ -76,6 +76,24 @@
               </button>
             </span>
           </div>
+          <div class="carrot-menu-row" data-carrot-action="tags">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              <span>Tags</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span id="note-tags-menu-count" class="carrot-menu-badge" style="display: none;">0</span>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="reminder">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span>Reminder</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span id="note-reminder-menu-dot" class="carrot-menu-dot" style="display: none;"></span>
+            </span>
+          </div>
           <div class="carrot-menu-sep"></div>
           <div class="carrot-menu-row" data-carrot-action="save">
             <span class="carrot-menu-item-label">
@@ -375,7 +393,11 @@
     <div id="sub-toolbar"></div>
 
     <!-- In-Note Find Bar (Ctrl+F) -->
-    <div id="note-find-bar" class="note-find-bar no-drag" style="display: none;">
+    <div id="note-find-bar" class="note-floating-bar note-find-bar no-drag" style="display: none;">
+      <svg class="note-bar-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
       <input
         type="text"
         id="note-find-input"
@@ -386,9 +408,213 @@
         aria-label="Find in note"
       />
       <span id="note-find-count" class="note-find-count">0/0</span>
-      <button type="button" id="note-find-prev" class="note-find-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
-      <button type="button" id="note-find-next" class="note-find-btn" title="Next match (Enter)" aria-label="Next match">↓</button>
-      <button type="button" id="note-find-close" class="note-find-btn" title="Close (Esc)" aria-label="Close find">&times;</button>
+      <button type="button" id="note-find-prev" class="note-bar-icon-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </button>
+      <button type="button" id="note-find-next" class="note-bar-icon-btn" title="Next match (Enter)" aria-label="Next match">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+      <button type="button" id="note-find-close" class="note-bar-icon-btn" title="Close (Esc)" aria-label="Close find">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <!-- Collapsible Note Tags Bar -->
+    <div id="note-tags-bar" class="note-floating-bar note-tags-bar no-drag" style="display: none;">
+      <div class="note-bar-row">
+        <svg class="note-bar-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+          <line x1="7" y1="7" x2="7.01" y2="7"></line>
+        </svg>
+        <input
+          type="text"
+          id="note-tag-input"
+          class="note-bar-input"
+          placeholder="Add tag and press Enter…"
+          list="note-existing-tags-list"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Add tag"
+        />
+        <datalist id="note-existing-tags-list"></datalist>
+        <button type="button" id="note-tags-close" class="note-bar-icon-btn" title="Close (Esc)" aria-label="Close tags">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="note-tags-chips" class="note-tags-chips"></div>
+    </div>
+
+    <!-- Collapsible Reminders Bar (opened on demand via Carrot menu or right-click) -->
+    <div id="note-reminders-strip" class="note-floating-bar note-reminders-bar no-drag" style="display: none;">
+      <div class="note-rem-bar-header">
+        <span class="note-rem-bar-title">
+          <svg class="note-bar-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>Reminders</span>
+          <span id="note-rem-bar-count" class="note-rem-bar-count" style="display: none;">0</span>
+        </span>
+        <div class="note-rem-bar-actions">
+          <button type="button" id="note-reminders-add-btn" class="note-rem-add-pill" title="Add reminder">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add</span>
+          </button>
+          <button type="button" id="note-reminders-strip-close" class="note-bar-icon-btn" title="Close (Esc)" aria-label="Close reminders bar">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div id="note-reminders-pills" class="note-rem-list"></div>
+    </div>
+
+    <!-- Unified Floating Reminder Popover (Single-Piece Date & Time Picker) -->
+    <div id="note-reminder-bar" class="note-reminder-popover no-drag" style="display: none;">
+      <div class="rem-header">
+        <span class="rem-title">
+          <svg class="note-bar-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="note-reminder-summary">Add Reminder</span>
+        </span>
+        <div class="rem-header-actions">
+          <button type="button" id="note-reminder-clear" class="note-bar-text-btn" title="Clear all reminders" style="display: none;">Clear all</button>
+          <button type="button" id="note-reminder-close" class="note-bar-icon-btn" title="Close (Esc)" aria-label="Close reminder">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="rem-presets">
+        <button type="button" class="rem-preset-btn" data-reminder-mins="15">+15m</button>
+        <button type="button" class="rem-preset-btn" data-reminder-mins="60">+1h</button>
+        <button type="button" class="rem-preset-btn" data-reminder-preset="tonight6">6 PM</button>
+        <button type="button" class="rem-preset-btn" data-reminder-preset="tomorrow9">9 AM</button>
+      </div>
+
+      <div class="rem-calendar">
+        <div class="rem-cal-nav">
+          <button type="button" id="note-cal-prev" class="note-bar-icon-btn" title="Previous month" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="rem-cal-selects">
+            <button type="button" id="note-cal-month-btn" class="rem-cal-trigger" aria-label="Choose month">
+              <span id="note-cal-month-text">December</span>
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <button type="button" id="note-cal-year-btn" class="rem-cal-trigger" aria-label="Choose year">
+              <span id="note-cal-year-text">2026</span>
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+          </div>
+          <button type="button" id="note-cal-next" class="note-bar-icon-btn" title="Next month" aria-label="Next month">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
+        <!-- Custom Month Grid View -->
+        <div id="note-cal-months-grid" class="rem-picker-grid" style="display: none;"></div>
+        <!-- Custom Year Grid View -->
+        <div id="note-cal-years-grid" class="rem-picker-grid" style="display: none;"></div>
+
+        <!-- Days Grid View -->
+        <div id="note-cal-days-view">
+          <div class="rem-cal-weekdays">
+            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+          </div>
+          <div id="note-cal-days" class="rem-cal-days"></div>
+        </div>
+      </div>
+
+      <div class="rem-footer">
+        <div class="rem-time-group" aria-label="Time">
+          <button type="button" id="note-time-dec" class="rem-step-btn" title="-15 minutes" aria-label="Decrease time">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+          <input type="text" id="note-reminder-hour" class="rem-time-num" inputmode="numeric" maxlength="2" value="09" aria-label="Hour" />
+          <span class="rem-time-sep">:</span>
+          <input type="text" id="note-reminder-minute" class="rem-time-num" inputmode="numeric" maxlength="2" value="00" aria-label="Minute" />
+          <button type="button" id="note-time-inc" class="rem-step-btn" title="+15 minutes" aria-label="Increase time">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+          <div class="rem-ampm-seg" role="group" aria-label="AM or PM">
+            <button type="button" class="rem-ampm-opt" data-period="AM">AM</button>
+            <button type="button" class="rem-ampm-opt" data-period="PM">PM</button>
+          </div>
+        </div>
+        <button type="button" id="note-reminder-set" class="rem-set-btn">Add</button>
+      </div>
+    </div>
+
+    <!-- Custom Styled Right-Click Context Menu -->
+    <div id="note-context-menu" class="note-context-menu no-drag" role="menu" style="display: none;">
+      <button type="button" class="note-ctx-item" data-ctx-action="cut" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+          <span>Cut</span>
+        </span>
+        <span class="note-ctx-shortcut">Ctrl+X</span>
+      </button>
+      <button type="button" class="note-ctx-item" data-ctx-action="copy" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span>Copy</span>
+        </span>
+        <span class="note-ctx-shortcut">Ctrl+C</span>
+      </button>
+      <button type="button" class="note-ctx-item" data-ctx-action="paste" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+          <span>Paste</span>
+        </span>
+        <span class="note-ctx-shortcut">Ctrl+V</span>
+      </button>
+      <button type="button" class="note-ctx-item" data-ctx-action="select-all" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 8h10"></path><path d="M7 12h10"></path><path d="M7 16h6"></path></svg>
+          <span>Select All</span>
+        </span>
+        <span class="note-ctx-shortcut">Ctrl+A</span>
+      </button>
+      <div class="note-ctx-sep"></div>
+      <div class="note-ctx-format-row" id="note-ctx-format-row">
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="bold" title="Bold (Ctrl+B)">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>
+        </button>
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="italic" title="Italic (Ctrl+I)">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
+        </button>
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="strike" title="Strikethrough">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><path d="M16 6C16 6 14.5 4 12 4C9.5 4 8 5.5 8 7.5C8 9 9 10 11 10.5"></path><path d="M8 18C8 18 9.5 20 12 20C14.5 20 16 18.5 16 16.5C16 15.5 15.5 14.5 14 14"></path></svg>
+        </button>
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="code" title="Inline Code">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        </button>
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="taskList" title="Checklist">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        </button>
+      </div>
+      <div class="note-ctx-sep"></div>
+      <button type="button" class="note-ctx-item" data-ctx-action="find" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Find in Note</span>
+        </span>
+        <span class="note-ctx-shortcut">Ctrl+F</span>
+      </button>
+      <button type="button" class="note-ctx-item" data-ctx-action="tags" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+          <span>Tags</span>
+        </span>
+      </button>
+      <button type="button" class="note-ctx-item" data-ctx-action="reminder" role="menuitem">
+        <span class="note-ctx-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span>Reminder</span>
+        </span>
+      </button>
     </div>
 
     <!-- Markdown editor -->
@@ -407,6 +633,6 @@
   <script src="vendor/tiptap.bundle.js"></script>
   <script src="js/editor-line-format.js"></script>
   <script src="js/markdown-helpers.js"></script>
-  <script src="js/note.js"></script>
+  <script type="module" src="js/note.js"></script>
 </body>
 </html>

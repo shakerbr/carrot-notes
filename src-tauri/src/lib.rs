@@ -8,10 +8,13 @@ use tauri::{
     Emitter, Manager,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
+pub mod portability;
+mod webdav;
 
 // Helper to get the notes path in the user's config folder
 fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -639,6 +642,18 @@ async fn list_restorable_cloud_notes(
 }
 
 #[tauri::command]
+async fn list_restorable_webdav_notes(
+    url: String,
+    username: String,
+    password: String,
+    current_notes_json: String,
+) -> Result<String, String> {
+    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let results = collect_restorable_notes(&current_notes_json, &backup_notes, None)?;
+    serde_json::to_string(&results).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn restore_note_from_sync(dir_path: String, note_id: String, source: String) -> Result<String, String> {
     let target_dir = resolve_path(&dir_path);
     let mut note = match source.as_str() {
@@ -687,6 +702,22 @@ async fn restore_note_from_cloud(
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
         .ok_or_else(|| format!("Note {} was not found in cloud sync backup", note_id))?;
+
+    prepare_restored_note(note)
+}
+
+#[tauri::command]
+async fn restore_note_from_webdav(
+    url: String,
+    username: String,
+    password: String,
+    note_id: String,
+) -> Result<String, String> {
+    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let note = backup_notes
+        .into_iter()
+        .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
+        .ok_or_else(|| format!("Note {} was not found in WebDAV sync backup", note_id))?;
 
     prepare_restored_note(note)
 }
@@ -807,6 +838,15 @@ async fn clean_cloud_sync_trash(endpoint: String, token: String) -> Result<Strin
 async fn remove_all_cloud_sync(endpoint: String, token: String) -> Result<String, String> {
     sync_notes_to_cloud(endpoint, token, "[]".to_string()).await?;
     Ok("All notes removed from cloud sync".to_string())
+}
+
+#[tauri::command]
+async fn remove_all_webdav_sync(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    webdav::delete_backup(&url, &username, &password).await
 }
 
 // Cross-platform Always on Top setter
@@ -1146,6 +1186,80 @@ fn close_note_window(app_handle: tauri::AppHandle, id: String) -> Result<(), Str
 
 // Sync notes to cloud URL using HTTP POST (temporary notes are excluded)
 #[tauri::command]
+fn test_local_sync_dir(dir_path: String) -> Result<String, String> {
+    if dir_path.trim().is_empty() {
+        return Err("Local folder path is empty".to_string());
+    }
+    let target = resolve_path(&dir_path);
+    if target.exists() {
+        if !target.is_dir() {
+            return Err("Path exists but is not a directory".to_string());
+        }
+        fs::read_dir(&target).map_err(|e| format!("Cannot access folder: {}", e))?;
+        return Ok("Local folder is accessible".to_string());
+    }
+
+    let mut ancestor = target.parent();
+    while let Some(parent) = ancestor {
+        if parent.exists() {
+            if parent.is_dir() {
+                return Ok("Path is valid (folder will be created on first sync)".to_string());
+            }
+            return Err("Parent path is not a directory".to_string());
+        }
+        ancestor = parent.parent();
+    }
+    Err("Invalid local folder path".to_string())
+}
+
+#[tauri::command]
+async fn test_cloud_sync_connection(endpoint: String, token: String) -> Result<String, String> {
+    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    let count = notes.len();
+    Ok(format!(
+        "Connected ({} note{} on server)",
+        count,
+        if count == 1 { "" } else { "s" }
+    ))
+}
+
+#[tauri::command]
+async fn cloud_pull_notes(endpoint: String, token: String) -> Result<String, String> {
+    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    serde_json::to_string(&notes).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn webdav_test_connection(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    webdav::test_connection(&url, &username, &password).await
+}
+
+#[tauri::command]
+async fn webdav_pull_notes(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    let notes = webdav::pull_notes(&url, &username, &password).await?;
+    serde_json::to_string(&notes).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn webdav_push_notes(
+    url: String,
+    username: String,
+    password: String,
+    notes_json: String,
+) -> Result<String, String> {
+    let filtered = notes_json_for_sync(&notes_json)?;
+    webdav::push_notes(&url, &username, &password, &filtered).await
+}
+
+#[tauri::command]
 async fn sync_notes_to_cloud(
     endpoint: String,
     token: String,
@@ -1244,7 +1358,37 @@ fn send_desktop_notification(title: &str, body: &str) {
             .spawn();
     }
 
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let escape_xml = |s: &str| {
+            s.replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+                .replace('"', "&quot;")
+                .replace('\'', "&apos;")
+        };
+        let xml_title = escape_xml(title);
+        let xml_body = escape_xml(body);
+        let ps = format!(
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{}</text><text id=\"2\">{}</text></binding></visual></toast>'); \
+             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('CarrotNotes').Show($toast);",
+            xml_title, xml_body
+        );
+        let _ = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
         let _ = (title, body);
     }
@@ -1253,6 +1397,13 @@ fn send_desktop_notification(title: &str, body: &str) {
 fn detect_install_mode() -> &'static str {
     #[cfg(target_os = "linux")]
     {
+        if std::env::var("FLATPAK_ID")
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false)
+            || Path::new("/.flatpak-info").exists()
+        {
+            return "flatpak";
+        }
         if std::env::var("APPIMAGE")
             .map(|v| !v.trim().is_empty())
             .unwrap_or(false)
@@ -1392,7 +1543,7 @@ async fn install_update(
         return Err("Untrusted update download URL".to_string());
     }
 
-    if install_mode == "browser" || asset_name.trim().is_empty() {
+    if install_mode == "browser" || install_mode == "flatpak" || asset_name.trim().is_empty() {
         open_external_url(trimmed_url.to_string())?;
         return Ok("Opened release download in your browser".to_string());
     }
@@ -1620,8 +1771,11 @@ fn open_external_url(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
         std::process::Command::new("cmd")
             .args(["/C", "start", "", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
@@ -1729,12 +1883,141 @@ fn restore_saved_global_shortcut(app_handle: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+async fn export_notes_zip(app: tauri::AppHandle, notes_json: String) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Export Carrot Notes Backup")
+            .set_file_name("carrotnotes-backup.zip")
+            .add_filter("ZIP Archive", &["zip"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let dest = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid destination path: {}", e))?;
+
+    let count = portability::write_notes_zip(&notes_json, &dest)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "path": dest.to_string_lossy(),
+        "count": count,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn import_notes_zip(app: tauri::AppHandle) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Import Carrot Notes Backup (.zip)")
+            .add_filter("ZIP Archive", &["zip"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true, "notes": [] }).to_string());
+    };
+    let src = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid zip path: {}", e))?;
+
+    let (kind, notes) = portability::read_notes_zip(&src)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "path": src.to_string_lossy(),
+        "kind": kind,
+        "notes": notes,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn export_markdown_folder(
+    app: tauri::AppHandle,
+    notes_json: String,
+) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Choose Destination for Markdown Export Folder")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(folder_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let parent_dir = folder_path
+        .into_path()
+        .map_err(|e| format!("Invalid folder path: {}", e))?;
+
+    let (count, created_dir) = portability::write_markdown_folder(&notes_json, &parent_dir)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "dir": created_dir.to_string_lossy(),
+        "count": count,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn import_markdown_folder(app: tauri::AppHandle) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Import Markdown Folder")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(folder_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true, "notes": [] }).to_string());
+    };
+    let dir = folder_path
+        .into_path()
+        .map_err(|e| format!("Invalid folder path: {}", e))?;
+
+    let notes = portability::read_markdown_folder(&dir)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "dir": dir.to_string_lossy(),
+        "notes": notes,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+fn send_reminder_notification(title: String, body: String) {
+    send_desktop_notification(&title, &body);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             focus_main_window(app);
         }))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
@@ -1860,15 +2143,29 @@ pub fn run() {
             reveal_note_window,
             close_note_window,
             sync_notes_to_cloud,
+            test_local_sync_dir,
+            test_cloud_sync_connection,
+            cloud_pull_notes,
+            webdav_test_connection,
+            webdav_pull_notes,
+            webdav_push_notes,
             sync_to_local_directory,
             list_restorable_sync_notes,
             list_restorable_cloud_notes,
+            list_restorable_webdav_notes,
             restore_note_from_sync,
             restore_note_from_cloud,
+            restore_note_from_webdav,
             clean_local_sync_trash,
             remove_all_local_sync,
             clean_cloud_sync_trash,
-            remove_all_cloud_sync
+            remove_all_cloud_sync,
+            remove_all_webdav_sync,
+            export_notes_zip,
+            import_notes_zip,
+            export_markdown_folder,
+            import_markdown_folder,
+            send_reminder_notification
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

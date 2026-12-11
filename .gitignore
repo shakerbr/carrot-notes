@@ -22,3 +22,10 @@ src-tauri/gen/
 # Next.js website
 website/node_modules
 website/.next
+
+# Sync server runtime data
+sync-server/data/
+
+# Flatpak local build artifacts
+packaging/flatpak/build-dir/
+packaging/flatpak/.flatpak-builder/
