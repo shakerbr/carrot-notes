@@ -1,6 +1,6 @@
 {
   "name": "carrotnotes",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Minimalist desktop sticky notes with rich markdown editing, floating windows, and local or self-hosted sync",
   "license": "MIT",
   "repository": {
@@ -11,8 +11,8 @@
   "scripts": {
     "tauri": "tauri",
     "build:vendor": "node scripts/build-vendor.mjs && node scripts/bundle-fonts.mjs",
-    "dev": "env -u WAYLAND_DISPLAY GDK_BACKEND=x11 tauri dev",
-    "build": "env -u WAYLAND_DISPLAY GDK_BACKEND=x11 tauri build",
+    "dev": "tauri dev",
+    "build": "tauri build",
     "postinstall": "npm run build:vendor"
   },
   "dependencies": {
