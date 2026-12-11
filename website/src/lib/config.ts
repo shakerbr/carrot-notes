@@ -1,20 +1,24 @@
 export const SITE = {
   name: "Carrot Notes",
-  tagline: "Lightweight floating sticky notes for Linux.",
-  subtitle: "Rich editing · Markdown on disk · Sync on your terms",
+  tagline: "Lightweight floating sticky notes for Linux, Windows, and macOS.",
+  subtitle: "Rich editing · Tags & reminders · Local-first & WebDAV sync",
   url: "https://carrot-notes.spidrahub.com",
   github: "https://github.com/shakerbr/carrot-notes",
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.2.0",
-  versionTag: "v0.2.0",
-  releaseHighlight: "Text highlighting, live update progress, and full theme coverage",
+  version: "0.3.0",
+  versionTag: "v0.3.0",
+  releaseHighlight: "Tags, reminders, Nextcloud/WebDAV sync, conflict resolution, and multi-OS builds",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.0/carrotnotes_0.2.0_amd64.deb",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_amd64.deb",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.0/carrotnotes_0.2.0_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_amd64.AppImage",
+    windowsExe:
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_x64-setup.exe",
+    macosDmg:
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_universal.dmg",
   },
 } as const;
