@@ -556,11 +556,11 @@ async function main() {
       const page = await openFreshPage(browserPort, `${baseUrl}/index.html`, 480, 640, 2, buildInitScript(mode));
       await capturePng(page.cdp, `dashboard-my-notes-${mode}.png`);
 
-      await evalJs(page.cdp, `document.querySelector('button[onclick*="tab-sync"]').click()`);
+      await evalJs(page.cdp, `document.querySelector('button[data-tab="tab-sync"]').click()`);
       await sleep(250);
       await capturePng(page.cdp, `dashboard-sync-cloud-${mode}.png`);
 
-      await evalJs(page.cdp, `document.querySelector('button[onclick*="tab-preferences"]').click()`);
+      await evalJs(page.cdp, `document.querySelector('button[data-tab="tab-preferences"]').click()`);
       await sleep(250);
       await capturePng(page.cdp, `dashboard-preferences-${mode}.png`);
 
