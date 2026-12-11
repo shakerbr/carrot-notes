@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.shakerbr.carrotnotes</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>CarrotNotes</name>
+  <summary>Minimalist desktop sticky notes with rich Markdown editing</summary>
+  <developer id="com.shakerbr">
+    <name>Shaker Br</name>
+  </developer>
+
+  <description>
+    <p>
+      CarrotNotes is a lightweight, fast, privacy-first desktop sticky notes application
+      built with Rust and Tauri. Keep floating notes pinned on your desktop with clean
+      formatting, tags, reminders, and local or self-hosted sync.
+    </p>
+    <ul>
+      <li>Floating sticky notes with Markdown, checklists, custom colors, and Always on Top</li>
+      <li>Tags, search, and per-note reminders with desktop notifications</li>
+      <li>Local folder sync, Nextcloud / WebDAV sync, and self-hosted Cloud Server sync with conflict resolution</li>
+      <li>Full-fidelity .zip backup and Markdown folder import/export</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">com.shakerbr.carrotnotes.desktop</launchable>
+
+  <url type="homepage">https://carrot-notes.spidrahub.com</url>
+  <url type="bugtracker">https://github.com/shakerbr/carrot-notes/issues</url>
+  <url type="vcs-browser">https://github.com/shakerbr/carrot-notes</url>
+
+  <categories>
+    <category>Utility</category>
+    <category>TextEditor</category>
+  </categories>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.3.0" date="2026-12-11">
+      <description>
+        <p>Tags, multi-reminders, symmetric .zip and Markdown import/export, Nextcloud/WebDAV sync, conflict resolution UI, and cross-platform packaging.</p>
+      </description>
+    </release>
+    <release version="0.2.1" date="2026-06-20" />
+  </releases>
+</component>
