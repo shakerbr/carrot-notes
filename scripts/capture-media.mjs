@@ -378,27 +378,28 @@ async function captureDemoGif(browserPort, baseUrl) {
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    width: 920px; height: 580px; overflow: hidden;
+    width: 960px; height: 590px; overflow: hidden;
     background: linear-gradient(135deg, #fff5eb 0%, #f5f0ff 55%, #eef7ff 100%);
     font-family: Inter, system-ui, sans-serif;
-    display: flex; align-items: center; justify-content: center; gap: 26px;
-    padding: 24px;
+    display: flex; align-items: center; justify-content: center; gap: 28px;
+    padding: 26px;
   }
   .window-shell {
-    border-radius: 14px;
     box-shadow: 0 22px 50px rgba(30, 20, 10, 0.16), 0 4px 12px rgba(30, 20, 10, 0.08);
     overflow: hidden;
     background: transparent;
   }
+  .dash-shell { border-radius: 12px; width: 480px; height: 536px; }
+  .note-shell { border-radius: 10px; width: 380px; height: 420px; }
   iframe { border: none; display: block; background: transparent; }
 </style>
 </head>
 <body>
-  <div class="window-shell" style="width: 480px; height: 530px;">
-    <iframe id="dash" src="${baseUrl}/index.html" width="480" height="530"></iframe>
+  <div class="window-shell dash-shell">
+    <iframe id="dash" src="${baseUrl}/index.html" width="480" height="536"></iframe>
   </div>
-  <div class="window-shell" style="width: 350px; height: 420px;">
-    <iframe id="note" src="${baseUrl}/note.html?id=note-sprint" width="350" height="420"></iframe>
+  <div class="window-shell note-shell">
+    <iframe id="note" src="${baseUrl}/note.html?id=note-sprint" width="380" height="420"></iframe>
   </div>
 </body>
 </html>`;
@@ -410,12 +411,13 @@ async function captureDemoGif(browserPort, baseUrl) {
     const page = await openFreshPage(
       browserPort,
       `${baseUrl}/__demo_stage.html`,
-      920,
-      580,
+      960,
+      590,
       1,
       buildInitScript('light')
     );
     await sleep(600);
+    await evalJs(page.cdp, `document.getElementById('note').contentWindow.document.getElementById('save-btn')?.classList.remove('unsaved')`);
 
     // 1. Resting hero state (1.4s @ 10fps = 14 frames)
     await snap(page.cdp, 14);
@@ -471,8 +473,8 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(150);
     await snap(page.cdp, 5);
 
-    // Type "v0.2.1" in note find bar
-    const noteQ = 'v0.2.1';
+    // Type "launch" in note find bar (active unchecked line)
+    const noteQ = 'launch';
     for (let i = 1; i <= noteQ.length; i++) {
       const sub = noteQ.slice(0, i);
       await evalJs(page.cdp, `(() => {
@@ -495,31 +497,35 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(120);
     await snap(page.cdp, 6);
 
-    // 4. Switch note theme: Lavender -> Clean Dark Gray -> Carrot Orange
+    // 4. Switch note theme: Lavender -> Clean Dark Gray -> Carrot Orange (syncing dashboard card live)
     for (const theme of ['theme-lavender', 'theme-dark', 'theme-orange']) {
       await evalJs(page.cdp, `(() => {
-        document.getElementById('note').contentWindow.applyColor(${JSON.stringify(theme)});
+        const noteWin = document.getElementById('note').contentWindow;
+        noteWin.applyColor(${JSON.stringify(theme)});
+        noteWin.document.getElementById('save-btn')?.classList.remove('unsaved');
+        const dashWin = document.getElementById('dash').contentWindow;
+        if (typeof dashWin.loadNotes === 'function') dashWin.loadNotes();
       })()`);
-      await sleep(220);
+      await sleep(240);
       await snap(page.cdp, 12);
     }
 
     await closePage(browserPort, page);
 
-    // Encode high-quality palette-optimized GIF with ffmpeg
+    // Encode high-quality 256-color palette-optimized GIF with smooth dithering
     const palette = path.join(tmpDir, 'palette.png');
     const gifOut = path.join(tmpDir, 'demo.gif');
     execFileSync('ffmpeg', [
       '-y', '-framerate', '10',
       '-i', path.join(framesDir, 'frame_%04d.png'),
-      '-vf', 'scale=820:-1:flags=lanczos,palettegen=max_colors=192:stats_mode=diff',
+      '-vf', 'scale=860:-1:flags=lanczos,palettegen=max_colors=256:stats_mode=full',
       palette,
     ], { stdio: 'ignore' });
     execFileSync('ffmpeg', [
       '-y', '-framerate', '10',
       '-i', path.join(framesDir, 'frame_%04d.png'),
       '-i', palette,
-      '-lavfi', 'scale=820:-1:flags=lanczos [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=3',
+      '-lavfi', 'scale=860:-1:flags=lanczos [x]; [x][1:v] paletteuse=dither=floyd_steinberg',
       gifOut,
     ], { stdio: 'ignore' });
 
