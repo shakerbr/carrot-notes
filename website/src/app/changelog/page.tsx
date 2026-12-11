@@ -50,6 +50,11 @@ export default function ChangelogPage() {
               <code>MouseButtonState::Up</code> so left-clicking the tray icon toggles the
               dashboard cleanly once
             </li>
+            <li>
+              <strong>Linux Dashboard Always on Top on first open</strong> — pulsed GTK{" "}
+              <code>set_keep_above</code> after initial window mapping and re-applied Always on Top
+              on startup and tray reopen so it works immediately without toggling off/on
+            </li>
           </ul>
         </div>
 

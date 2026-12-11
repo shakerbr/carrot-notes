@@ -198,13 +198,19 @@ pub fn schedule_always_on_top_refresh(window: tauri::WebviewWindow, always_on_to
     }
 
     std::thread::spawn(move || {
-        thread::sleep(Duration::from_millis(200));
+        thread::sleep(Duration::from_millis(220));
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
-            let _ = win.set_always_on_top(true);
+            if !win.is_visible().unwrap_or(false) {
+                return;
+            }
             if let Ok(gtk_window) = win.gtk_window() {
+                // Pulse false -> true so GTK actually emits a fresh _NET_WM_STATE_ABOVE
+                // ClientMessage after Mutter/KWin finishes initial window mapping.
+                gtk_window.set_keep_above(false);
                 gtk_window.set_keep_above(true);
             }
+            let _ = win.set_always_on_top(true);
         });
     });
 }

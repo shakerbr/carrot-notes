@@ -1036,12 +1036,31 @@ fn present_window_on_top(
     let _ = window.set_focus();
 }
 
+fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
+    let Ok(path) = get_settings_path(app) else {
+        return false;
+    };
+    let Ok(raw) = fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return false;
+    };
+    val.get("dashboardAlwaysOnTop")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
 /// Show, unminimize, and raise the dashboard window cleanly on the current workspace.
 fn focus_main_window(app: &tauri::AppHandle) {
+    let aot = load_dashboard_always_on_top(app);
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
             present_window_on_top(&win, true, None);
+            if aot {
+                let _ = apply_always_on_top(&win, true, None);
+            }
         });
     }
 }
@@ -2202,6 +2221,10 @@ pub fn run() {
                 let _ = window.set_shadow(false);
                 #[cfg(target_os = "linux")]
                 linux_windowing::configure_transparent_window(&window);
+
+                if load_dashboard_always_on_top(app.handle()) {
+                    let _ = apply_always_on_top(&window, true, None);
+                }
 
                 let window_clone = window.clone();
                 window.on_window_event(move |event| {
