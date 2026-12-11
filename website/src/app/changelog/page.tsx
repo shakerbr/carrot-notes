@@ -31,15 +31,28 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>Unreleased</h2>
+          <h2>0.1.2</h2>
+          <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 11, 2026</span>
         </div>
+
         <div className="changelog-section">
-          <h3>Changed</h3>
+          <h3>Added</h3>
           <ul>
-            <li>
-              README install notes: run <code>apt update</code> before <code>.deb</code> install when
-              dependencies are missing
-            </li>
+            <li>Single-instance guard — no more duplicate tray icons on relaunch</li>
+            <li>Start on Boot toggle in Preferences (cross-platform)</li>
+            <li>In-app Auto-Updater with desktop notifications, update banner, and one-click install</li>
+            <li>Redesigned About tab with live version, shortcuts, links, and data folder copy</li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Fixed</h3>
+          <ul>
+            <li>Tray-opened notes now restore saved position, size, and always-on-top state immediately</li>
+            <li>Opening dashboard or notes from the tray raises them cleanly on the current workspace with no spurious notification</li>
+            <li>Eliminated outer transparent gutter / Blur My Shell halo and WebKitGTK rendering artifacts</li>
+            <li>Hardened dashboard XSS escaping, enabled CSP, and added cloud sync HTTP timeouts</li>
           </ul>
         </div>
       </article>
@@ -47,7 +60,6 @@ export default function ChangelogPage() {
       <article className="changelog-entry">
         <div className="changelog-version">
           <h2>0.1.1</h2>
-          <span className="version-badge">Latest</span>
           <span className="changelog-date">June 20, 2026</span>
         </div>
 

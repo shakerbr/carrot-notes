@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h1 align="center">Carrot Notes</h1>
+<h1 align="center">Carrot Notes - Dev</h1>
 
 <p align="center">
   <strong>Lightweight floating sticky notes for Linux.</strong><br>
@@ -181,7 +181,7 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.1.1_amd64.deb
+sudo apt install ./carrotnotes_0.1.2_amd64.deb
 ```
 
 > **Troubleshooting:** On some distros (e.g. Kubuntu, fresh Debian installs), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first so package indexes refresh — that usually resolves it. If problems persist, use the **AppImage** below (no system packages required).
@@ -189,8 +189,8 @@ sudo apt install ./carrotnotes_0.1.1_amd64.deb
 ### AppImage (portable)
 
 ```bash
-chmod +x carrotnotes_0.1.1_amd64.AppImage
-./carrotnotes_0.1.1_amd64.AppImage
+chmod +x carrotnotes_0.1.2_amd64.AppImage
+./carrotnotes_0.1.2_amd64.AppImage
 ```
 
 ---
@@ -214,27 +214,19 @@ Built packages are output to `src-tauri/target/release/bundle/`.
 npm run dev
 ```
 
-On GNOME + Wayland, dev and production builds use XWayland so **always-on-top works without a shell extension**.
-
 ---
 
 ## Configuration
 
 | Data | Default location |
 |------|------------------|
-| Notes | `~/.local/share/com.shakerbr.carrotnotes/notes.json` |
-| Settings | `~/.local/share/com.shakerbr.carrotnotes/settings.json` |
+| Notes | `~/.config/com.shakerbr.carrotnotes/notes.json` |
+| Settings | `~/.config/com.shakerbr.carrotnotes/settings.json` |
 | Sync folder | User-defined (contains `.md` files + `carrotnotes_backup.json`) |
 
 ### Self-hosted cloud sync
 
 See **[docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md)** for the HTTP API contract, note JSON schema, and a minimal example server.
-
-### Environment variables
-
-| Variable | Effect |
-|----------|--------|
-| `CARROTNOTES_NATIVE_WAYLAND=1` | Use native Wayland instead of XWayland. Always-on-top may require [optional GNOME extension](extras/gnome-shell-extension/README.md). |
 
 ---
 
