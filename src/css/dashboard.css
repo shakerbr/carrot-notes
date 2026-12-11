@@ -2649,3 +2649,43 @@
       opacity: 0.42;
       cursor: not-allowed;
     }
+
+    .input-with-browse {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .input-with-browse input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+    .btn-browse-dir {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card-light);
+      color: var(--text-light);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background var(--motion-duration-fast) var(--motion-ease), border-color var(--motion-duration-fast) var(--motion-ease), opacity var(--motion-duration-fast) var(--motion-ease);
+    }
+    body.dark-mode .btn-browse-dir {
+      border-color: var(--border-dark);
+      background: var(--bg-card-dark);
+      color: var(--text-dark);
+    }
+    .btn-browse-dir:hover:not(:disabled) {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+    }
+    .btn-browse-dir:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }

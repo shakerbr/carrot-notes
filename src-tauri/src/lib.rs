@@ -1108,7 +1108,7 @@ fn open_note_window(
     .min_inner_size(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT)
     .decorations(false)
     .transparent(true)
-    .shadow(true)
+    .shadow(cfg!(not(target_os = "windows")))
     .background_color(Color(0, 0, 0, 0))
     .resizable(true)
     .visible(false)
@@ -1728,6 +1728,79 @@ fn get_app_info(app_handle: tauri::AppHandle) -> Result<serde_json::Value, Strin
 }
 
 #[tauri::command]
+fn get_platform_info(app_handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let os = std::env::consts::OS;
+    let (super_key_label, alt_key_label, primary_mod_label, primary_mod_symbol, path_sep) =
+        match os {
+            "windows" => ("Win", "Alt", "Ctrl", "Ctrl+", "\\"),
+            "macos" => ("Cmd", "Option", "Cmd", "⌘", "/"),
+            _ => ("Super", "Alt", "Ctrl", "Ctrl+", "/"),
+        };
+
+    let sample_sync_dir = if os == "windows" {
+        dirs::document_dir()
+            .map(|p| p.join("CarrotNotes").to_string_lossy().into_owned())
+            .unwrap_or_else(|| "C:\\Users\\You\\Documents\\CarrotNotes".to_string())
+    } else {
+        "~/Documents/CarrotNotes".to_string()
+    };
+
+    let data_dir = app_handle
+        .path()
+        .app_config_dir()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+
+    Ok(serde_json::json!({
+        "os": os,
+        "superKeyLabel": super_key_label,
+        "altKeyLabel": alt_key_label,
+        "primaryModLabel": primary_mod_label,
+        "primaryModSymbol": primary_mod_symbol,
+        "pathSep": path_sep,
+        "sampleSyncDir": sample_sync_dir,
+        "dataDir": data_dir,
+    }))
+}
+
+#[tauri::command]
+async fn pick_sync_directory(
+    app: tauri::AppHandle,
+    initial_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    let app_clone = app.clone();
+    let start_dir = initial_dir
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(resolve_path)
+        .filter(|p| p.is_dir());
+
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = app_clone
+            .dialog()
+            .file()
+            .set_title("Choose Local Sync Folder");
+        if let Some(dir) = start_dir {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    match picked {
+        Some(fp) => {
+            let path = fp
+                .into_path()
+                .map_err(|e| format!("Invalid folder path: {}", e))?;
+            Ok(Some(path.to_string_lossy().into_owned()))
+        }
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
     let trimmed = url.trim();
     if !(trimmed.starts_with("https://")
@@ -2108,6 +2181,8 @@ pub fn run() {
                     let _ = window.set_icon(icon);
                 }
                 let _ = window.set_background_color(Some(Color(0, 0, 0, 0)));
+                #[cfg(target_os = "windows")]
+                let _ = window.set_shadow(false);
                 #[cfg(target_os = "linux")]
                 linux_windowing::configure_transparent_window(&window);
 
@@ -2135,6 +2210,8 @@ pub fn run() {
             open_dashboard,
             apply_global_shortcut,
             get_app_info,
+            get_platform_info,
+            pick_sync_directory,
             open_external_url,
             check_for_updates,
             install_update,

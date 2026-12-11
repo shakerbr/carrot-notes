@@ -5,7 +5,7 @@ import CodeBlock from "@/components/CodeBlock";
 
 export const metadata: Metadata = {
   title: "Install",
-  description: `Download and install Carrot Notes ${SITE.versionTag} on Linux — .deb, AppImage, .rpm, or build from source. Includes built-in auto-updates.`,
+  description: `Download and install Carrot Notes ${SITE.versionTag} on Linux (.deb, AppImage, .rpm, Flatpak), Windows (.exe, .msi), and macOS (.dmg), or build from source.`,
 };
 
 export default function DocsInstallPage() {
@@ -49,7 +49,41 @@ export default function DocsInstallPage() {
           >
             AppImage (amd64)
           </a>
+          <a
+            href={SITE.downloads.windowsExe}
+            className="btn btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Windows (.exe)
+          </a>
+          <a
+            href={SITE.downloads.macosDmg}
+            className="btn btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            macOS Universal (.dmg)
+          </a>
         </div>
+      </section>
+
+      <section className="page-section">
+        <h2 className="page-section-title">Windows (.exe / .msi)</h2>
+        <p className="page-section-lead">
+          Download <code>carrotnotes_{SITE.version}_x64-setup.exe</code> (or the{" "}
+          <code>.msi</code> installer from GitHub Releases) and run it. Uses the built-in Windows
+          WebView2 runtime.
+        </p>
+      </section>
+
+      <section className="page-section">
+        <h2 className="page-section-title">macOS Universal (.dmg)</h2>
+        <p className="page-section-lead">
+          Download <code>carrotnotes_{SITE.version}_universal.dmg</code> (Apple Silicon &amp;
+          Intel), open it, and drag <strong>CarrotNotes</strong> into{" "}
+          <code>Applications</code>.
+        </p>
       </section>
 
       <section className="page-section">
@@ -93,6 +127,14 @@ sudo apt install ./carrotnotes_${SITE.version}_amd64.deb`}</CodeBlock>
       </section>
 
       <section className="page-section">
+        <h2 className="page-section-title">Flatpak (Linux)</h2>
+        <p className="page-section-lead">
+          A Flathub-ready manifest is included in <code>packaging/flatpak/</code> if you prefer
+          building a sandboxed Flatpak locally.
+        </p>
+      </section>
+
+      <section className="page-section">
         <h2 className="page-section-title">Build from source</h2>
         <p className="page-section-lead">
           Requirements: Node.js 18+, Rust 1.77+, and{" "}
@@ -121,16 +163,20 @@ npm run build`}</CodeBlock>
           <table className="config-table">
             <tbody>
               <tr>
-                <th>Notes</th>
-                <td><code>~/.config/com.shakerbr.carrotnotes/notes.json</code></td>
+                <th>Linux data dir</th>
+                <td><code>~/.config/com.shakerbr.carrotnotes/</code> (<code>notes.json</code>, <code>settings.json</code>)</td>
               </tr>
               <tr>
-                <th>Settings</th>
-                <td><code>~/.config/com.shakerbr.carrotnotes/settings.json</code></td>
+                <th>Windows data dir</th>
+                <td><code>%APPDATA%\com.shakerbr.carrotnotes\</code></td>
+              </tr>
+              <tr>
+                <th>macOS data dir</th>
+                <td><code>~/Library/Application Support/com.shakerbr.carrotnotes/</code></td>
               </tr>
               <tr>
                 <th>Sync folder</th>
-                <td>User-defined (contains <code>.md</code> files + <code>carrotnotes_backup.json</code>)</td>
+                <td>User-defined via Browse picker (contains <code>.md</code> files + <code>carrotnotes_backup.json</code>)</td>
               </tr>
             </tbody>
           </table>

@@ -1,4 +1,5 @@
 import { setupWindowResizeHandles } from './shared/window-resize.js';
+import { applyPlatformLabelsToDOM, hydratePlatformInfo } from './shared/platform.js';
 import {
   invoke,
   listen,
@@ -194,7 +195,9 @@ window.applyColor = applyColor;
 window.formatDoc = formatDoc;
 window.saveNoteManual = saveNoteManual;
 
-document.addEventListener('DOMContentLoaded', async () => {
+async function initNoteWindow() {
+  applyPlatformLabelsToDOM();
+  hydratePlatformInfo(invoke).then(() => applyPlatformLabelsToDOM());
   const noteCardEl = document.getElementById('note-card');
   const noteTitleDisplay = document.getElementById('note-title-display');
   const noteTitleInput = document.getElementById('note-title-input');
@@ -517,4 +520,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   updateFormatStates();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initNoteWindow);
+} else {
+  initNoteWindow();
+}
