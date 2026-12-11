@@ -18,10 +18,16 @@ import {
   initNotesSearch,
 } from './dashboard/notes.js';
 import {
+  initSyncProviderTabs,
+  initDangerZoneControls,
+  autoTestEnabledSyncProviders,
+  testLocalSyncDir,
   syncLocalNow,
+  testCloudConnection,
   syncCloudNow,
+  testWebdavConnection,
+  syncWebdavNow,
   scanRestorableNotes,
-  runSyncDangerAction,
   initRestoreListDelegation,
   exportNotesZip,
   importNotesZip,
@@ -90,21 +96,20 @@ function wireDashboardEvents() {
   });
 
   // Sync, restore & portability actions
+  initSyncProviderTabs();
+  initDangerZoneControls();
+  document.getElementById('local-test-btn')?.addEventListener('click', () => testLocalSyncDir());
   document.getElementById('sync-local-now-btn')?.addEventListener('click', () => syncLocalNow());
+  document.getElementById('cloud-test-btn')?.addEventListener('click', () => testCloudConnection());
   document.getElementById('sync-cloud-now-btn')?.addEventListener('click', () => syncCloudNow());
+  document.getElementById('webdav-test-btn')?.addEventListener('click', () => testWebdavConnection());
+  document.getElementById('sync-webdav-now-btn')?.addEventListener('click', () => syncWebdavNow());
   document.getElementById('scan-restorable-btn')?.addEventListener('click', () => scanRestorableNotes());
   document.getElementById('export-zip-btn')?.addEventListener('click', () => exportNotesZip());
   document.getElementById('import-zip-btn')?.addEventListener('click', () => importNotesZip());
   document.getElementById('export-md-folder-btn')?.addEventListener('click', () => exportMarkdownFolder());
   document.getElementById('import-md-folder-btn')?.addEventListener('click', () => importMarkdownFolder());
   initRestoreListDelegation();
-
-  // Danger zone buttons
-  document.querySelectorAll('button[data-danger-source][data-danger-action]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      runSyncDangerAction(btn.dataset.dangerSource, btn.dataset.dangerAction);
-    });
-  });
 
   // Custom fonts, sizes, and colors
   document.getElementById('add-custom-font-btn')?.addEventListener('click', () => addCustomFont());
@@ -135,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadSettings().then(() => {
     loadAllNotes(true);
     setTimeout(() => startReminderScheduler(), 400);
+    setTimeout(() => autoTestEnabledSyncProviders(), 600);
   });
 
   if (listen) {

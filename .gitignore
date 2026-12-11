@@ -22,3 +22,6 @@ src-tauri/gen/
 # Next.js website
 website/node_modules
 website/.next
+
+# Sync server runtime data
+sync-server/data/

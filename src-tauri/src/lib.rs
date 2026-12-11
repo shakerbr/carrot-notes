@@ -14,6 +14,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
 pub mod portability;
+mod webdav;
 
 // Helper to get the notes path in the user's config folder
 fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -641,6 +642,18 @@ async fn list_restorable_cloud_notes(
 }
 
 #[tauri::command]
+async fn list_restorable_webdav_notes(
+    url: String,
+    username: String,
+    password: String,
+    current_notes_json: String,
+) -> Result<String, String> {
+    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let results = collect_restorable_notes(&current_notes_json, &backup_notes, None)?;
+    serde_json::to_string(&results).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn restore_note_from_sync(dir_path: String, note_id: String, source: String) -> Result<String, String> {
     let target_dir = resolve_path(&dir_path);
     let mut note = match source.as_str() {
@@ -689,6 +702,22 @@ async fn restore_note_from_cloud(
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
         .ok_or_else(|| format!("Note {} was not found in cloud sync backup", note_id))?;
+
+    prepare_restored_note(note)
+}
+
+#[tauri::command]
+async fn restore_note_from_webdav(
+    url: String,
+    username: String,
+    password: String,
+    note_id: String,
+) -> Result<String, String> {
+    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let note = backup_notes
+        .into_iter()
+        .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
+        .ok_or_else(|| format!("Note {} was not found in WebDAV sync backup", note_id))?;
 
     prepare_restored_note(note)
 }
@@ -809,6 +838,15 @@ async fn clean_cloud_sync_trash(endpoint: String, token: String) -> Result<Strin
 async fn remove_all_cloud_sync(endpoint: String, token: String) -> Result<String, String> {
     sync_notes_to_cloud(endpoint, token, "[]".to_string()).await?;
     Ok("All notes removed from cloud sync".to_string())
+}
+
+#[tauri::command]
+async fn remove_all_webdav_sync(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    webdav::delete_backup(&url, &username, &password).await
 }
 
 // Cross-platform Always on Top setter
@@ -1147,6 +1185,80 @@ fn close_note_window(app_handle: tauri::AppHandle, id: String) -> Result<(), Str
 
 
 // Sync notes to cloud URL using HTTP POST (temporary notes are excluded)
+#[tauri::command]
+fn test_local_sync_dir(dir_path: String) -> Result<String, String> {
+    if dir_path.trim().is_empty() {
+        return Err("Local folder path is empty".to_string());
+    }
+    let target = resolve_path(&dir_path);
+    if target.exists() {
+        if !target.is_dir() {
+            return Err("Path exists but is not a directory".to_string());
+        }
+        fs::read_dir(&target).map_err(|e| format!("Cannot access folder: {}", e))?;
+        return Ok("Local folder is accessible".to_string());
+    }
+
+    let mut ancestor = target.parent();
+    while let Some(parent) = ancestor {
+        if parent.exists() {
+            if parent.is_dir() {
+                return Ok("Path is valid (folder will be created on first sync)".to_string());
+            }
+            return Err("Parent path is not a directory".to_string());
+        }
+        ancestor = parent.parent();
+    }
+    Err("Invalid local folder path".to_string())
+}
+
+#[tauri::command]
+async fn test_cloud_sync_connection(endpoint: String, token: String) -> Result<String, String> {
+    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    let count = notes.len();
+    Ok(format!(
+        "Connected ({} note{} on server)",
+        count,
+        if count == 1 { "" } else { "s" }
+    ))
+}
+
+#[tauri::command]
+async fn cloud_pull_notes(endpoint: String, token: String) -> Result<String, String> {
+    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    serde_json::to_string(&notes).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn webdav_test_connection(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    webdav::test_connection(&url, &username, &password).await
+}
+
+#[tauri::command]
+async fn webdav_pull_notes(
+    url: String,
+    username: String,
+    password: String,
+) -> Result<String, String> {
+    let notes = webdav::pull_notes(&url, &username, &password).await?;
+    serde_json::to_string(&notes).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn webdav_push_notes(
+    url: String,
+    username: String,
+    password: String,
+    notes_json: String,
+) -> Result<String, String> {
+    let filtered = notes_json_for_sync(&notes_json)?;
+    webdav::push_notes(&url, &username, &password, &filtered).await
+}
+
 #[tauri::command]
 async fn sync_notes_to_cloud(
     endpoint: String,
@@ -1991,15 +2103,24 @@ pub fn run() {
             reveal_note_window,
             close_note_window,
             sync_notes_to_cloud,
+            test_local_sync_dir,
+            test_cloud_sync_connection,
+            cloud_pull_notes,
+            webdav_test_connection,
+            webdav_pull_notes,
+            webdav_push_notes,
             sync_to_local_directory,
             list_restorable_sync_notes,
             list_restorable_cloud_notes,
+            list_restorable_webdav_notes,
             restore_note_from_sync,
             restore_note_from_cloud,
+            restore_note_from_webdav,
             clean_local_sync_trash,
             remove_all_local_sync,
             clean_cloud_sync_trash,
             remove_all_cloud_sync,
+            remove_all_webdav_sync,
             export_notes_zip,
             import_notes_zip,
             export_markdown_folder,

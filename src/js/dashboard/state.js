@@ -20,6 +20,12 @@ export const state = {
   activeTagFilter: null,
   localSyncTimer: null,
   cloudSyncTimer: null,
+  webdavSyncTimer: null,
+  syncHealth: {
+    local: 'untested',
+    webdav: 'untested',
+    cloud: 'untested',
+  },
   reminderTimer: null,
   latestUpdateInfo: null,
   settings: {
@@ -51,6 +57,14 @@ export const state = {
       enabled: false,
       endpoint: '',
       token: '',
+      mode: 'manual',
+      interval: 60,
+    },
+    webdavSync: {
+      enabled: false,
+      url: '',
+      username: '',
+      password: '',
       mode: 'manual',
       interval: 60,
     },

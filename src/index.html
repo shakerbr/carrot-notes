@@ -189,152 +189,213 @@
 
     <!-- TAB 2: Sync & Cloud pane -->
     <div id="tab-sync" class="tab-content">
-      
-      <!-- Local Directory Sync -->
+
+      <!-- Unified Sync Destinations Card -->
       <div class="settings-card">
         <div class="section-title">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>Local Folder Sync</span>
-        </div>
-        
-        <div class="toggle-container">
-          <span class="toggle-label">Enable Local Sync</span>
-          <label class="switch">
-            <input type="checkbox" id="local-sync-toggle" data-autosave-change>
-            <span class="slider"></span>
-          </label>
-        </div>
-        
-        <div class="form-group">
-          <label>SYNC DIRECTORY PATH (e.g. ~/Documents/CarrotNotes)</label>
-          <input type="text" id="local-sync-dir" placeholder="/absolute/path/to/folder" data-autosave-input />
-        </div>
-        
-        <div class="form-group">
-          <label>SYNC TRIGGER MODE</label>
-          <select id="local-sync-mode" data-autosave-change>
-            <option value="manual">Manual Only</option>
-            <option value="on_save">On Note Save</option>
-            <option value="scheduled">Scheduled / Interval</option>
-          </select>
-        </div>
-        
-        <div class="form-group" id="local-interval-group" style="display:none;">
-          <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
-          <div class="number-input-container">
-            <input type="number" id="local-sync-interval" min="5" value="60" data-autosave-input />
-            <div class="spinner-arrows">
-              <div class="spinner-arrow up" data-step-target="local-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-              <div class="spinner-arrow down" data-step-target="local-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
-            </div>
-          </div>
-        </div>
-        
-        <button type="button" id="sync-local-now-btn" class="btn-action-primary">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-          <span>Sync Folder Now</span>
-        </button>
-        
-        <div id="local-sync-status" class="sync-status">Status: Standby</div>
-      </div>
-      
-      <!-- Cloud Server Sync -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
-          </svg>
-          <span>Cloud Server Sync</span>
+          <span>Sync Destinations</span>
         </div>
-        
-        <div class="toggle-container">
-          <span class="toggle-label">Enable Cloud Sync</span>
-          <label class="switch">
-            <input type="checkbox" id="cloud-sync-toggle" data-autosave-change>
-            <span class="slider"></span>
-          </label>
+
+        <div class="sync-provider-tabs" role="tablist" aria-label="Sync destination">
+          <button type="button" class="sync-provider-tab active" data-sync-provider="local" role="tab" aria-selected="true">
+            <span id="sync-dot-local" class="sync-provider-dot" aria-hidden="true"></span>
+            <span>Local Folder</span>
+          </button>
+          <button type="button" class="sync-provider-tab" data-sync-provider="webdav" role="tab" aria-selected="false">
+            <span id="sync-dot-webdav" class="sync-provider-dot" aria-hidden="true"></span>
+            <span>WebDAV</span>
+          </button>
+          <button type="button" class="sync-provider-tab" data-sync-provider="cloud" role="tab" aria-selected="false">
+            <span id="sync-dot-cloud" class="sync-provider-dot" aria-hidden="true"></span>
+            <span>Cloud Server</span>
+          </button>
         </div>
-        
-        <div class="form-group">
-          <label>API ENDPOINT URL</label>
-          <input type="url" id="cloud-sync-endpoint" placeholder="https://api.example.com/sync" data-autosave-input />
-        </div>
-        
-        <div class="form-group">
-          <label>AUTHENTICATION TOKEN</label>
-          <input type="password" id="cloud-sync-token" placeholder="Bearer auth token" data-autosave-input />
-        </div>
-        
-        <div class="form-group">
-          <label>SYNC TRIGGER MODE</label>
-          <select id="cloud-sync-mode" data-autosave-change>
-            <option value="manual">Manual Only</option>
-            <option value="on_save">On Note Save</option>
-            <option value="scheduled">Scheduled / Interval</option>
-          </select>
-        </div>
-        
-        <div class="form-group" id="cloud-interval-group" style="display:none;">
-          <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
-          <div class="number-input-container">
-            <input type="number" id="cloud-sync-interval" min="5" value="60" data-autosave-input />
-            <div class="spinner-arrows">
-              <div class="spinner-arrow up" data-step-target="cloud-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-              <div class="spinner-arrow down" data-step-target="cloud-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+
+        <!-- Local Folder Panel -->
+        <div class="sync-provider-panel active" data-sync-panel="local">
+          <div class="toggle-container">
+            <span class="toggle-label">Enable Local Folder Sync</span>
+            <label class="switch">
+              <input type="checkbox" id="local-sync-toggle" data-autosave-change>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>SYNC DIRECTORY PATH (e.g. ~/Documents/CarrotNotes)</label>
+            <input type="text" id="local-sync-dir" placeholder="/absolute/path/to/folder" data-autosave-input />
+          </div>
+
+          <div class="form-group">
+            <label>SYNC TRIGGER MODE</label>
+            <select id="local-sync-mode" data-autosave-change>
+              <option value="manual">Manual Only</option>
+              <option value="on_save">On Note Save</option>
+              <option value="scheduled">Scheduled / Interval</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="local-interval-group" style="display:none;">
+            <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
+            <div class="number-input-container">
+              <input type="number" id="local-sync-interval" min="5" value="60" data-autosave-input />
+              <div class="spinner-arrows">
+                <div class="spinner-arrow up" data-step-target="local-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+                <div class="spinner-arrow down" data-step-target="local-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              </div>
             </div>
           </div>
-        </div>
-        
-        <button type="button" id="sync-cloud-now-btn" class="btn-action-primary">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-          <span>Sync Cloud Now</span>
-        </button>
-        
-        <div id="cloud-sync-status" class="sync-status">Status: Standby</div>
-      </div>
 
-      <!-- Restore from Sync -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-            <polyline points="1 4 1 10 7 10"></polyline>
-            <polyline points="23 20 23 14 17 14"></polyline>
-            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"></path>
-            <path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"></path>
-          </svg>
-          <span>Restore from Sync</span>
+          <div class="portability-grid" style="margin-top: 8px;">
+            <button type="button" id="local-test-btn" class="btn-action-secondary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Test Folder</span>
+            </button>
+            <button type="button" id="sync-local-now-btn" class="btn-action-primary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Sync Folder</span>
+            </button>
+          </div>
+
+          <div id="local-sync-status" class="sync-status">Status: Standby</div>
         </div>
 
-        <p class="restore-hint">Recover notes from a sync source — including versions from before local edits or deletions, if you have not synced since.</p>
+        <!-- Nextcloud / WebDAV Panel -->
+        <div class="sync-provider-panel" data-sync-panel="webdav">
+          <div class="toggle-container">
+            <span class="toggle-label">Enable Nextcloud / WebDAV Sync</span>
+            <label class="switch">
+              <input type="checkbox" id="webdav-sync-toggle" data-autosave-change>
+              <span class="slider"></span>
+            </label>
+          </div>
 
-        <div class="form-group">
-          <label>SYNC SOURCE</label>
-          <select id="restore-sync-source">
-            <option value="local">Local Folder</option>
-            <option value="cloud">Cloud Server</option>
-          </select>
+          <div class="form-group">
+            <label>WEBDAV FOLDER URL</label>
+            <input type="url" id="webdav-sync-url" placeholder="https://cloud.example.com/remote.php/dav/files/user/CarrotNotes" data-autosave-input />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>USERNAME</label>
+              <input type="text" id="webdav-sync-username" placeholder="Username" autocomplete="off" data-autosave-input />
+            </div>
+            <div class="form-group">
+              <label>APP PASSWORD</label>
+              <input type="password" id="webdav-sync-password" placeholder="App password" autocomplete="off" data-autosave-input />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>SYNC TRIGGER MODE</label>
+            <select id="webdav-sync-mode" data-autosave-change>
+              <option value="manual">Manual Only</option>
+              <option value="on_save">On Note Save</option>
+              <option value="scheduled">Scheduled / Interval</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="webdav-interval-group" style="display:none;">
+            <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
+            <div class="number-input-container">
+              <input type="number" id="webdav-sync-interval" min="5" value="60" data-autosave-input />
+              <div class="spinner-arrows">
+                <div class="spinner-arrow up" data-step-target="webdav-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+                <div class="spinner-arrow down" data-step-target="webdav-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="portability-grid" style="margin-top: 8px;">
+            <button type="button" id="webdav-test-btn" class="btn-action-secondary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Test Connection</span>
+            </button>
+            <button type="button" id="sync-webdav-now-btn" class="btn-action-primary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Sync WebDAV</span>
+            </button>
+          </div>
+
+          <div id="webdav-sync-status" class="sync-status">Status: Standby</div>
         </div>
 
-        <button type="button" id="scan-restorable-btn" class="btn-action-primary">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <span>Find Restorable Notes</span>
-        </button>
+        <!-- Cloud Server Panel -->
+        <div class="sync-provider-panel" data-sync-panel="cloud">
+          <div class="toggle-container">
+            <span class="toggle-label">Enable Cloud Server Sync</span>
+            <label class="switch">
+              <input type="checkbox" id="cloud-sync-toggle" data-autosave-change>
+              <span class="slider"></span>
+            </label>
+          </div>
 
-        <div id="restore-status" class="sync-status">Status: Standby</div>
-        <div id="restore-list" class="restore-list"></div>
+          <div class="form-group">
+            <label>API ENDPOINT URL</label>
+            <input type="url" id="cloud-sync-endpoint" placeholder="https://api.example.com/sync" data-autosave-input />
+          </div>
+
+          <div class="form-group">
+            <label>AUTHENTICATION TOKEN</label>
+            <input type="password" id="cloud-sync-token" placeholder="Bearer auth token" data-autosave-input />
+          </div>
+
+          <div class="form-group">
+            <label>SYNC TRIGGER MODE</label>
+            <select id="cloud-sync-mode" data-autosave-change>
+              <option value="manual">Manual Only</option>
+              <option value="on_save">On Note Save</option>
+              <option value="scheduled">Scheduled / Interval</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="cloud-interval-group" style="display:none;">
+            <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
+            <div class="number-input-container">
+              <input type="number" id="cloud-sync-interval" min="5" value="60" data-autosave-input />
+              <div class="spinner-arrows">
+                <div class="spinner-arrow up" data-step-target="cloud-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+                <div class="spinner-arrow down" data-step-target="cloud-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="portability-grid" style="margin-top: 8px;">
+            <button type="button" id="cloud-test-btn" class="btn-action-secondary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Test Connection</span>
+            </button>
+            <button type="button" id="sync-cloud-now-btn" class="btn-action-primary">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+              <span>Sync Cloud</span>
+            </button>
+          </div>
+
+          <div id="cloud-sync-status" class="sync-status">Status: Standby</div>
+        </div>
       </div>
 
       <!-- Import & Export -->
@@ -372,7 +433,7 @@
           </div>
         </div>
 
-        <div class="portability-group">
+        <div class="portability-group" style="margin-bottom: 0;">
           <div class="portability-group-label">Markdown Folder (.md)</div>
           <div class="portability-grid">
             <button type="button" id="export-md-folder-btn" class="btn-action-secondary">
@@ -397,50 +458,84 @@
         <div id="portability-status" class="sync-status">Status: Standby</div>
       </div>
 
-      <!-- Danger Zone -->
-      <div class="settings-card danger-zone-card">
+      <!-- Restore from Sync -->
+      <div class="settings-card">
         <div class="section-title">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-            <line x1="12" y1="9" x2="12" y2="13"></line>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <polyline points="23 20 23 14 17 14"></polyline>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10"></path>
+            <path d="M3.51 15a9 9 0 0 0 14.85 3.36L23 14"></path>
           </svg>
-          <span>Danger Zone</span>
+          <span>Restore from Sync</span>
         </div>
 
-        <p class="danger-zone-hint">Destructive actions for each sync source. These cannot be undone.</p>
+        <p class="restore-hint">Recover notes from any configured sync destination — including earlier versions before local edits or deletions.</p>
 
-        <div class="danger-zone-source">
-          <div class="danger-zone-source-title">Local Folder</div>
-          <div class="danger-zone-actions">
-            <button type="button" class="btn-danger" data-danger-source="local" data-danger-action="trash">
-              <strong>Clean Trash</strong>
-              <span>Permanently delete everything in the sync deleted folder.</span>
-            </button>
-            <button type="button" class="btn-danger" data-danger-source="local" data-danger-action="remove">
-              <strong>Remove Everything</strong>
-              <span>Delete all synced notes, backup, and deleted folder contents.</span>
-            </button>
-          </div>
+        <div class="form-group">
+          <label>SYNC SOURCE</label>
+          <select id="restore-sync-source">
+            <option value="local">Local Folder</option>
+            <option value="webdav">Nextcloud / WebDAV</option>
+            <option value="cloud">Cloud Server</option>
+          </select>
         </div>
 
-        <div class="danger-zone-source">
-          <div class="danger-zone-source-title">Cloud Server</div>
-          <div class="danger-zone-actions">
-            <button type="button" class="btn-danger" data-danger-source="cloud" data-danger-action="trash">
-              <strong>Clean Trash</strong>
-              <span>Permanently delete archived notes on the cloud sync server.</span>
-            </button>
-            <button type="button" class="btn-danger" data-danger-source="cloud" data-danger-action="remove">
-              <strong>Remove Everything</strong>
-              <span>Clear all notes from the cloud sync server.</span>
-            </button>
-          </div>
-        </div>
+        <button type="button" id="scan-restorable-btn" class="btn-action-primary">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Find Restorable Notes</span>
+        </button>
 
-        <div id="danger-zone-status" class="sync-status">Status: Standby</div>
+        <div id="restore-status" class="sync-status">Status: Standby</div>
+        <div id="restore-list" class="restore-list"></div>
       </div>
-      
+
+      <!-- Collapsible Danger Zone -->
+      <details class="settings-card danger-zone-card danger-zone-details">
+        <summary class="danger-zone-summary">
+          <span class="section-title" style="margin-bottom: 0;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Danger Zone</span>
+          </span>
+          <svg class="danger-zone-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </summary>
+
+        <div class="danger-zone-body">
+          <p class="danger-zone-hint">Permanently wipe trash or synced backups on a destination. These actions cannot be undone.</p>
+
+          <div class="form-group">
+            <label>SYNC SOURCE</label>
+            <select id="danger-sync-source">
+              <option value="local">Local Folder</option>
+              <option value="webdav">Nextcloud / WebDAV</option>
+              <option value="cloud">Cloud Server</option>
+            </select>
+          </div>
+
+          <div class="danger-zone-actions">
+            <button type="button" id="danger-clean-trash-btn" class="btn-danger">
+              <strong>Clean Trash</strong>
+              <span id="danger-clean-trash-desc">Permanently delete archived notes in the sync deleted folder.</span>
+            </button>
+            <button type="button" id="danger-remove-all-btn" class="btn-danger">
+              <strong>Remove Everything</strong>
+              <span id="danger-remove-all-desc">Delete all synced notes and backups from the selected destination.</span>
+            </button>
+          </div>
+
+          <div id="danger-zone-status" class="sync-status">Status: Standby</div>
+        </div>
+      </details>
+
     </div>
 
     <!-- TAB 3: Preferences pane -->
@@ -863,6 +958,19 @@
         <div class="custom-dialog-buttons">
           <button id="custom-dialog-cancel" class="btn-dialog-secondary">Cancel</button>
           <button id="custom-dialog-ok" class="btn-dialog-primary">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sync Conflict Resolution Modal -->
+    <div id="conflict-modal-overlay" class="custom-dialog-overlay" style="display: none;">
+      <div class="custom-dialog-box conflict-modal-box" role="dialog" aria-modal="true" aria-labelledby="conflict-modal-title">
+        <div id="conflict-modal-title" class="custom-dialog-title">Resolve Sync Conflicts</div>
+        <div id="conflict-modal-subtitle" class="custom-dialog-message">These notes differ between this device and the remote copy. Choose which version to keep for each note.</div>
+        <div id="conflict-list" class="conflict-list"></div>
+        <div class="custom-dialog-buttons">
+          <button type="button" id="conflict-cancel-btn" class="btn-dialog-secondary">Cancel Sync</button>
+          <button type="button" id="conflict-apply-btn" class="btn-dialog-primary">Apply Resolution</button>
         </div>
       </div>
     </div>

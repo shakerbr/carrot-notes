@@ -167,6 +167,9 @@ export function initCustomSelects() {
 
     const selectedOpt = select.options[select.selectedIndex];
     trigger.textContent = selectedOpt ? selectedOpt.textContent : '';
+    if (selectedOpt && selectedOpt.disabled) {
+      trigger.classList.add('is-placeholder');
+    }
 
     const optionsList = document.createElement('div');
     optionsList.className = 'custom-select-options';
@@ -174,7 +177,11 @@ export function initCustomSelects() {
     Array.from(select.options).forEach((opt) => {
       const customOpt = document.createElement('div');
       customOpt.className = 'custom-select-option';
-      if (opt.value === select.value) {
+      if (opt.disabled) {
+        customOpt.classList.add('disabled');
+        customOpt.setAttribute('aria-disabled', 'true');
+      }
+      if (opt.value === select.value && !opt.disabled) {
         customOpt.classList.add('selected');
       }
       customOpt.textContent = opt.textContent;
@@ -182,11 +189,16 @@ export function initCustomSelects() {
 
       customOpt.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (select.disabled) return;
+        if (select.disabled || opt.disabled) return;
         select.value = opt.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        trigger.textContent = opt.textContent;
+        trigger.classList.remove('is-placeholder');
+        optionsList.querySelectorAll('.custom-select-option').forEach((el) => {
+          el.classList.toggle('selected', el === customOpt);
+        });
         optionsList.classList.remove('show');
         container.classList.remove('active');
+        select.dispatchEvent(new Event('change', { bubbles: true }));
       });
 
       optionsList.appendChild(customOpt);
