@@ -10,6 +10,27 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [0.3.0] — 2026-12-11
+
+### Added
+
+- **Tags & Tag Filtering** — add `#tags` per note via a collapsible Tags bar with autocomplete; filter notes in the Dashboard with one-click tag pills
+- **Multi-Reminders & Custom Date/Time Picker** — attach multiple reminders per note with an on-demand Reminders bar, overdue strikethrough + clear button, unified custom calendar + time picker popover, and native desktop notifications (Linux, macOS, Windows)
+- **Symmetric Import & Export** — full-fidelity `.zip` backup export & import (JSON + Markdown) alongside plain Markdown (`.md`) folder export & import
+- **Native Nextcloud / WebDAV Sync** — built-in Rust WebDAV provider (`PROPFIND` / `GET` / `MKCOL` / `PUT` / `DELETE`) with two-way sync, Restore from Sync, and Danger Zone support
+- **Sync Conflict Resolution UI** — side-by-side comparison modal when local and remote notes diverge, letting you **Keep Local**, **Keep Remote**, or **Keep Both**
+- **Self-Hosted Sync Server + Docker Compose (`sync-server/`)** — lightweight zero-dependency Node.js companion server with Bearer token auth, atomic writes, and `deleted/` archiving
+- **Custom Right-Click Context Menus** — themed context menus for both floating notes and the Dashboard
+- **Dashboard Always on Top** — toggle Always on Top directly from the Dashboard header
+- **Cross-Platform Packaging** — GitHub Actions release matrix for Linux (`.deb`, `.rpm`, AppImage), Windows (`.msi`, `.exe`), and macOS (Universal `.dmg`), plus a Linux Flatpak manifest (`packaging/flatpak/`)
+
+### Improved
+
+- **Redesigned Sync & Cloud Tab** — unified 3-way segmented Sync Destinations card (`Local Folder | WebDAV | Cloud Server`) with live startup auto-test status dots (green / yellow / red), consistent Test + Sync actions, disabled-source graying in dropdowns, and a collapsible Danger Zone
+- **Security & Architecture Hardening** — enforced strict Content Security Policy (`script-src 'self'`, zero inline event handlers), modularized frontend into focused ES modules, and added [Wayland & Linux windowing docs](docs/WAYLAND.md)
+
+---
+
 ## [0.2.1] — 2026-12-11
 
 ### Added
@@ -124,7 +145,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
-[Unreleased]: https://github.com/shakerbr/carrot-notes/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/shakerbr/carrot-notes/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/shakerbr/carrot-notes/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.2.1
 [0.2.0]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.2.0
 [0.1.2]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.1.2

@@ -1,6 +1,6 @@
 {
   "name": "carrotnotes",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Minimalist desktop sticky notes with rich markdown editing, floating windows, and local or self-hosted sync",
   "license": "MIT",
   "repository": {

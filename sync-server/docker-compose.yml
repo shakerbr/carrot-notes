@@ -1,0 +1,14 @@
+services:
+  carrot-sync:
+    build: .
+    container_name: carrot-notes-sync
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      DATA_DIR: "/data"
+      # Generate a strong random token: openssl rand -hex 32
+      SYNC_TOKEN: "${SYNC_TOKEN:-change-me-to-a-strong-random-token}"
+    volumes:
+      - ./data:/data
