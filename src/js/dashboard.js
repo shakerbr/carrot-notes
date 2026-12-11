@@ -1,5 +1,6 @@
-import { listen, appWindow } from './dashboard/state.js';
+import { invoke, listen, appWindow } from './dashboard/state.js';
 import { setupWindowResizeHandles } from './shared/window-resize.js';
+import { applyPlatformLabelsToDOM, hydratePlatformInfo } from './shared/platform.js';
 import { setupThemeSystemListener } from './dashboard/theme.js';
 import {
   loadSettings,
@@ -21,6 +22,7 @@ import {
   initSyncProviderTabs,
   initDangerZoneControls,
   autoTestEnabledSyncProviders,
+  browseLocalSyncDir,
   testLocalSyncDir,
   syncLocalNow,
   testCloudConnection,
@@ -98,6 +100,7 @@ function wireDashboardEvents() {
   // Sync, restore & portability actions
   initSyncProviderTabs();
   initDangerZoneControls();
+  document.getElementById('local-sync-browse-btn')?.addEventListener('click', () => browseLocalSyncDir());
   document.getElementById('local-test-btn')?.addEventListener('click', () => testLocalSyncDir());
   document.getElementById('sync-local-now-btn')?.addEventListener('click', () => syncLocalNow());
   document.getElementById('cloud-test-btn')?.addEventListener('click', () => testCloudConnection());
@@ -120,7 +123,9 @@ function wireDashboardEvents() {
 // Expose reload hook used by scripts/capture-media.mjs demo stage
 window.loadNotes = () => loadAllNotes(false);
 
-document.addEventListener('DOMContentLoaded', () => {
+function initDashboard() {
+  applyPlatformLabelsToDOM();
+  hydratePlatformInfo(invoke).then(() => applyPlatformLabelsToDOM());
   setupThemeSystemListener();
   wireDashboardEvents();
   initNotesSearch(switchTab);
@@ -148,4 +153,10 @@ document.addEventListener('DOMContentLoaded', () => {
     listen('create-note', () => createNewNote());
     listen('settings-changed', () => loadSettings());
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDashboard);
+} else {
+  initDashboard();
+}

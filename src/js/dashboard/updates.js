@@ -273,6 +273,7 @@ export async function initAboutTab() {
     if (dirEl && info && info.dataDir) {
       dirEl.textContent = info.dataDir;
       dirEl.title = info.dataDir;
+      dirEl.dataset.hydrated = 'true';
     }
   } catch (e) {
     console.error('Failed to load app info:', e);

@@ -20,8 +20,8 @@ export default function Footer() {
               <span>{SITE.name}</span>
             </Link>
             <p>
-              Local-first sticky notes for Linux. Your notes, your machine, your
-              rules.
+              Local-first sticky notes for Linux, Windows, and macOS. Your notes,
+              your machine, your rules.
             </p>
             <span className="footer-badge">Open source · {SITE.license}</span>
           </div>
