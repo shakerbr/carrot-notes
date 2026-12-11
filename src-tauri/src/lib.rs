@@ -1358,7 +1358,37 @@ fn send_desktop_notification(title: &str, body: &str) {
             .spawn();
     }
 
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let escape_xml = |s: &str| {
+            s.replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+                .replace('"', "&quot;")
+                .replace('\'', "&apos;")
+        };
+        let xml_title = escape_xml(title);
+        let xml_body = escape_xml(body);
+        let ps = format!(
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{}</text><text id=\"2\">{}</text></binding></visual></toast>'); \
+             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('CarrotNotes').Show($toast);",
+            xml_title, xml_body
+        );
+        let _ = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {
         let _ = (title, body);
     }
@@ -1367,6 +1397,13 @@ fn send_desktop_notification(title: &str, body: &str) {
 fn detect_install_mode() -> &'static str {
     #[cfg(target_os = "linux")]
     {
+        if std::env::var("FLATPAK_ID")
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false)
+            || Path::new("/.flatpak-info").exists()
+        {
+            return "flatpak";
+        }
         if std::env::var("APPIMAGE")
             .map(|v| !v.trim().is_empty())
             .unwrap_or(false)
@@ -1506,7 +1543,7 @@ async fn install_update(
         return Err("Untrusted update download URL".to_string());
     }
 
-    if install_mode == "browser" || asset_name.trim().is_empty() {
+    if install_mode == "browser" || install_mode == "flatpak" || asset_name.trim().is_empty() {
         open_external_url(trimmed_url.to_string())?;
         return Ok("Opened release download in your browser".to_string());
     }
@@ -1734,8 +1771,11 @@ fn open_external_url(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
         std::process::Command::new("cmd")
             .args(["/C", "start", "", trimmed])
+            .creation_flags(CREATE_NO_WINDOW)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())

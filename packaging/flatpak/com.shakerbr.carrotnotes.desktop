@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CarrotNotes
+GenericName=Sticky Notes
+Comment=Minimalist desktop sticky notes with rich Markdown editing
+Exec=carrotnotes
+Icon=com.shakerbr.carrotnotes
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=notes;sticky;markdown;reminders;todo;
+StartupWMClass=carrotnotes
