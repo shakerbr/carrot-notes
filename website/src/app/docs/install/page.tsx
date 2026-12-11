@@ -66,10 +66,11 @@ sudo apt install ./carrotnotes_${SITE.version}_amd64.deb`}</CodeBlock>
         <div className="docs-callout">
           <h3>Troubleshooting</h3>
           <p>
-            On some distros (Kubuntu, fresh Debian, elementary OS, etc.),{" "}
+            On fresh installs or live sessions (Kubuntu, Ubuntu, Debian, etc.),{" "}
             <code>apt install</code> may fail with unmet dependencies:{" "}
             <code>libayatana-appindicator3-1</code> or <code>libwebkit2gtk-4.1-0</code>.
-            Run <strong>sudo apt update</strong> first. If it still fails, use the AppImage.
+            Run <strong>sudo apt update</strong> first (and on Ubuntu/Kubuntu live sessions,{" "}
+            <code>sudo add-apt-repository universe -y</code>). If it still fails, use the AppImage.
           </p>
         </div>
       </section>
