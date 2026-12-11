@@ -16,6 +16,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 - **Windows WebView2 deadlock on note window open** — converted `open_note_window` and `close_note_window` to `async` Tauri commands and spawned tray note opens off the main UI thread so `WebviewWindowBuilder::build()` never deadlocks the Windows message loop (which previously froze note opening, window close, and tray quit on Windows)
 - **Windows tray icon double-toggle** — filtered tray left-click handling to `MouseButtonState::Up` so clicking the system tray icon toggles the dashboard once instead of twice
+- **Linux Dashboard Always on Top on first open** — pulsed GTK `set_keep_above(false -> true)` after window mapping and re-applied `dashboardAlwaysOnTop` on startup and tray reopen so Always on Top works immediately without toggling off/on
 
 ---
 
