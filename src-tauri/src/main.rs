@@ -3,7 +3,10 @@
 
 fn main() {
     #[cfg(target_os = "linux")]
-    app_lib::linux_windowing::configure_linux_windowing_backend();
+    {
+        app_lib::linux_windowing::configure_linux_windowing_env();
+        app_lib::linux_windowing::configure_linux_app_identity();
+    }
 
     app_lib::run();
 }

@@ -113,10 +113,6 @@ npm run build`}</CodeBlock>
       <section className="page-section">
         <h2 className="page-section-title">Development</h2>
         <CodeBlock>npm run dev</CodeBlock>
-        <p className="page-section-note">
-          On GNOME + Wayland, dev and production builds use XWayland so always-on-top
-          works without a shell extension.
-        </p>
       </section>
 
       <section className="page-section">
@@ -126,32 +122,15 @@ npm run build`}</CodeBlock>
             <tbody>
               <tr>
                 <th>Notes</th>
-                <td><code>~/.local/share/com.shakerbr.carrotnotes/notes.json</code></td>
+                <td><code>~/.config/com.shakerbr.carrotnotes/notes.json</code></td>
               </tr>
               <tr>
                 <th>Settings</th>
-                <td><code>~/.local/share/com.shakerbr.carrotnotes/settings.json</code></td>
+                <td><code>~/.config/com.shakerbr.carrotnotes/settings.json</code></td>
               </tr>
               <tr>
                 <th>Sync folder</th>
                 <td>User-defined (contains <code>.md</code> files + <code>carrotnotes_backup.json</code>)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="page-section">
-        <h2 className="page-section-title">Environment variables</h2>
-        <div className="table-scroll">
-          <table className="config-table">
-            <tbody>
-              <tr>
-                <th><code>CARROTNOTES_NATIVE_WAYLAND=1</code></th>
-                <td>
-                  Use native Wayland instead of XWayland. Always-on-top may require an
-                  optional GNOME shell extension.
-                </td>
               </tr>
             </tbody>
           </table>

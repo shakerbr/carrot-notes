@@ -42,8 +42,6 @@ npm install
 npm run dev
 ```
 
-The dev script uses XWayland on GNOME Wayland so always-on-top behaves like production builds.
-
 ### Build a release locally
 
 ```bash
@@ -68,7 +66,6 @@ carrot-notes/
 ├── docs/                 # Screenshots and brand assets
 │   ├── screenshots/      # README / marketing images
 │   └── svg/              # Logos and icons
-└── extras/               # Optional GNOME Shell extension
 ```
 
 ---
@@ -96,7 +93,7 @@ Add search field to dashboard header
 
 - **Editor** — [Tiptap](https://tiptap.dev/) with Markdown serialization; vendor bundle built via `scripts/build-vendor.mjs`
 - **Sync** — Rust backend in `src-tauri/src/lib.rs`; temporary notes are filtered before sync
-- **Linux windowing** — `src-tauri/src/linux_windowing.rs` handles Wayland / XWayland always-on-top
+- **Linux windowing** — `src-tauri/src/linux_windowing.rs` handles GTK transparency, presentation, and always-on-top
 - **Line formatting** — `src/js/editor-line-format.js` handles per-line list conversion
 
 ---

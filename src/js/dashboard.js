@@ -9,6 +9,7 @@
 
     let settings = {
       theme: "system",
+      startOnBoot: false,
       defaultSize: { width: 280, height: 300 },
       defaultFont: { family: "Caveat", size: "20px" },
       defaultColor: "theme-orange",
@@ -189,14 +190,26 @@
 
       settings.theme = normalizeThemeSetting(settings.theme);
       applyDashboardTheme(settings.theme);
-      
+
+      if (invoke) {
+        try {
+          settings.startOnBoot = await invoke('get_autostart_enabled');
+        } catch (e) {
+          console.error("Failed to check autostart state:", e);
+        }
+      }
+
       populateSettingsUI();
       startSyncSchedulers();
     }
 
     function populateSettingsUI() {
-      // Appearance
+      // Appearance & startup
       updateThemeSegmentedUI();
+      const startOnBootEl = document.getElementById('start-on-boot-toggle');
+      if (startOnBootEl) {
+        startOnBootEl.checked = !!settings.startOnBoot;
+      }
       
       // Default note formatting
       document.getElementById('strict-readonly-toggle').checked = settings.readOnlyMode;
@@ -270,6 +283,10 @@
       if (activeThemeBtn) {
         settings.theme = normalizeThemeSetting(activeThemeBtn.dataset.theme);
       }
+      const startOnBootEl = document.getElementById('start-on-boot-toggle');
+      if (startOnBootEl) {
+        settings.startOnBoot = startOnBootEl.checked;
+      }
       settings.readOnlyMode = document.getElementById('strict-readonly-toggle').checked;
       settings.defaultReadOnly = document.getElementById('default-readonly-toggle').checked;
       settings.autosave = document.getElementById('autosave-toggle').checked;
@@ -294,6 +311,27 @@
       settings.cloudSync.mode = document.getElementById('cloud-sync-mode').value;
       settings.cloudSync.interval = parseInt(document.getElementById('cloud-sync-interval').value, 10) || 60;
     }
+
+    window.toggleStartOnBoot = async function() {
+      const el = document.getElementById('start-on-boot-toggle');
+      if (!el) return;
+      const desired = el.checked;
+      if (invoke) {
+        try {
+          const actual = await invoke('set_autostart_enabled', { enabled: desired });
+          el.checked = !!actual;
+          settings.startOnBoot = !!actual;
+        } catch (e) {
+          console.error("Failed to update start on boot:", e);
+          el.checked = !desired;
+          settings.startOnBoot = !desired;
+          return;
+        }
+      } else {
+        settings.startOnBoot = desired;
+      }
+      saveSettings();
+    };
 
     window.saveSettings = function() {
       readSettingsFromUI();
@@ -718,13 +756,13 @@
             const statusHtml = `<span class="status-badge ${isOpen ? 'active' : 'archived'}">${isOpen ? 'Floating' : 'Archived'}</span>`;
             const tempHtml = note.isTemporary ? `<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>` : '';
 
-            // Note title
-            const noteTitle = note.title || "Untitled Note";
+            // Note title (escaped to prevent HTML injection)
+            const noteTitle = escapeHtml(note.title || "Untitled Note");
 
             // Pin button
             const isNotePinned = note.pinned || false;
             const pinIconHtml = `
-              <button class="preview-action-btn no-drag pin-card-btn ${isNotePinned ? 'pinned' : ''}" onclick="togglePinStickyNote(event, '${note.id}')" title="${isNotePinned ? 'Unpin Note' : 'Pin Note'}">
+              <button class="preview-action-btn no-drag pin-card-btn ${isNotePinned ? 'pinned' : ''}" data-action="pin" title="${isNotePinned ? 'Unpin Note' : 'Pin Note'}">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="${isNotePinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5">
                   <line x1="12" y1="17" x2="12" y2="22"></line>
                   <path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path>
@@ -741,7 +779,7 @@
                 <div style="display: flex; align-items: center; gap: 6px;">
                   ${pinIconHtml}
                   <!-- Rename button -->
-                  <button class="preview-action-btn no-drag" onclick="renameStickyNoteInline(event, '${note.id}')" title="Rename Note">
+                  <button class="preview-action-btn no-drag" data-action="rename" title="Rename Note">
                     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -754,7 +792,7 @@
                 <div class="preview-body">${textContent}</div>
               </div>
               <div class="preview-footer">
-                <button class="preview-action-btn no-drag" onclick="toggleStickyWindowState(event, '${note.id}')" title="${isOpen ? 'Close Note Window' : 'Float Note'}">
+                <button class="preview-action-btn no-drag" data-action="toggle-window" title="${isOpen ? 'Close Note Window' : 'Float Note'}">
                   ${isOpen ? `
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -769,13 +807,13 @@
                     </svg>
                   `}
                 </button>
-                <button class="preview-action-btn no-drag" onclick="duplicateStickyNote(event, '${note.id}')" title="Duplicate Note">
+                <button class="preview-action-btn no-drag" data-action="duplicate" title="Duplicate Note">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                   </svg>
                 </button>
-                <button class="preview-action-btn delete-btn no-drag" onclick="deleteStickyNote(event, '${note.id}')" title="Delete Note">
+                <button class="preview-action-btn delete-btn no-drag" data-action="delete" title="Delete Note">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="3 6 5 6 21 6"></polyline>
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -785,6 +823,12 @@
                 </button>
               </div>
             `;
+
+            previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));
+            previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));
+            previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener('click', (e) => toggleStickyWindowState(e, note.id));
+            previewCard.querySelector('[data-action="duplicate"]')?.addEventListener('click', (e) => duplicateStickyNote(e, note.id));
+            previewCard.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => deleteStickyNote(e, note.id));
             
             previewCard.addEventListener('click', (e) => {
               if (e.target.closest('.no-drag') || e.target.closest('input') || e.target.closest('button')) {
@@ -1021,8 +1065,8 @@
         if (invoke) {
           invoke('open_note_window', {
             id: note.id,
-            x: note.x || null,
-            y: note.y || null,
+            x: note.x ?? null,
+            y: note.y ?? null,
             width: note.width || settings.defaultSize.width,
             height: note.height || settings.defaultSize.height,
             alwaysOnTop: note.alwaysOnTop || false
@@ -1645,3 +1689,199 @@
     });
     
     window.initCustomSelects = initCustomSelects;
+
+    // About tab & Auto-Updater helpers
+    let latestUpdateInfo = null;
+
+    window.openExternalLink = function(url) {
+      if (!url) return;
+      if (invoke) {
+        invoke('open_external_url', { url }).catch((err) => {
+          console.error('Failed to open external URL:', err);
+        });
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    };
+
+    window.copyAboutDataDir = async function() {
+      const codeEl = document.getElementById('about-data-dir');
+      const btn = document.getElementById('about-copy-path-btn');
+      if (!codeEl || !btn) return;
+      const text = codeEl.textContent.trim();
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (_) {
+        // WebKitGTK on tauri:// may block navigator.clipboard; fall back below
+      }
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {
+          console.error('Failed to copy data path:', e);
+        }
+      }
+      if (copied) {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }
+    };
+
+    function showUpdateUI(info) {
+      latestUpdateInfo = info;
+      const banner = document.getElementById('update-banner');
+      const msg = document.getElementById('update-banner-msg');
+      const dot = document.getElementById('about-update-dot');
+      const statusEl = document.getElementById('about-update-status');
+      const checkBtn = document.getElementById('about-check-update-btn');
+
+      if (info && info.updateAvailable) {
+        if (msg) msg.textContent = `Update v${info.latestVersion} available`;
+        if (banner) banner.style.display = 'flex';
+        if (dot) dot.classList.add('visible');
+        if (statusEl) statusEl.textContent = `v${info.latestVersion} is ready to install`;
+        if (checkBtn) checkBtn.textContent = `Install v${info.latestVersion}`;
+      } else {
+        if (banner) banner.style.display = 'none';
+        if (dot) dot.classList.remove('visible');
+      }
+    }
+
+    async function runUpdateInstall() {
+      if (!invoke || !latestUpdateInfo || !latestUpdateInfo.updateAvailable) return;
+      const bannerBtn = document.getElementById('update-banner-install');
+      const aboutBtn = document.getElementById('about-check-update-btn');
+      const statusEl = document.getElementById('about-update-status');
+      if (bannerBtn) { bannerBtn.disabled = true; bannerBtn.textContent = 'Updating...'; }
+      if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = 'Updating...'; }
+      if (statusEl) statusEl.textContent = 'Downloading update...';
+
+      try {
+        const result = await invoke('install_update', {
+          downloadUrl: latestUpdateInfo.downloadUrl,
+          assetName: latestUpdateInfo.assetName || '',
+          installMode: latestUpdateInfo.installMode || 'browser',
+        });
+        if (statusEl) statusEl.textContent = result;
+      } catch (e) {
+        console.error('Update install failed:', e);
+        if (statusEl) statusEl.textContent = String(e);
+      } finally {
+        if (bannerBtn) { bannerBtn.disabled = false; bannerBtn.textContent = 'Update Now'; }
+        if (aboutBtn) {
+          aboutBtn.disabled = false;
+          aboutBtn.textContent = latestUpdateInfo?.updateAvailable
+            ? `Install v${latestUpdateInfo.latestVersion}`
+            : 'Check for Updates';
+        }
+      }
+    }
+
+    async function checkForUpdatesUI(manual = false) {
+      if (!invoke) return;
+      const aboutBtn = document.getElementById('about-check-update-btn');
+      const statusEl = document.getElementById('about-update-status');
+
+      if (manual && latestUpdateInfo && latestUpdateInfo.updateAvailable) {
+        await runUpdateInstall();
+        return;
+      }
+
+      if (manual) {
+        if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = 'Checking...'; }
+        if (statusEl) statusEl.textContent = '';
+      }
+
+      try {
+        const info = await invoke('check_for_updates', { notify: !manual });
+        showUpdateUI(info);
+        if (manual && !info.updateAvailable && statusEl) {
+          statusEl.textContent = `You're up to date (v${info.currentVersion})`;
+        }
+      } catch (e) {
+        if (manual && statusEl) {
+          statusEl.textContent = 'Offline or unable to check updates';
+        }
+      } finally {
+        if (aboutBtn) {
+          aboutBtn.disabled = false;
+          if (!latestUpdateInfo || !latestUpdateInfo.updateAvailable) {
+            aboutBtn.textContent = 'Check for Updates';
+          }
+        }
+      }
+    }
+
+    async function initAboutTab() {
+      if (navigator.platform && /mac/i.test(navigator.platform)) {
+        document.querySelectorAll('#tab-about .mod-key').forEach(el => {
+          el.textContent = '⌘';
+        });
+      }
+
+      document.querySelectorAll('#tab-about [data-url]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openExternalLink(el.getAttribute('data-url'));
+        });
+      });
+
+      document.getElementById('about-copy-path-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        copyAboutDataDir();
+      });
+
+      document.getElementById('about-check-update-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        checkForUpdatesUI(true);
+      });
+
+      document.getElementById('update-banner-install')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        runUpdateInstall();
+      });
+
+      document.getElementById('update-banner-dismiss')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const banner = document.getElementById('update-banner');
+        if (banner) banner.style.display = 'none';
+      });
+
+      if (!invoke) return;
+      try {
+        const info = await invoke('get_app_info');
+        const versionEl = document.getElementById('about-version-badge');
+        const dirEl = document.getElementById('about-data-dir');
+        if (versionEl && info && info.version) {
+          versionEl.textContent = `v${info.version}`;
+        }
+        if (dirEl && info && info.dataDir) {
+          dirEl.textContent = info.dataDir;
+          dirEl.title = info.dataDir;
+        }
+      } catch (e) {
+        console.error('Failed to load app info:', e);
+      }
+
+      // Silent background update check 3s after launch (only notifies if newer release exists)
+      setTimeout(() => { checkForUpdatesUI(false); }, 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', initAboutTab);

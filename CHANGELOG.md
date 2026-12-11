@@ -8,8 +8,25 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
-### Changed
+---
 
+## [0.1.2] — 2026-12-11
+
+### Added
+
+- **Single-instance guard** — relaunching Carrot Notes focuses the existing dashboard instead of creating duplicate tray icons
+- **Start on Boot** toggle in Preferences (cross-platform via `tauri-plugin-autostart`)
+- **In-app Auto-Updater** — checks GitHub Releases when online, notifies via desktop notification + in-app banner, and updates `.deb` / AppImage directly from the app
+- **Redesigned About tab** — live version badge, quick links, keyboard shortcuts reference, data folder path with copy button, and manual update check
+- Rust unit test suite for sync, restore, filename sanitization, and semver comparison
+
+### Fixed
+
+- Notes opened from the system tray now restore saved `(x, y)` position, size, and always-on-top state immediately
+- Opening the dashboard or notes from the tray raises them cleanly on the **current workspace** at the same position without GNOME's "Window is ready" notification
+- Removed 10px transparent outer gutter and XWayland `drop-shadow` filter that caused Blur My Shell halos and WebKitGTK compositing artifacts
+- Fixed XSS escaping on dashboard preview cards, enabled local-only CSP, and added 15s HTTP timeouts on cloud sync requests
+- Cross-platform polish: `Cmd+S` save shortcut on macOS, `~\` path expansion on Windows, standalone Linux windowing with zero GNOME Shell extensions
 - README install notes: run `apt update` before `.deb` install when dependencies are missing
 
 ---

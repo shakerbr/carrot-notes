@@ -7,6 +7,7 @@ use tauri::{
     webview::{Color, PageLoadEvent},
     Emitter, Manager,
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
@@ -27,9 +28,9 @@ fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-// Helper to resolve paths like ~/Documents
+// Helper to resolve paths like ~/Documents or ~\Documents
 fn resolve_path(path_str: &str) -> PathBuf {
-    if path_str.starts_with("~/") || path_str == "~" {
+    if path_str == "~" || path_str.starts_with("~/") || path_str.starts_with("~\\") {
         if let Some(home) = dirs::home_dir() {
             if path_str == "~" {
                 return home;
@@ -596,16 +597,23 @@ fn list_restorable_sync_notes(dir_path: String, current_notes_json: String) -> R
     serde_json::to_string(&results).map_err(|e| e.to_string())
 }
 
+fn build_cloud_http_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("Failed to initialize HTTP client: {}", e))
+}
+
 async fn fetch_cloud_sync_notes(endpoint: String, token: String) -> Result<Vec<serde_json::Value>, String> {
     if endpoint.trim().is_empty() {
         return Err("Cloud endpoint URL is empty".to_string());
     }
 
-    let client = reqwest::Client::new();
-    let mut request = client.get(&endpoint).header("Accept", "application/json");
-    if !token.trim().is_empty() {
-        request = request.header("Authorization", format!("Bearer {}", token));
-    }
+    let client = build_cloud_http_client()?;
+    let request = apply_cloud_auth(
+        client.get(&endpoint).header("Accept", "application/json"),
+        &token,
+    );
 
     let res = request.send().await.map_err(|e| e.to_string())?;
     let status = res.status();
@@ -739,11 +747,9 @@ fn remove_all_local_sync(dir_path: String) -> Result<String, String> {
     if let Ok(entries) = fs::read_dir(&target_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_file() {
-                if path.extension().and_then(|ext| ext.to_str()) == Some("md") {
-                    fs::remove_file(&path).map_err(|e| e.to_string())?;
-                    removed += 1;
-                }
+            if path.is_file() && path.extension().and_then(|ext| ext.to_str()) == Some("md") {
+                fs::remove_file(&path).map_err(|e| e.to_string())?;
+                removed += 1;
             }
         }
     }
@@ -779,7 +785,7 @@ async fn clean_cloud_sync_trash(endpoint: String, token: String) -> Result<Strin
     }
 
     let delete_url = cloud_deleted_endpoint(&endpoint);
-    let client = reqwest::Client::new();
+    let client = build_cloud_http_client()?;
     let request = apply_cloud_auth(client.delete(&delete_url), &token);
     let res = request.send().await.map_err(|e| e.to_string())?;
 
@@ -807,29 +813,18 @@ async fn remove_all_cloud_sync(endpoint: String, token: String) -> Result<String
 fn apply_always_on_top(
     window: &tauri::WebviewWindow,
     always_on_top: bool,
-    note_id: Option<&str>,
+    _note_id: Option<&str>,
 ) -> Result<(), String> {
     window
         .set_always_on_top(always_on_top)
         .map_err(|e| e.to_string())?;
 
     let gtk_window = window.gtk_window().ok();
-    let title = window.title().unwrap_or_default();
     let raise = window.is_visible().unwrap_or(false);
-    linux_windowing::apply_linux_always_on_top(
-        gtk_window,
-        always_on_top,
-        note_id,
-        &title,
-        raise,
-    );
+    linux_windowing::apply_linux_always_on_top(gtk_window, always_on_top, raise);
 
     if always_on_top {
-        linux_windowing::schedule_always_on_top_refresh(
-            window.clone(),
-            true,
-            note_id.map(String::from),
-        );
+        linux_windowing::schedule_always_on_top_refresh(window.clone(), true);
     }
 
     Ok(())
@@ -858,28 +853,172 @@ fn set_always_on_top(
 const NOTE_MIN_WIDTH: f64 = 240.0;
 const NOTE_MIN_HEIGHT: f64 = 280.0;
 
+fn app_window_icon() -> Option<tauri::image::Image<'static>> {
+    tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))
+        .map(|img| img.to_owned())
+        .ok()
+}
+
 fn note_min_size() -> tauri::Size {
     tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT))
+}
+
+#[derive(Clone, Copy)]
+struct NoteWindowPrefs {
+    x: Option<f64>,
+    y: Option<f64>,
+    width: f64,
+    height: f64,
+    always_on_top: bool,
+}
+
+fn load_default_note_size(app_handle: &tauri::AppHandle) -> (f64, f64) {
+    let fallback = (280.0, 300.0);
+    let Ok(path) = get_settings_path(app_handle) else {
+        return fallback;
+    };
+    let Ok(settings_json) = fs::read_to_string(&path) else {
+        return fallback;
+    };
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&settings_json) else {
+        return fallback;
+    };
+    let default_size = parsed.get("defaultSize");
+    let w = default_size
+        .and_then(|s| s.get("width"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(fallback.0);
+    let h = default_size
+        .and_then(|s| s.get("height"))
+        .and_then(|v| v.as_f64())
+        .unwrap_or(fallback.1);
+    (w, h)
+}
+
+struct StoredNoteWindowPrefs {
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+    always_on_top: Option<bool>,
+}
+
+fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<StoredNoteWindowPrefs> {
+    let path = get_notes_path(app_handle).ok()?;
+    if !path.exists() {
+        return None;
+    }
+    let notes_json = fs::read_to_string(&path).ok()?;
+    let notes = parse_notes_array(&notes_json).ok()?;
+    notes
+        .into_iter()
+        .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(id))
+        .map(|note| StoredNoteWindowPrefs {
+            x: note.get("x").and_then(|v| v.as_f64()),
+            y: note.get("y").and_then(|v| v.as_f64()),
+            width: note.get("width").and_then(|v| v.as_f64()),
+            height: note.get("height").and_then(|v| v.as_f64()),
+            always_on_top: note.get("alwaysOnTop").and_then(|v| v.as_bool()),
+        })
+}
+
+fn resolve_note_window_prefs(
+    app_handle: &tauri::AppHandle,
+    id: &str,
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+    always_on_top: Option<bool>,
+) -> NoteWindowPrefs {
+    let (default_w, default_h) = load_default_note_size(app_handle);
+    let stored = load_note_window_prefs(app_handle, id);
+
+    let resolved_x = x.or_else(|| stored.as_ref().and_then(|s| s.x));
+    let resolved_y = y.or_else(|| stored.as_ref().and_then(|s| s.y));
+    let resolved_w = width
+        .or_else(|| stored.as_ref().and_then(|s| s.width))
+        .unwrap_or(default_w)
+        .max(NOTE_MIN_WIDTH);
+    let resolved_h = height
+        .or_else(|| stored.as_ref().and_then(|s| s.height))
+        .unwrap_or(default_h)
+        .max(NOTE_MIN_HEIGHT);
+    let resolved_aot = always_on_top
+        .or_else(|| stored.as_ref().and_then(|s| s.always_on_top))
+        .unwrap_or(false);
+
+    NoteWindowPrefs {
+        x: resolved_x,
+        y: resolved_y,
+        width: resolved_w,
+        height: resolved_h,
+        always_on_top: resolved_aot,
+    }
+}
+
+fn apply_note_geometry(win: &tauri::WebviewWindow, prefs: NoteWindowPrefs) {
+    let _ = win.set_min_size(Some(note_min_size()));
+    let _ = win.set_size(tauri::Size::Logical(tauri::LogicalSize::new(
+        prefs.width,
+        prefs.height,
+    )));
+    if let (Some(px), Some(py)) = (prefs.x, prefs.y) {
+        let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+            px, py,
+        )));
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn present_window_on_top(
+    window: &tauri::WebviewWindow,
+    pull_to_current_workspace: bool,
+    restore_pos: Option<(f64, f64)>,
+) {
+    linux_windowing::present_window_cleanly(window, pull_to_current_workspace, restore_pos);
+}
+
+#[cfg(not(target_os = "linux"))]
+fn present_window_on_top(
+    window: &tauri::WebviewWindow,
+    _pull_to_current_workspace: bool,
+    restore_pos: Option<(f64, f64)>,
+) {
+    if let Some((px, py)) = restore_pos {
+        let _ = window.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+            px, py,
+        )));
+    }
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+/// Show, unminimize, and raise the dashboard window cleanly on the current workspace.
+fn focus_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            present_window_on_top(&win, true, None);
+        });
+    }
 }
 
 fn reveal_note_window_now(
     window: tauri::WebviewWindow,
     note_id: String,
-    always_on_top: Option<bool>,
+    prefs: NoteWindowPrefs,
 ) {
     let win = window.clone();
     let _ = window.run_on_main_thread(move || {
         if win.is_visible().unwrap_or(false) {
             return;
         }
-        if win.show().is_err() {
-            log::error!("Failed to show note window {}", note_id);
-            return;
-        }
-        let _ = win.set_focus();
-        if let Some(aot) = always_on_top {
-            let _ = apply_always_on_top(&win, aot, Some(&note_id));
-        }
+        apply_note_geometry(&win, prefs);
+        let pos = prefs.x.zip(prefs.y);
+        present_window_on_top(&win, false, pos);
+        let _ = apply_always_on_top(&win, prefs.always_on_top, Some(&note_id));
     });
 }
 
@@ -895,24 +1034,28 @@ fn open_note_window(
     always_on_top: Option<bool>,
 ) -> Result<(), String> {
     let label = format!("note_{}", id);
+    let prefs = resolve_note_window_prefs(&app_handle, &id, x, y, width, height, always_on_top);
 
-    // If the window already exists, focus it and re-apply always-on-top if needed
+    // If the window already exists, pull it to the current workspace at its position, raise cleanly, and apply always-on-top
     if let Some(win) = app_handle.get_webview_window(&label) {
-        win.set_min_size(Some(note_min_size())).map_err(|e| e.to_string())?;
-        if let Some(aot) = always_on_top {
-            apply_always_on_top(&win, aot, Some(&id))?;
-        }
-        win.show().map_err(|e| e.to_string())?;
-        win.set_focus().map_err(|e| e.to_string())?;
+        let win_clone = win.clone();
+        let id_clone = id.clone();
+        win.run_on_main_thread(move || {
+            let was_visible = win_clone.is_visible().unwrap_or(false);
+            let _ = win_clone.set_min_size(Some(note_min_size()));
+            if !was_visible {
+                apply_note_geometry(&win_clone, prefs);
+            }
+            let pos = if was_visible { None } else { prefs.x.zip(prefs.y) };
+            present_window_on_top(&win_clone, true, pos);
+            let _ = apply_always_on_top(&win_clone, prefs.always_on_top, Some(&id_clone));
+        })
+        .map_err(|e| e.to_string())?;
         return Ok(());
     }
 
-    let w = width.unwrap_or(280.0).max(NOTE_MIN_WIDTH);
-    let h = height.unwrap_or(300.0).max(NOTE_MIN_HEIGHT);
     let window_title = format!("CarrotNote|{}", id);
-
     let reveal_id = id.clone();
-    let reveal_aot = always_on_top;
 
     let mut win_builder = tauri::WebviewWindowBuilder::new(
         &app_handle,
@@ -920,10 +1063,11 @@ fn open_note_window(
         tauri::WebviewUrl::App(format!("note.html?id={}", id).into()),
     )
     .title(&window_title)
-    .inner_size(w, h)
+    .inner_size(prefs.width, prefs.height)
     .min_inner_size(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT)
     .decorations(false)
     .transparent(true)
+    .shadow(true)
     .background_color(Color(0, 0, 0, 0))
     .resizable(true)
     .visible(false)
@@ -931,14 +1075,17 @@ fn open_note_window(
         if payload.event() != PageLoadEvent::Finished {
             return;
         }
-        reveal_note_window_now(window, reveal_id.clone(), reveal_aot);
+        reveal_note_window_now(window, reveal_id.clone(), prefs);
     });
-    if let (Some(px), Some(py)) = (x, y) {
+    if let Some(icon) = app_window_icon() {
+        win_builder = win_builder.icon(icon).map_err(|e| e.to_string())?;
+    }
+    if let (Some(px), Some(py)) = (prefs.x, prefs.y) {
         win_builder = win_builder.position(px, py);
     }
 
-    if let Some(aot) = always_on_top {
-        win_builder = win_builder.always_on_top(aot);
+    if prefs.always_on_top {
+        win_builder = win_builder.always_on_top(true);
     }
 
     let win = win_builder.build().map_err(|e| e.to_string())?;
@@ -968,16 +1115,20 @@ fn reveal_note_window(
     let win = app_handle
         .get_webview_window(&label)
         .ok_or_else(|| format!("Note window '{}' not found", label))?;
+    let prefs = resolve_note_window_prefs(&app_handle, &id, None, None, None, None, always_on_top);
 
     if win.is_visible().unwrap_or(false) {
-        if let Some(aot) = always_on_top {
-            apply_always_on_top(&win, aot, Some(&id))?;
-        }
-        win.set_focus().map_err(|e| e.to_string())?;
+        let win_clone = win.clone();
+        let id_clone = id.clone();
+        win.run_on_main_thread(move || {
+            present_window_on_top(&win_clone, true, None);
+            let _ = apply_always_on_top(&win_clone, prefs.always_on_top, Some(&id_clone));
+        })
+        .map_err(|e| e.to_string())?;
         return Ok(());
     }
 
-    reveal_note_window_now(win, id, always_on_top);
+    reveal_note_window_now(win, id, prefs);
     Ok(())
 }
 
@@ -999,16 +1150,19 @@ async fn sync_notes_to_cloud(
     token: String,
     notes_json: String,
 ) -> Result<String, String> {
+    if endpoint.trim().is_empty() {
+        return Err("Cloud endpoint URL is empty".to_string());
+    }
     let notes_json = notes_json_for_sync(&notes_json)?;
-    let client = reqwest::Client::new();
-    let res = client
-        .post(&endpoint)
-        .header("Authorization", format!("Bearer {}", token))
-        .header("Content-Type", "application/json")
-        .body(notes_json)
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+    let client = build_cloud_http_client()?;
+    let request = apply_cloud_auth(
+        client
+            .post(&endpoint)
+            .header("Content-Type", "application/json")
+            .body(notes_json),
+        &token,
+    );
+    let res = request.send().await.map_err(|e| e.to_string())?;
 
     let status = res.status();
     let body = res.text().await.map_err(|e| e.to_string())?;
@@ -1020,10 +1174,393 @@ async fn sync_notes_to_cloud(
     }
 }
 
+#[tauri::command]
+fn get_autostart_enabled(app_handle: tauri::AppHandle) -> Result<bool, String> {
+    app_handle
+        .autolaunch()
+        .is_enabled()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_autostart_enabled(app_handle: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let autolaunch = app_handle.autolaunch();
+    if enabled {
+        autolaunch.enable().map_err(|e| e.to_string())?;
+    } else {
+        autolaunch.disable().map_err(|e| e.to_string())?;
+    }
+    autolaunch.is_enabled().map_err(|e| e.to_string())
+}
+
+const GITHUB_RELEASES_LATEST_API: &str =
+    "https://api.github.com/repos/shakerbr/carrot-notes/releases/latest";
+
+fn parse_semver(version: &str) -> Option<(u64, u64, u64)> {
+    let cleaned = version.trim().trim_start_matches('v').trim_start_matches('V');
+    let core = cleaned.split(['-', '+']).next()?;
+    let mut parts = core.split('.');
+    let major = parts.next()?.parse::<u64>().ok()?;
+    let minor = parts.next().unwrap_or("0").parse::<u64>().ok()?;
+    let patch = parts.next().unwrap_or("0").parse::<u64>().ok()?;
+    Some((major, minor, patch))
+}
+
+fn is_newer_version(current: &str, latest: &str) -> bool {
+    match (parse_semver(current), parse_semver(latest)) {
+        (Some(cur), Some(lat)) => lat > cur,
+        _ => false,
+    }
+}
+
+fn send_desktop_notification(title: &str, body: &str) {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("notify-send")
+            .args([
+                "--app-name=Carrot Notes",
+                "--icon=carrotnotes",
+                title,
+                body,
+            ])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let script = format!(
+            "display notification {:?} with title {:?}",
+            body, title
+        );
+        let _ = std::process::Command::new("osascript")
+            .args(["-e", &script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn();
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = (title, body);
+    }
+}
+
+fn detect_install_mode() -> &'static str {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var("APPIMAGE")
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false)
+        {
+            return "appimage";
+        }
+        if Path::new("/usr/bin/dpkg").exists() {
+            return "deb";
+        }
+        "browser"
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        "browser"
+    }
+}
+
+fn select_release_asset(
+    assets: &[serde_json::Value],
+    install_mode: &str,
+) -> Option<(String, String)> {
+    let find_matching = |predicate: &dyn Fn(&str) -> bool| -> Option<(String, String)> {
+        assets.iter().find_map(|asset| {
+            let name = asset.get("name")?.as_str()?;
+            let url = asset.get("browser_download_url")?.as_str()?;
+            if predicate(&name.to_lowercase()) {
+                Some((name.to_string(), url.to_string()))
+            } else {
+                None
+            }
+        })
+    };
+
+    match install_mode {
+        "appimage" => find_matching(&|n| n.ends_with(".appimage")),
+        "deb" => find_matching(&|n| n.ends_with(".deb")),
+        _ => {
+            #[cfg(target_os = "macos")]
+            {
+                find_matching(&|n| n.ends_with(".dmg"))
+            }
+            #[cfg(target_os = "windows")]
+            {
+                find_matching(&|n| n.ends_with(".exe") || n.ends_with(".msi"))
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            {
+                find_matching(&|n| n.ends_with(".appimage") || n.ends_with(".deb"))
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn check_for_updates(notify: Option<bool>) -> Result<serde_json::Value, String> {
+    let current_version = env!("CARGO_PKG_VERSION");
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .user_agent(format!("CarrotNotes/{}", current_version))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let res = client
+        .get(GITHUB_RELEASES_LATEST_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| format!("Could not reach update server: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("Update check returned HTTP {}", res.status()));
+    }
+
+    let payload: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+    let tag_name = payload
+        .get("tag_name")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "Release tag missing in response".to_string())?;
+    let latest_version = tag_name.trim_start_matches('v').trim_start_matches('V');
+    let release_url = payload
+        .get("html_url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("https://github.com/shakerbr/carrot-notes/releases/latest")
+        .to_string();
+    let release_notes = payload
+        .get("body")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let assets = payload
+        .get("assets")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    let install_mode = detect_install_mode();
+    let selected = select_release_asset(&assets, install_mode);
+    let (asset_name, download_url, effective_mode) = match selected {
+        Some((name, url)) => (name, url, install_mode),
+        None => (String::new(), release_url.clone(), "browser"),
+    };
+
+    let update_available = is_newer_version(current_version, latest_version);
+    if update_available && notify.unwrap_or(false) {
+        send_desktop_notification(
+            "Carrot Notes Update Available",
+            &format!(
+                "Version v{} is available (you have v{}). Open Carrot Notes to update.",
+                latest_version, current_version
+            ),
+        );
+    }
+
+    Ok(serde_json::json!({
+        "updateAvailable": update_available,
+        "currentVersion": current_version,
+        "latestVersion": latest_version,
+        "releaseUrl": release_url,
+        "downloadUrl": download_url,
+        "assetName": asset_name,
+        "installMode": effective_mode,
+        "releaseNotes": release_notes,
+    }))
+}
+
+#[tauri::command]
+async fn install_update(
+    app_handle: tauri::AppHandle,
+    download_url: String,
+    asset_name: String,
+    install_mode: String,
+) -> Result<String, String> {
+    let trimmed_url = download_url.trim();
+    if !(trimmed_url.starts_with("https://github.com/shakerbr/carrot-notes/")
+        || trimmed_url.starts_with("https://objects.githubusercontent.com/"))
+    {
+        return Err("Untrusted update download URL".to_string());
+    }
+
+    if install_mode == "browser" || asset_name.trim().is_empty() {
+        open_external_url(trimmed_url.to_string())?;
+        return Ok("Opened release download in your browser".to_string());
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(180))
+        .user_agent(format!("CarrotNotes/{}", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let res = client
+        .get(trimmed_url)
+        .send()
+        .await
+        .map_err(|e| format!("Download failed: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("Download failed (HTTP {})", res.status()));
+    }
+
+    let bytes = res
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed reading update payload: {}", e))?;
+
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        if install_mode == "appimage" {
+            let appimage_path = std::env::var("APPIMAGE")
+                .map_err(|_| "APPIMAGE path not set".to_string())?;
+            let target = PathBuf::from(&appimage_path);
+            let staged = target.with_extension("AppImage.new");
+            fs::write(&staged, &bytes).map_err(|e| e.to_string())?;
+            fs::set_permissions(&staged, fs::Permissions::from_mode(0o755))
+                .map_err(|e| e.to_string())?;
+            fs::rename(&staged, &target).map_err(|e| e.to_string())?;
+
+            let _ = std::process::Command::new(&target)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
+            app_handle.exit(0);
+            return Ok("Updated AppImage and relaunching".to_string());
+        }
+
+        if install_mode == "deb" {
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let deb_path = std::env::temp_dir().join(safe_name);
+            fs::write(&deb_path, &bytes).map_err(|e| e.to_string())?;
+
+            let status = std::process::Command::new("pkexec")
+                .args(["apt-get", "install", "-y", &deb_path.to_string_lossy()])
+                .status()
+                .map_err(|e| format!("Failed to launch installer: {}", e))?;
+
+            let _ = fs::remove_file(&deb_path);
+
+            if !status.success() {
+                return Err("Package installation was cancelled or failed".to_string());
+            }
+
+            let relaunch_bin = if Path::new("/usr/bin/carrotnotes").exists() {
+                PathBuf::from("/usr/bin/carrotnotes")
+            } else {
+                std::env::current_exe().unwrap_or_else(|_| PathBuf::from("carrotnotes"))
+            };
+            let _ = std::process::Command::new(relaunch_bin)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
+            app_handle.exit(0);
+            return Ok("Update installed and relaunching".to_string());
+        }
+    }
+
+    let _ = (app_handle, bytes);
+    open_external_url(trimmed_url.to_string())?;
+    Ok("Opened release download in your browser".to_string())
+}
+
+#[tauri::command]
+fn get_app_info(app_handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let data_dir = app_handle
+        .path()
+        .app_config_dir()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok(serde_json::json!({
+        "version": env!("CARGO_PKG_VERSION"),
+        "dataDir": data_dir,
+    }))
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://")
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("mailto:"))
+    {
+        return Err("Unsupported URL scheme".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let try_spawn = |program: &str, args: &[&str]| -> Result<(), std::io::Error> {
+            let mut cmd = std::process::Command::new(program);
+            cmd.args(args)
+                .env_remove("GDK_BACKEND")
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null());
+            if let Some(wl) = linux_windowing::original_wayland_display() {
+                cmd.env("WAYLAND_DISPLAY", wl);
+            }
+            cmd.spawn().map(|_| ())
+        };
+
+        try_spawn("gio", &["open", trimmed])
+            .or_else(|_| try_spawn("xdg-open", &[trimmed]))
+            .map_err(|e| format!("Failed to open URL: {}", e))
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Failed to open URL: {}", e))
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Failed to open URL: {}", e))
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            focus_main_window(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_linux_app_identity();
+
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -1056,17 +1593,15 @@ pub fn run() {
                     if id == "quit" {
                         app.exit(0);
                     } else if id == "show_notes" {
-                        if let Some(window) = app.get_webview_window("main") {
-                            window.show().unwrap();
-                            window.set_focus().unwrap();
-                        }
+                        focus_main_window(app);
                     } else if id == "create_note" {
                         if let Some(window) = app.get_webview_window("main") {
                             // Non-intrusive creation: emit event in background, don't show dashboard!
-                            window.emit("create-note", ()).unwrap();
+                            let _ = window.emit("create-note", ());
                         }
                     } else if id.as_ref().starts_with("open_note_") {
                         let note_id = &id.as_ref()["open_note_".len()..];
+                        let _ = update_note_open_status(app, note_id, true);
                         let _ = open_note_window(app.clone(), note_id.to_string(), None, None, None, None, None);
                     }
                 })
@@ -1075,11 +1610,12 @@ pub fn run() {
                         if button == tauri::tray::MouseButton::Left {
                             let app = tray.app_handle();
                             if let Some(window) = app.get_webview_window("main") {
-                                if window.is_visible().unwrap_or(false) {
-                                    window.hide().unwrap();
+                                let visible = window.is_visible().unwrap_or(false);
+                                let focused = window.is_focused().unwrap_or(false);
+                                if visible && focused {
+                                    let _ = window.hide();
                                 } else {
-                                    window.show().unwrap();
-                                    window.set_focus().unwrap();
+                                    focus_main_window(app);
                                 }
                             }
                         }
@@ -1100,13 +1636,20 @@ pub fn run() {
             };
             let _ = update_tray_menu(app.handle(), &initial_notes);
 
-            // Prevent dashboard "main" window from destroying on close; hide instead
+            // Configure icon/transparency & prevent dashboard "main" window from destroying on close; hide instead
             if let Some(window) = app.get_webview_window("main") {
+                if let Some(icon) = app_window_icon() {
+                    let _ = window.set_icon(icon);
+                }
+                let _ = window.set_background_color(Some(Color(0, 0, 0, 0)));
+                #[cfg(target_os = "linux")]
+                linux_windowing::configure_transparent_window(&window);
+
                 let window_clone = window.clone();
                 window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
-                        window_clone.hide().unwrap();
+                        let _ = window_clone.hide();
                     }
                 });
             }
@@ -1118,6 +1661,12 @@ pub fn run() {
             save_notes,
             load_settings,
             save_settings,
+            get_autostart_enabled,
+            set_autostart_enabled,
+            get_app_info,
+            open_external_url,
+            check_for_updates,
+            install_update,
             set_always_on_top,
             open_note_window,
             reveal_note_window,
@@ -1135,4 +1684,109 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_filename_strips_unsafe_chars() {
+        let traversed = sanitize_filename("../etc/passwd");
+        assert!(!traversed.contains('/'));
+        assert!(!traversed.contains(".."));
+        assert_eq!(traversed, "___etc_passwd");
+        assert_eq!(sanitize_filename("My Note: 2026!"), "My Note_ 2026_");
+        assert_eq!(sanitize_filename("   "), "");
+    }
+
+    #[test]
+    fn note_md_filename_round_trips_id() {
+        let fname = note_md_filename("Shopping List", "note_1718900000000");
+        assert_eq!(fname, "Shopping List_note_1718900000000.md");
+        assert_eq!(
+            extract_note_id_from_md_filename(&fname).as_deref(),
+            Some("note_1718900000000")
+        );
+        assert_eq!(extract_note_id_from_md_filename("readme.txt"), None);
+    }
+
+    #[test]
+    fn notes_json_for_sync_filters_temporary_notes() {
+        let input = serde_json::json!([
+            { "id": "1", "title": "Keep", "isTemporary": false },
+            { "id": "2", "title": "Scratch", "isTemporary": true },
+            { "id": "3", "title": "Default" }
+        ])
+        .to_string();
+
+        let filtered = notes_json_for_sync(&input).expect("should filter notes");
+        let parsed: Vec<serde_json::Value> = serde_json::from_str(&filtered).unwrap();
+        let ids: Vec<&str> = parsed
+            .iter()
+            .filter_map(|n| n.get("id").and_then(|v| v.as_str()))
+            .collect();
+        assert_eq!(ids, vec!["1", "3"]);
+    }
+
+    #[test]
+    fn cloud_deleted_endpoint_normalizes_trailing_slash() {
+        assert_eq!(
+            cloud_deleted_endpoint("https://sync.example.com/notes"),
+            "https://sync.example.com/notes/deleted"
+        );
+        assert_eq!(
+            cloud_deleted_endpoint("https://sync.example.com/notes/"),
+            "https://sync.example.com/notes/deleted"
+        );
+    }
+
+    #[test]
+    fn resolve_path_expands_tilde_cross_platform() {
+        if let Some(home) = dirs::home_dir() {
+            assert_eq!(resolve_path("~"), home);
+            assert_eq!(resolve_path("~/Notes"), home.join("Notes"));
+            assert_eq!(resolve_path("~\\Notes"), home.join("Notes"));
+        }
+        assert_eq!(resolve_path("/tmp/carrot"), PathBuf::from("/tmp/carrot"));
+    }
+
+    #[test]
+    fn collect_restorable_notes_detects_deleted_and_modified() {
+        let current = serde_json::json!([
+            { "id": "a", "title": "Same", "content": "hello", "updatedAt": 100 },
+            { "id": "b", "title": "Edited", "content": "new text", "updatedAt": 200 }
+        ])
+        .to_string();
+
+        let backup = vec![
+            serde_json::json!({ "id": "a", "title": "Same", "content": "hello", "updatedAt": 100 }),
+            serde_json::json!({ "id": "b", "title": "Edited", "content": "old text", "updatedAt": 150 }),
+            serde_json::json!({ "id": "c", "title": "Deleted", "content": "gone", "updatedAt": 90 }),
+        ];
+
+        let restorable = collect_restorable_notes(&current, &backup, None).unwrap();
+        assert_eq!(restorable.len(), 2);
+
+        let ids_and_reasons: Vec<(&str, &str)> = restorable
+            .iter()
+            .map(|r| {
+                (
+                    r.get("id").and_then(|v| v.as_str()).unwrap_or(""),
+                    r.get("reason").and_then(|v| v.as_str()).unwrap_or(""),
+                )
+            })
+            .collect();
+        assert!(ids_and_reasons.contains(&("b", "modified_locally")));
+        assert!(ids_and_reasons.contains(&("c", "deleted_locally")));
+    }
+
+    #[test]
+    fn semver_comparison_detects_newer_releases() {
+        assert!(is_newer_version("0.1.1", "v0.1.2"));
+        assert!(is_newer_version("0.1.2", "0.2.0"));
+        assert!(is_newer_version("0.9.9", "1.0.0"));
+        assert!(!is_newer_version("0.1.2", "v0.1.2"));
+        assert!(!is_newer_version("0.2.0", "0.1.9"));
+    }
 }

@@ -10,17 +10,12 @@
       --note-accent: #FF7A00;
       --note-accent-light: rgba(255, 122, 0, 0.1);
 
-      --resize-gutter: 10px;
+      --resize-gutter: 5px;
       --motion-duration-fast: 0.15s;
       --motion-duration: 0.2s;
       --motion-duration-slow: 0.3s;
       --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
       --motion-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-
-      --window-shadow: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08))
-                       drop-shadow(0 1px 4px rgba(0, 0, 0, 0.04));
-      --window-shadow-dark: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22))
-                            drop-shadow(0 1px 4px rgba(0, 0, 0, 0.12));
     }
 
     * {
@@ -57,11 +52,11 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: var(--resize-gutter);
+      padding: 0;
       box-sizing: border-box;
     }
 
-    /* External resize handles — outside the visible card, in the transparent gutter */
+    /* Edge resize handles along the window perimeter */
     .window-resize-layer {
       position: fixed;
       inset: 0;
@@ -72,26 +67,20 @@
       position: absolute;
       pointer-events: auto;
     }
-    .resize-n  { top: 0; left: 12px; right: 12px; height: var(--resize-gutter); cursor: n-resize; }
-    .resize-s  { bottom: 0; left: 12px; right: 12px; height: var(--resize-gutter); cursor: s-resize; }
-    .resize-w  { left: 0; top: 12px; bottom: 12px; width: var(--resize-gutter); cursor: w-resize; }
-    .resize-e  { right: 0; top: 12px; bottom: 12px; width: var(--resize-gutter); cursor: e-resize; }
-    .resize-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nw-resize; }
-    .resize-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: ne-resize; }
-    .resize-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: sw-resize; }
-    .resize-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: se-resize; }
+    .resize-n  { top: 0; left: 10px; right: 10px; height: var(--resize-gutter); cursor: n-resize; }
+    .resize-s  { bottom: 0; left: 10px; right: 10px; height: var(--resize-gutter); cursor: s-resize; }
+    .resize-w  { left: 0; top: 10px; bottom: 10px; width: var(--resize-gutter); cursor: w-resize; }
+    .resize-e  { right: 0; top: 10px; bottom: 10px; width: var(--resize-gutter); cursor: e-resize; }
+    .resize-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nw-resize; }
+    .resize-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: ne-resize; }
+    .resize-sw { bottom: 0; left: 0; width: 10px; height: 10px; cursor: sw-resize; }
+    .resize-se { bottom: 0; right: 0; width: 10px; height: 10px; cursor: se-resize; }
 
-    /* Soft shadow on a wrapper — drop-shadow blurs correctly on transparent XWayland windows */
     .window-frame {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      filter: var(--window-shadow);
-    }
-
-    .window-frame:has(#note-card.theme-dark) {
-      filter: var(--window-shadow-dark);
     }
 
     /* Outer Wrapper representing the physical sticky card */
@@ -100,13 +89,17 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      border-radius: 8px;
-      border: 1px solid rgba(0, 0, 0, 0.05);
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
       overflow: hidden;
       transition: background var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease);
       position: relative;
       background: var(--note-bg);
       color: var(--note-text);
+    }
+
+    #note-card.theme-dark {
+      border-color: rgba(255, 255, 255, 0.14);
     }
 
 
