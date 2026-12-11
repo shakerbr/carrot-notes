@@ -32,19 +32,25 @@ const MIME_TYPES = {
   '.json': 'application/json',
 };
 
+const NEXT_REMINDER_AT = Date.now() + 1000 * 60 * 95;
+
 const SAMPLE_NOTES = [
   {
     id: 'note-sprint',
     title: 'Weekly Sprint',
     content: [
-      '- [x] Ship v0.2.1 auto-updater',
-      '- [x] Full-text & in-note search',
-      '- [ ] Record ==demo GIF== for launch',
-      '- [ ] Post on **r/linux** & Show HN',
+      '- [x] Tags & multi-reminders',
+      '- [x] Nextcloud / WebDAV sync',
+      '- [ ] ==Ship v0.3.0== release',
+      '- [ ] Post on **r/linux** & r/selfhosted',
     ].join('\n'),
     theme: 'theme-orange',
     fontFamily: 'Caveat',
     fontSize: '20px',
+    tags: ['work', 'release'],
+    reminders: [
+      { id: 'rem-sprint-1', at: NEXT_REMINDER_AT, fired: false },
+    ],
     pinned: true,
     alwaysOnTop: true,
     isOpen: true,
@@ -65,6 +71,8 @@ const SAMPLE_NOTES = [
     theme: 'theme-dark',
     fontFamily: 'Inter',
     fontSize: '15px',
+    tags: ['tips'],
+    reminders: [],
     pinned: true,
     alwaysOnTop: false,
     isOpen: true,
@@ -83,6 +91,8 @@ const SAMPLE_NOTES = [
     theme: 'theme-lavender',
     fontFamily: 'Caveat',
     fontSize: '20px',
+    tags: ['reading'],
+    reminders: [],
     pinned: false,
     alwaysOnTop: false,
     isOpen: true,
@@ -95,13 +105,15 @@ const SAMPLE_NOTES = [
     title: 'Product Ideas',
     content: [
       'Keep everything **fast** and ==local-first==:',
-      '- Markdown files on disk',
-      '- Self-hosted sync on your terms',
+      '- Markdown files & .zip backups',
+      '- Nextcloud / WebDAV & self-hosted sync',
       '- Zero accounts, zero telemetry',
     ].join('\n'),
     theme: 'theme-green',
     fontFamily: 'Inter',
     fontSize: '15px',
+    tags: ['ideas', 'work'],
+    reminders: [],
     pinned: false,
     alwaysOnTop: false,
     isOpen: false,
@@ -111,15 +123,17 @@ const SAMPLE_NOTES = [
   },
   {
     id: 'note-linux',
-    title: 'Linux QA Matrix',
+    title: 'Platform QA',
     content: [
-      '- [x] Ubuntu / GNOME',
-      '- [x] Kubuntu / KDE',
-      '- [x] Debian & Fedora',
+      '- [x] Linux (.deb, .rpm, AppImage, Flatpak)',
+      '- [x] Windows (.msi, .exe)',
+      '- [x] macOS (Universal .dmg)',
     ].join('\n'),
     theme: 'theme-blue',
     fontFamily: 'Inter',
     fontSize: '15px',
+    tags: ['release'],
+    reminders: [],
     pinned: false,
     alwaysOnTop: false,
     isOpen: false,
@@ -143,7 +157,8 @@ function makeSettings(themeMode) {
     customFontSizes: [],
     globalShortcut: { enabled: true, shortcut: 'Super+N', action: 'create_note' },
     localSync: { enabled: true, dir: '~/Documents/CarrotNotes', mode: 'on_save', interval: 15 },
-    cloudSync: { enabled: false, endpoint: 'https://notes.example.com/api/sync', token: '', mode: 'manual', interval: 15 },
+    webdavSync: { enabled: true, url: 'https://cloud.example.com/remote.php/dav/files/alex/CarrotNotes', username: 'alex', password: 'app-password', mode: 'on_save', interval: 60 },
+    cloudSync: { enabled: false, endpoint: 'https://notes.example.com/sync', token: '', mode: 'manual', interval: 60 },
     colors: [
       { id: 'theme-orange', name: 'Carrot Orange', bg: '#FFF2E6', text: '#5C2D00', dot: '#FF9E42', isBuiltIn: true, enabled: true },
       { id: 'theme-yellow', name: 'Warm Yellow', bg: '#FFFDE6', text: '#4A4000', dot: '#E6D33C', isBuiltIn: true, enabled: true },
@@ -272,9 +287,12 @@ function buildInitScript(themeMode, pinnedTools = { save: true, lock: true, aot:
         invoke: async (cmd) => {
           if (cmd === 'load_notes') return localStorage.getItem('carrotnotes_notes');
           if (cmd === 'load_settings') return localStorage.getItem('carrotnotes_settings');
-          if (cmd === 'get_app_info') return { version: '0.2.1', dataDir: '~/.config/com.shakerbr.carrotnotes' };
-          if (cmd === 'check_for_updates') return { updateAvailable: false, currentVersion: '0.2.1', latestVersion: '0.2.1' };
+          if (cmd === 'get_app_info') return { version: '0.3.0', dataDir: '~/.config/com.shakerbr.carrotnotes' };
+          if (cmd === 'check_for_updates') return { updateAvailable: false, currentVersion: '0.3.0', latestVersion: '0.3.0' };
           if (cmd === 'get_autostart_enabled') return true;
+          if (cmd === 'test_local_sync_dir') return 'Local folder is accessible';
+          if (cmd === 'webdav_test_connection') return 'Connected to WebDAV folder';
+          if (cmd === 'test_cloud_sync_connection') return 'Connected (5 notes on server)';
           return null;
         }
       },
@@ -453,6 +471,22 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(120);
     await snap(page.cdp, 8);
 
+    // 2b. Filter by #work tag pill on dashboard
+    await evalJs(page.cdp, `(() => {
+      const d = document.getElementById('dash').contentWindow.document;
+      d.querySelector('#notes-tag-filter-bar .tag-filter-pill[data-tag="work"]')?.click();
+    })()`);
+    await sleep(160);
+    await snap(page.cdp, 12);
+
+    // Reset tag filter back to All
+    await evalJs(page.cdp, `(() => {
+      const d = document.getElementById('dash').contentWindow.document;
+      d.querySelector('#notes-tag-filter-bar .tag-filter-pill[data-tag=""]')?.click();
+    })()`);
+    await sleep(140);
+    await snap(page.cdp, 6);
+
     // 3. Open Carrot Logo Menu in floating note
     await evalJs(page.cdp, `(() => {
       const d = document.getElementById('note').contentWindow.document;
@@ -477,8 +511,8 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(150);
     await snap(page.cdp, 5);
 
-    // Type "launch" in note find bar (active unchecked line)
-    const noteQ = 'launch';
+    // Type "v0.3.0" in note find bar (active unchecked line)
+    const noteQ = 'v0.3.0';
     for (let i = 1; i <= noteQ.length; i++) {
       const sub = noteQ.slice(0, i);
       await evalJs(page.cdp, `(() => {
@@ -557,6 +591,8 @@ async function main() {
       await capturePng(page.cdp, `dashboard-my-notes-${mode}.png`);
 
       await evalJs(page.cdp, `document.querySelector('button[data-tab="tab-sync"]').click()`);
+      await sleep(750);
+      await evalJs(page.cdp, `document.querySelector('.sync-provider-tab[data-sync-provider="webdav"]')?.click()`);
       await sleep(250);
       await capturePng(page.cdp, `dashboard-sync-cloud-${mode}.png`);
 
@@ -584,6 +620,29 @@ async function main() {
       );
       await evalJs(page.cdp, `document.getElementById('save-btn')?.classList.remove('unsaved')`);
       await capturePng(page.cdp, shot.file);
+      await closePage(browserPort, page);
+    }
+
+    // 2b. Dedicated v0.3.0 Tags & Reminders Date/Time Picker screenshot (2x HiDPI)
+    {
+      const page = await openFreshPage(
+        browserPort,
+        `${baseUrl}/note.html?id=note-sprint`,
+        360,
+        460,
+        2,
+        buildInitScript('light')
+      );
+      await evalJs(page.cdp, `(() => {
+        document.getElementById('save-btn')?.classList.remove('unsaved');
+        document.getElementById('carrot-menu-btn')?.click();
+        document.querySelector('#carrot-menu [data-carrot-action="tags"]')?.click();
+        document.getElementById('carrot-menu-btn')?.click();
+        document.querySelector('#carrot-menu [data-carrot-action="reminder"]')?.click();
+        document.getElementById('note-reminder-add-btn')?.click();
+      })()`);
+      await sleep(250);
+      await capturePng(page.cdp, 'note-reminders-tags.png');
       await closePage(browserPort, page);
     }
 

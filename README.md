@@ -5,17 +5,17 @@
   </picture>
 </p>
 
-<h1 align="center">Carrot Notes - Dev</h1>
+<h1 align="center">Carrot Notes</h1>
 
 <p align="center">
-  <strong>Lightweight floating sticky notes for Linux.</strong><br>
-  Rich editing · Markdown on disk · Sync on your terms
+  <strong>Lightweight floating sticky notes for Linux, Windows, and macOS.</strong><br>
+  Rich editing · Tags &amp; reminders · Local-first &amp; WebDAV sync
 </p>
 
 <p align="center">
   <a href="https://github.com/shakerbr/carrot-notes/releases"><img src="https://img.shields.io/github/v/release/shakerbr/carrot-notes?style=flat-square&color=F06E10" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-F06E10?style=flat-square" alt="License"></a>
-  <a href="#platform-support"><img src="https://img.shields.io/badge/Platform-Linux-2ea043?style=flat-square" alt="Platform"></a>
+  <a href="#platform-support"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2ea043?style=flat-square" alt="Platform"></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Built%20with-Tauri%202-24C8DB?style=flat-square" alt="Tauri"></a>
 </p>
 
@@ -72,17 +72,17 @@ Each note is its own window. Pick a theme, resize, and keep it on your desktop.
   <img src="docs/screenshots/note-theme-lavender-purple.png" width="200" alt="Note — Lavender Purple theme">
 </p>
 
-### Note toolbar
+### Tags & reminders
 
-Save, lock, color, font, formatting, and always-on-top — everything in reach.
+Attach multiple reminders and `#tags` to any note — with an on-demand reminders bar, custom date & time picker, and native desktop notifications.
 
 <p align="center">
-  <img src="docs/screenshots/note-toolbar.png" width="400" alt="Note window toolbar with labeled controls">
+  <img src="docs/screenshots/note-reminders-tags.png" width="320" alt="Floating note with Reminders bar and checklist">
 </p>
 
 ### Sync & Cloud
 
-Local folder sync, self-hosted cloud, restore from backup, and a danger zone for cleanup.
+Unified sync destinations (**Local Folder**, **Nextcloud / WebDAV**, and **Cloud Server**) with live status dots, two-way conflict resolution, symmetric `.zip`/`.md` import & export, restore from backup, and a collapsible danger zone.
 
 <p align="center">
   <picture>
@@ -112,8 +112,9 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 ### Notes & editor
 
-- Independent floating note windows
+- Independent floating note windows with custom right-click context menus
 - WYSIWYG editing — bold, italic, underline, strikethrough, **highlight**
+- **Tags & multi-reminders** per note with native desktop notifications
 - In-note find (`Ctrl+F`) with live match highlighting
 - Carrot note menu with customizable pin-to-toolbar actions
 - Bullets, numbered lists, and interactive checklists
@@ -126,13 +127,14 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 ### Dashboard & desktop
 
-- Instant full-text search across titles and note bodies
+- Instant full-text search & one-click `#tag` filtering
+- Always on Top toggle for both notes and the Dashboard
 - Custom global hotkey (create note or toggle dashboard)
 - In-app auto-updater with live download progress
 - Start on Boot & single-instance guard
 - System / Light / Dark appearance
 - System tray with pinned and recent notes
-- Always-on-top per note with saved window geometry
+- Saved window position and size per note
 
 </td>
 </tr>
@@ -142,11 +144,11 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 ### Sync & backup
 
 - **Local folder** — JSON backup + individual `.md` files
-- **Cloud** — POST to your own endpoint (Bearer token) — see [**Cloud sync API**](docs/CLOUD-SYNC.md)
-- Manual, on-save, or scheduled sync
-- Deleted notes archived to `deleted/` on sync
-- Restore from sync — recover deleted or overwritten notes
-- Danger zone with typed confirmation
+- **Nextcloud / WebDAV** — native Rust WebDAV client with connection test
+- **Self-hosted Cloud** — REST API + optional Docker Compose server ([`sync-server/`](sync-server/))
+- **Conflict resolution modal** — side-by-side Keep Local / Keep Remote / Keep Both
+- **Import & Export** — `.zip` backup archives & plain Markdown (`.md`) folders
+- Manual, on-save, or scheduled sync + Restore from Sync + collapsible Danger Zone
 
 </td>
 <td width="50%" valign="top">
@@ -154,9 +156,9 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 ### Data & privacy
 
 - Notes stored locally on your machine
-- Markdown export via sync folder
-- No telemetry or bundled cloud service
-- Self-hosted sync when you want it
+- Full-fidelity `.zip` and plain `.md` portability
+- Strict Content Security Policy (`script-src 'self'`)
+- No telemetry, no accounts, no bundled cloud service
 - Temporary notes never leave your device until named
 
 </td>
@@ -169,11 +171,11 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 | Platform | Status | Packages |
 |----------|--------|----------|
-| **Linux** | Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora | `.deb`, `.rpm`, AppImage |
-| **Windows** | May build via Tauri | Not officially tested |
-| **macOS** | May build via Tauri | Not officially tested |
+| **Linux** | Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/) |
+| **Windows** | Automated CI builds via GitHub Releases | `.exe` (NSIS), `.msi` |
+| **macOS** | Automated CI builds via GitHub Releases | Universal `.dmg` (Apple Silicon + Intel) |
 
-> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)). Windows and macOS builds are planned for v0.3.0.
+> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)) with automated Windows and macOS release builds.
 
 ---
 
@@ -185,17 +187,23 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.2.1_amd64.deb
+sudo apt install ./carrotnotes_0.3.0_amd64.deb
 ```
 
 > **Troubleshooting:** On fresh installs or live sessions (e.g. Kubuntu, Ubuntu, Debian), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first (and on Ubuntu/Kubuntu live sessions, **`sudo add-apt-repository universe -y`**) to refresh package indexes. If problems persist, use the **AppImage** below (no system packages required).
 
-### AppImage (portable)
+### AppImage (portable Linux)
 
 ```bash
-chmod +x carrotnotes_0.2.1_amd64.AppImage
-./carrotnotes_0.2.1_amd64.AppImage
+chmod +x carrotnotes_0.3.0_amd64.AppImage
+./carrotnotes_0.3.0_amd64.AppImage
 ```
+
+### Windows & macOS
+
+- **Windows:** Download `carrotnotes_0.3.0_x64-setup.exe` (or `.msi`) from GitHub Releases.
+- **macOS:** Download `carrotnotes_0.3.0_universal.dmg` from GitHub Releases.
+- **Flatpak (Linux):** See [`packaging/flatpak/README.md`](packaging/flatpak/README.md).
 
 ---
 
