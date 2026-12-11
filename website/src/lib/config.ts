@@ -7,14 +7,14 @@ export const SITE = {
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.2.0",
-  versionTag: "v0.2.0",
+  version: "0.2.1",
+  versionTag: "v0.2.1",
   releaseHighlight: "Text highlighting, live update progress, and full theme coverage",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.0/carrotnotes_0.2.0_amd64.deb",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.1/carrotnotes_0.2.1_amd64.deb",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.0/carrotnotes_0.2.0_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.2.1/carrotnotes_0.2.1_amd64.AppImage",
   },
 } as const;
