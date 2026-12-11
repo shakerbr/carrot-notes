@@ -227,8 +227,14 @@
           </div>
 
           <div class="form-group">
-            <label>SYNC DIRECTORY PATH (e.g. ~/Documents/CarrotNotes)</label>
-            <input type="text" id="local-sync-dir" placeholder="/absolute/path/to/folder" data-autosave-input />
+            <label id="local-sync-dir-label" for="local-sync-dir">SYNC DIRECTORY PATH</label>
+            <div class="input-with-browse">
+              <input type="text" id="local-sync-dir" placeholder="Select or enter a sync folder" data-autosave-input />
+              <button type="button" id="local-sync-browse-btn" class="btn-browse-dir" title="Browse for folder">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                <span>Browse</span>
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
@@ -981,6 +987,6 @@
 
   <script src="vendor/marked.bundle.js"></script>
   <script src="js/markdown-helpers.js"></script>
-  <script type="module" src="js/dashboard.js"></script>
+  <script src="vendor/dashboard.bundle.js"></script>
 </body>
 </html>

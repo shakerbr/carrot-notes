@@ -7,18 +7,18 @@ export const SITE = {
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.3.0",
-  versionTag: "v0.3.0",
-  releaseHighlight: "Tags, reminders, Nextcloud/WebDAV sync, conflict resolution, and multi-OS builds",
+  version: "0.3.1",
+  versionTag: "v0.3.1",
+  releaseHighlight: "Bundled CSP-safe scripts, Windows borderless fix, sync folder picker, and OS-aware shortcuts",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_amd64.deb",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.1/carrotnotes_0.3.1_amd64.deb",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.1/carrotnotes_0.3.1_amd64.AppImage",
     windowsExe:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_x64-setup.exe",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.1/carrotnotes_0.3.1_x64-setup.exe",
     macosDmg:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.0/carrotnotes_0.3.0_universal.dmg",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.1/carrotnotes_0.3.1_universal.dmg",
   },
 } as const;

@@ -10,6 +10,21 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [0.3.1] — 2026-12-12
+
+### Added
+
+- **Native Sync Directory Picker** — added a **Browse** button next to the Local Sync Directory input powered by the native OS folder dialog (`pick_sync_directory`)
+- **Platform-Aware Shortcuts & Paths** — added `get_platform_info` and `src/js/shared/platform.js` so modifier pills, shortcut recorder labels, tooltips, and example paths automatically show `Win` on Windows, `Cmd`/`Option` on macOS, and `Super`/`Alt` on Linux
+
+### Fixed
+
+- **Installed release bundle & CSP** — pre-bundled `dashboard.js` and `note.js` into IIFE bundles via `esbuild` (`scripts/build-vendor.mjs`) with `document.readyState` guards, and moved `note.html`'s inline `<style>` into `src/css/note.css` so Tauri's strict CSP never injects style nonces or breaks installed builds
+- **Windows frameless window border** — disabled native DWM shadow on transparent Windows windows (`tauri.conf.json` + `open_note_window`) so rounded corners render cleanly without a rectangular outer border
+- **Dashboard Always on Top** — routes through the cross-platform Rust `set_always_on_top` command for consistent behavior across Windows, macOS, and Linux
+
+---
+
 ## [0.3.0] — 2026-12-11
 
 ### Added

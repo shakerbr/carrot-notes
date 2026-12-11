@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 
 const DOCS_DESCRIPTIONS: Record<string, string> = {
   "/docs/install":
-    "Download from GitHub Releases — .deb, AppImage, .rpm, or build from source. Includes troubleshooting for dependency issues.",
+    "Download from GitHub Releases for Linux (.deb, AppImage, .rpm, Flatpak), Windows (.exe, .msi), and macOS (.dmg), or build from source.",
   "/docs/cloud-sync":
-    "HTTP contract for self-hosted sync servers — authentication, endpoints, note schema, and security recommendations.",
+    "Nextcloud/WebDAV sync, ready-to-run Docker Compose server, HTTP API contract, two-way conflict resolution, and note schema.",
 };
 
 export default function DocsIndexPage() {

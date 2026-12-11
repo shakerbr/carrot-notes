@@ -31,8 +31,131 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.2.1</h2>
+          <h2>0.3.1</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 12, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Native Sync Directory Picker</strong> — click <strong>Browse</strong> in
+              Sync &amp; Cloud → Local Folder to pick a sync folder with your OS file dialog
+            </li>
+            <li>
+              <strong>Platform-Aware Shortcuts &amp; Paths</strong> — global shortcut modifier
+              pills, recorder labels, tooltips, and example paths automatically adapt to{" "}
+              <code>Win</code> on Windows, <code>Cmd</code> / <code>Option</code> on macOS, and{" "}
+              <code>Super</code> / <code>Alt</code> on Linux
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Fixed</h3>
+          <ul>
+            <li>
+              <strong>Installed release bundle &amp; CSP</strong> — pre-bundled Dashboard and Note
+              scripts via <code>esbuild</code> (eliminating ES module <code>DOMContentLoaded</code>{" "}
+              and custom-protocol races) and moved <code>note.html</code> inline styles to CSS so
+              strict CSP never blocks note windows in installed builds
+            </li>
+            <li>
+              <strong>Windows frameless window border</strong> — disabled native DWM shadow on
+              Windows transparent windows so rounded corners render cleanly without a rectangular
+              outer border
+            </li>
+            <li>
+              <strong>Dashboard Always on Top</strong> — routes through the cross-platform Rust
+              handler for reliable behavior across Windows, macOS, and Linux
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.3.1`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.3.1
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.3.0</h2>
+          <span className="changelog-date">December 11, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Tags &amp; Tag Filter Bar</strong> — organize notes with custom tags and
+              filter them in one click from the Dashboard
+            </li>
+            <li>
+              <strong>Multiple Per-Note Reminders</strong> — schedule multiple reminders per note
+              with a single-piece Date &amp; Time popover and native desktop notifications
+            </li>
+            <li>
+              <strong>Nextcloud / WebDAV Sync</strong> — native Rust WebDAV client with
+              auto-tested 3-state status indicators across Local Folder, WebDAV, and Cloud Server
+            </li>
+            <li>
+              <strong>Two-Way Sync &amp; Conflict Resolution</strong> — side-by-side modal to keep
+              local, keep remote, or keep both copies when notes diverge
+            </li>
+            <li>
+              <strong>Self-Hosted Sync Server</strong> — zero-dependency Node.js server with
+              Dockerfile and Docker Compose in <code>sync-server/</code>
+            </li>
+            <li>
+              <strong>Symmetric Backup &amp; Portability</strong> — export and import{" "}
+              <code>.zip</code> archives or Markdown (<code>.md</code>) folders with YAML
+              frontmatter
+            </li>
+            <li>
+              <strong>Custom Context Menus &amp; Dashboard Always on Top</strong> — themed
+              right-click menus across notes and dashboard, plus a Dashboard Always-on-Top toggle
+            </li>
+            <li>
+              <strong>Cross-Platform Releases</strong> — Windows (<code>.exe</code>,{" "}
+              <code>.msi</code>), macOS Universal (<code>.dmg</code>), Linux (<code>.deb</code>,{" "}
+              <code>.rpm</code>, <code>AppImage</code>), and Flatpak manifest
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Security &amp; Architecture</h3>
+          <ul>
+            <li>
+              Enforced strict Content Security Policy (<code>script-src &apos;self&apos;</code>),
+              removed all inline event handlers, and split frontend JS into focused modules
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.3.0`}
+            className="btn btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.3.0
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.2.1</h2>
           <span className="changelog-date">December 11, 2026</span>
         </div>
 

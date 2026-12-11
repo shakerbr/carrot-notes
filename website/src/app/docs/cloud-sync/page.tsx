@@ -4,15 +4,17 @@ import { SITE } from "@/lib/config";
 import CodeBlock from "@/components/CodeBlock";
 
 export const metadata: Metadata = {
-  title: "Cloud sync API",
+  title: "Sync & Cloud",
   description:
-    "Self-hosted HTTP sync contract for Carrot Notes — endpoints, authentication, note schema, and security.",
+    "Nextcloud/WebDAV sync, ready-to-run Docker Compose sync server, HTTP API contract, conflict resolution, and note schema for Carrot Notes.",
 };
 
 const NOTE_SCHEMA = [
   ["id", "string", "Unique ID (e.g. note_1718891234_abc123)"],
   ["title", "string", "Display title"],
   ["content", "string", "Note body as Markdown"],
+  ["tags", "string[]", "Optional list of tags"],
+  ["reminders", "object[]", "Optional list of scheduled reminders ({ id, at, fired })"],
   ["theme", "string", "Color theme ID (e.g. theme-orange)"],
   ["isTemporary", "boolean", "If true, excluded from sync"],
   ["isOpen", "boolean", "Whether the note window is open"],
@@ -83,16 +85,51 @@ export default function CloudSyncDocsPage() {
   return (
     <div className="page-content docs-prose">
       <header className="page-header">
-        <h1>Cloud sync API</h1>
+        <h1>Sync &amp; Cloud</h1>
         <p>
-          Carrot Notes can sync to <strong>your own HTTP server</strong>. There is no official
-          Carrot cloud — you host the endpoint and store the backup JSON yourself.
+          Carrot Notes supports three sync destinations — <strong>Local Folder</strong>,{" "}
+          <strong>Nextcloud / WebDAV</strong>, and <strong>Self-Hosted Cloud Server</strong>.
+          There is no official Carrot cloud: your notes stay on your machine or your own server.
         </p>
         <p className="page-section-lead" style={{ marginTop: "1rem" }}>
-          Local folder sync writes the same note JSON to <code>carrotnotes_backup.json</code> plus{" "}
-          <code>.md</code> files. Cloud sync sends only the JSON array.
+          All three destinations support <strong>auto-tested health indicators</strong>,{" "}
+          <strong>two-way sync with side-by-side conflict resolution</strong>, and{" "}
+          <strong>note restore</strong>.
         </p>
       </header>
+
+      <section className="page-section">
+        <h2 className="page-section-title">Nextcloud / WebDAV Sync</h2>
+        <p className="page-section-lead">
+          Open <strong>Sync &amp; Cloud → WebDAV</strong> in the Dashboard, enter your WebDAV
+          folder URL (e.g.{" "}
+          <code>https://cloud.example.com/remote.php/dav/files/USER/CarrotNotes</code>), username,
+          and App Password, then click <strong>Test Connection</strong>. Carrot Notes stores{" "}
+          <code>carrotnotes_backup.json</code> directly in that WebDAV folder over HTTP Basic Auth.
+        </p>
+      </section>
+
+      <section className="page-section">
+        <h2 className="page-section-title">Ready-to-Run Docker Sync Server</h2>
+        <p className="page-section-lead">
+          Want a zero-dependency self-hosted HTTP backend? Use the included{" "}
+          <a
+            href={`${SITE.github}/tree/main/sync-server`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-link"
+          >
+            sync-server/
+          </a>{" "}
+          container:
+        </p>
+        <CodeBlock>{`cd sync-server
+CARROT_TOKEN=your-strong-secret docker compose up -d`}</CodeBlock>
+        <p className="page-section-note">
+          Then set <strong>Cloud Server Endpoint</strong> to{" "}
+          <code>http://your-host:8787/carrotnotes</code> and enter the same Bearer token.
+        </p>
+      </section>
 
       <section className="page-section">
         <h2 className="page-section-title">Overview</h2>
@@ -268,12 +305,14 @@ Content-Type: application/json
       </section>
 
       <section className="page-section">
-        <h2 className="page-section-title">Conflict handling</h2>
+        <h2 className="page-section-title">Two-way sync &amp; conflict handling</h2>
         <p className="page-section-lead">
-          There is no merge or conflict resolution — each sync <strong>replaces</strong> the remote
-          backup with local non-temporary notes. Restore pulls a note from the last synced backup if
-          you deleted or changed it locally and have not synced since. Treat the server as a backup
-          snapshot, not a real-time collaborative store.
+          Manual sync pulls remote changes first and compares them against your local notes.
+          Non-conflicting remote notes merge automatically; if the same note was modified
+          differently on two devices, Carrot Notes opens a{" "}
+          <strong>side-by-side Conflict Resolution modal</strong> where you can choose{" "}
+          <strong>Keep Local</strong>, <strong>Keep Remote</strong>, or <strong>Keep Both</strong>{" "}
+          per note before pushing the resolved state.
         </p>
       </section>
 

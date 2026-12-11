@@ -127,6 +127,8 @@ export function initSyncProviderTabs() {
 export function updateSyncDisabledStates() {
   const localEnabled = document.getElementById('local-sync-toggle').checked;
   document.getElementById('local-sync-dir').disabled = !localEnabled;
+  const localBrowseBtn = document.getElementById('local-sync-browse-btn');
+  if (localBrowseBtn) localBrowseBtn.disabled = !localEnabled;
   document.getElementById('local-sync-mode').disabled = !localEnabled;
   document.getElementById('local-sync-interval').disabled = !localEnabled;
   const localTestBtn = document.getElementById('local-test-btn');
@@ -313,6 +315,25 @@ export async function testLocalSyncDir() {
     statusEl.textContent = `Status: Error - ${err}`;
     statusEl.style.color = '#ff4d4d';
     setSyncHealth('local', 'error');
+  }
+}
+
+export async function browseLocalSyncDir() {
+  const dirInput = document.getElementById('local-sync-dir');
+  if (!dirInput || !invoke) return;
+  try {
+    const picked = await invoke('pick_sync_directory', {
+      initialDir: dirInput.value.trim() || null,
+    });
+    if (picked) {
+      dirInput.value = picked;
+      dirInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (state.settings.localSync.enabled) {
+        await testLocalSyncDir();
+      }
+    }
+  } catch (err) {
+    console.error('Failed to pick sync directory:', err);
   }
 }
 

@@ -1,3 +1,13 @@
+    /* Base transparent document & initial note card colors (kept in external CSS so CSP never adds style nonces) */
+    html, body {
+      background: transparent !important;
+      margin: 0;
+    }
+    #note-card {
+      background: #FFF2E6;
+      color: #5C2D00;
+    }
+
     /* CSS Variables & Styling tailored to mimic a physical sticky note */
     :root {
       --primary-color: #FF7A00;
