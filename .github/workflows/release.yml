@@ -45,9 +45,9 @@ jobs:
   build:
     name: Build (${{ matrix.platform }})
     needs: prepare
-    fail-fast: false
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: linux-x64
