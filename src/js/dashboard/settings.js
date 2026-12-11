@@ -2,6 +2,7 @@ import { invoke, emit, appWindow, state } from './state.js';
 import { showCustomAlert, showCustomConfirm, initCustomSelects } from './dialogs.js';
 import { normalizeThemeSetting, applyDashboardTheme, updateThemeSegmentedUI } from './theme.js';
 import { syncShortcutModPills } from './shortcuts.js';
+import { formatShortcutForDisplay } from '../shared/platform.js';
 import { updateSyncDisabledStates, updateIntervalVisibility, startSyncSchedulers } from './sync.js';
 
 export async function loadSettings() {
@@ -48,7 +49,14 @@ export function applyDashboardAlwaysOnTop(enabled) {
     btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     btn.title = enabled ? 'Always on Top (On)' : 'Always on Top';
   }
-  if (appWindow && typeof appWindow.setAlwaysOnTop === 'function') {
+  if (invoke) {
+    invoke('set_always_on_top', { alwaysOnTop: !!enabled, noteId: null }).catch((err) => {
+      console.error('set_always_on_top failed:', err);
+      if (appWindow && typeof appWindow.setAlwaysOnTop === 'function') {
+        appWindow.setAlwaysOnTop(!!enabled).catch(console.error);
+      }
+    });
+  } else if (appWindow && typeof appWindow.setAlwaysOnTop === 'function') {
     appWindow.setAlwaysOnTop(!!enabled).catch(console.error);
   }
 }
@@ -76,7 +84,7 @@ export function populateSettingsUI() {
   if (gsRecorder) {
     const sc = gs.shortcut || 'Alt+Shift+N';
     gsRecorder.dataset.shortcut = sc;
-    gsRecorder.textContent = sc;
+    gsRecorder.textContent = formatShortcutForDisplay(sc);
     syncShortcutModPills(sc);
   }
   if (gsAction) gsAction.value = gs.action || 'create_note';

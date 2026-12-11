@@ -1,5 +1,6 @@
 import { invoke } from './state.js';
 import { saveSettings } from './settings.js';
+import { getPlatformInfo, formatShortcutForDisplay } from '../shared/platform.js';
 
 const SHORTCUT_MOD_ORDER = ['Ctrl', 'Alt', 'Shift', 'Super'];
 
@@ -81,7 +82,9 @@ export async function updateGlobalShortcutSetting() {
     try {
       const msg = await invoke('apply_global_shortcut', { enabled, shortcut, action });
       if (gsStatus) {
-        gsStatus.textContent = msg;
+        gsStatus.textContent = enabled
+          ? String(msg).replace(shortcut, formatShortcutForDisplay(shortcut))
+          : msg;
         gsStatus.className = enabled ? 'global-shortcut-status ok' : 'global-shortcut-status';
       }
     } catch (e) {
@@ -107,7 +110,7 @@ export function initGlobalShortcutRecorder() {
 
   const applyCombo = (combo) => {
     recorder.dataset.shortcut = combo;
-    recorder.textContent = combo;
+    recorder.textContent = formatShortcutForDisplay(combo);
     syncShortcutModPills(combo);
     updateGlobalShortcutSetting();
   };
@@ -117,7 +120,7 @@ export function initGlobalShortcutRecorder() {
     superHeld = false;
     recorder.classList.remove('recording');
     if (restoreLabel) {
-      recorder.textContent = recorder.dataset.shortcut || 'Alt+Shift+N';
+      recorder.textContent = formatShortcutForDisplay(recorder.dataset.shortcut || 'Alt+Shift+N');
     }
   };
 
@@ -145,7 +148,10 @@ export function initGlobalShortcutRecorder() {
       if (isRecording) {
         recorder.dataset.shortcut = combo;
         syncShortcutModPills(combo);
-        recorder.textContent = `${SHORTCUT_MOD_ORDER.filter((m) => current.mods.has(m)).join('+')}+…`;
+        const modPreview = formatShortcutForDisplay(
+          SHORTCUT_MOD_ORDER.filter((m) => current.mods.has(m)).join('+')
+        );
+        recorder.textContent = `${modPreview}+…`;
       } else {
         applyCombo(combo);
       }
@@ -163,7 +169,8 @@ export function initGlobalShortcutRecorder() {
     recorder.classList.add('recording');
     recorder.textContent = 'Press shortcut…';
     if (statusEl) {
-      statusEl.textContent = 'Press keys (or toggle Super pill + press a key; Esc cancels)';
+      const { superKeyLabel } = getPlatformInfo();
+      statusEl.textContent = `Press keys (or toggle ${superKeyLabel} pill + press a key; Esc cancels)`;
       statusEl.className = 'global-shortcut-status';
     }
   });
@@ -223,7 +230,8 @@ export function initGlobalShortcutRecorder() {
 
     if (mods.size === 0) {
       if (statusEl) {
-        statusEl.textContent = 'Include at least one modifier (Ctrl, Alt, Shift, or Super)';
+        const { altKeyLabel, superKeyLabel } = getPlatformInfo();
+        statusEl.textContent = `Include at least one modifier (Ctrl, ${altKeyLabel}, Shift, or ${superKeyLabel})`;
         statusEl.className = 'global-shortcut-status error';
       }
       return;

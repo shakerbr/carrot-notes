@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     template: `%s — ${SITE.name}`,
   },
   description:
-    "Local-first desktop sticky notes for Linux. Rich WYSIWYG editing, Markdown on disk, floating windows, and optional self-hosted sync. Built with Tauri & Rust.",
+    "Local-first desktop sticky notes for Linux, Windows, and macOS. Rich WYSIWYG editing, tags, reminders, Markdown on disk, floating windows, and optional Nextcloud/WebDAV or self-hosted sync. Built with Tauri & Rust.",
   metadataBase: new URL(SITE.url),
   openGraph: {
     title: SITE.name,
