@@ -1,240 +1,210 @@
-use serde::Deserialize;
-use std::process::Command;
+use std::sync::OnceLock;
 use std::thread;
 use std::time::Duration;
 
 use gtk::prelude::*;
 
-const CARROT_BUS: &str = "com.shakerbr.CarrotNotes.Windows";
-const CARROT_PATH: &str = "/com/shakerbr/CarrotNotes/Windows";
-const CARROT_IFACE: &str = "com.shakerbr.CarrotNotes.Windows";
+static ORIGINAL_WAYLAND_DISPLAY: OnceLock<Option<String>> = OnceLock::new();
 
-const GNOME_WINDOWS_BUS: &str = "org.gnome.Shell";
-const GNOME_WINDOWS_PATH: &str = "/org/gnome/Shell/Extensions/Windows";
-const GNOME_WINDOWS_IFACE: &str = "org.gnome.Shell.Extensions.Windows";
-
-pub fn configure_transparent_window(window: &tauri::WebviewWindow) {
-    if let Ok(gtk_window) = window.gtk_window() {
-        gtk_window.set_app_paintable(true);
-    }
+pub fn original_wayland_display() -> Option<&'static str> {
+    ORIGINAL_WAYLAND_DISPLAY.get().and_then(|v| v.as_deref())
 }
 
-/// Run the app through XWayland on Wayland sessions so always-on-top works without
-/// a GNOME Shell extension. Must run before GTK/WebKit initializes (see main.rs).
-pub fn configure_linux_windowing_backend() {
-    if std::env::var("CARROTNOTES_NATIVE_WAYLAND").is_ok() {
-        return;
+#[link(name = "gdk-3")]
+extern "C" {
+    fn gdk_x11_get_server_time(window: *mut std::ffi::c_void) -> u32;
+    fn gdk_x11_window_set_user_time(window: *mut std::ffi::c_void, timestamp: u32);
+}
+
+/// Configure Linux environment before GTK/WebKit initializes (called from main.rs):
+/// - Disables WebKitGTK DMA-BUF renderer by default to prevent blank webviews on NVIDIA/hybrid GPUs.
+/// - Uses XWayland (GTK X11 backend) when XWayland is available (`DISPLAY` is set) so
+///   saved window positions, always-on-top, dock icons, and focus activation work standalone
+///   without any GNOME Shell extension. Automatically falls back to native Wayland if no X display exists.
+pub fn configure_linux_windowing_env() {
+    let _ = ORIGINAL_WAYLAND_DISPLAY.set(std::env::var("WAYLAND_DISPLAY").ok());
+
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
 
-    if std::env::var("WAYLAND_DISPLAY").is_ok() || std::env::var("XDG_SESSION_TYPE")
-        .map(|v| v.eq_ignore_ascii_case("wayland"))
-        .unwrap_or(false)
-    {
-        // Tauri/GTK ignore keep_above on native Wayland; XWayland honors it.
+    let has_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || std::env::var("XDG_SESSION_TYPE")
+            .map(|v| v.eq_ignore_ascii_case("wayland"))
+            .unwrap_or(false);
+    let has_x_display = std::env::var_os("DISPLAY").is_some();
+    let user_forced_backend = std::env::var_os("GDK_BACKEND").is_some();
+
+    if has_wayland && has_x_display && !user_forced_backend {
         std::env::set_var("GDK_BACKEND", "x11");
         std::env::remove_var("WAYLAND_DISPLAY");
     }
 }
 
-pub fn using_native_wayland() -> bool {
-    std::env::var("CARROTNOTES_NATIVE_WAYLAND").is_ok()
+/// Ensure GTK identifies the app as `carrotnotes` (matching the desktop entry and dock icon)
+/// rather than the internal Cargo binary name `app`.
+pub fn configure_linux_app_identity() {
+    gtk::glib::set_prgname(Some("carrotnotes"));
+    gtk::glib::set_application_name("Carrot Notes");
 }
 
-#[derive(Debug, Deserialize)]
-struct GnomeShellWindow {
-    id: u32,
-    title: Option<String>,
-    pid: Option<i32>,
-}
-
-fn parse_gdbus_json_payload(output: &str) -> Option<String> {
-    let start = output.find('[')?;
-    let end = output.rfind(']')?;
-    Some(output[start..=end].to_string())
-}
-
-fn gdbus_call(args: &[&str]) -> Result<String, String> {
-    let output = Command::new("gdbus")
-        .args(args)
-        .output()
-        .map_err(|e| format!("Failed to run gdbus: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(stderr.trim().to_string());
-    }
-
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-fn carrot_extension_available() -> bool {
-    gdbus_call(&[
-        "call",
-        "--session",
-        "--dest",
-        CARROT_BUS,
-        "--object-path",
-        CARROT_PATH,
-        "--method",
-        &format!("{}.Ping", CARROT_IFACE),
-    ])
-    .map(|out| out.contains("true"))
-    .unwrap_or(false)
-}
-
-fn carrot_make_above(note_id: &str, above: bool) -> Result<(), String> {
-    let method = if above {
-        format!("{}.MakeAbove", CARROT_IFACE)
-    } else {
-        format!("{}.UnmakeAbove", CARROT_IFACE)
-    };
-
-    gdbus_call(&[
-        "call",
-        "--session",
-        "--dest",
-        CARROT_BUS,
-        "--object-path",
-        CARROT_PATH,
-        "--method",
-        &method,
-        note_id,
-    ])?;
-    Ok(())
-}
-
-fn gnome_window_calls_list() -> Result<Vec<GnomeShellWindow>, String> {
-    let stdout = gdbus_call(&[
-        "call",
-        "--session",
-        "--dest",
-        GNOME_WINDOWS_BUS,
-        "--object-path",
-        GNOME_WINDOWS_PATH,
-        "--method",
-        &format!("{}.List", GNOME_WINDOWS_IFACE),
-    ])?;
-
-    let json = parse_gdbus_json_payload(&stdout)
-        .ok_or_else(|| "Failed to parse Window Calls response".to_string())?;
-
-    serde_json::from_str(&json).map_err(|e| format!("Failed to parse window list JSON: {}", e))
-}
-
-fn gnome_window_calls_make_above(window_id: u32, above: bool) -> Result<(), String> {
-    let method = if above {
-        format!("{}.MakeAbove", GNOME_WINDOWS_IFACE)
-    } else {
-        format!("{}.UnmakeAbove", GNOME_WINDOWS_IFACE)
-    };
-
-    gdbus_call(&[
-        "call",
-        "--session",
-        "--dest",
-        GNOME_WINDOWS_BUS,
-        "--object-path",
-        GNOME_WINDOWS_PATH,
-        "--method",
-        &method,
-        &window_id.to_string(),
-    ])?;
-    Ok(())
-}
-
-fn find_window_id_via_window_calls(note_id: &str, fallback_title: &str) -> Option<u32> {
-    let my_pid = std::process::id() as i32;
-    let marker = format!("CarrotNote|{}", note_id);
-    let windows = gnome_window_calls_list().ok()?;
-
-    windows.into_iter().find_map(|window| {
-        if window.pid != Some(my_pid) {
-            return None;
+pub fn configure_transparent_window(window: &tauri::WebviewWindow) {
+    if let Ok(gtk_window) = window.gtk_window() {
+        if let Some(screen) = gtk::prelude::GtkWindowExt::screen(&gtk_window) {
+            if let Some(visual) = screen.rgba_visual() {
+                gtk_window.set_visual(Some(&visual));
+            }
         }
-        let title = window.title.as_deref().unwrap_or("");
-        if title == fallback_title || title.contains(&marker) {
-            Some(window.id)
+        gtk_window.set_app_paintable(true);
+    }
+}
+
+fn x11_server_time(gdk_window: &gtk::gdk::Window) -> Option<u32> {
+    if gdk_window.display().type_().name() != "GdkX11Display" {
+        return None;
+    }
+    let ptr = gdk_window.as_ptr() as *mut std::ffi::c_void;
+    if ptr.is_null() {
+        return None;
+    }
+    let ts = unsafe { gdk_x11_get_server_time(ptr) };
+    if ts == 0 {
+        None
+    } else {
+        Some(ts)
+    }
+}
+
+fn stamp_x11_user_time(gtk_window: &gtk::ApplicationWindow) -> Option<u32> {
+    let gdk_window = gtk_window.window()?;
+    let ts = x11_server_time(&gdk_window)?;
+    let ptr = gdk_window.as_ptr() as *mut std::ffi::c_void;
+    unsafe {
+        gdk_x11_window_set_user_time(ptr, ts);
+    }
+    Some(ts)
+}
+
+fn current_logical_position(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+    let pos = window.outer_position().ok()?;
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    Some((pos.x as f64 / scale, pos.y as f64 / scale))
+}
+
+/// Show, unminimize, and raise a window on the **currently active workspace** without
+/// triggering GNOME focus-stealing prevention ("<App> is ready" notification).
+///
+/// When `pull_to_current_workspace` is true and the window is already visible (possibly on
+/// another workspace), we unmap (`hide`) and remap (`show`) it at the same `(x, y)` position
+/// so the window manager places it on the current workspace instead of switching workspaces.
+pub fn present_window_cleanly(
+    window: &tauri::WebviewWindow,
+    pull_to_current_workspace: bool,
+    restore_pos: Option<(f64, f64)>,
+) {
+    let was_visible = window.is_visible().unwrap_or(false);
+    let target_pos = restore_pos.or_else(|| {
+        if was_visible {
+            current_logical_position(window)
         } else {
             None
         }
-    })
-}
+    });
 
-/// Optional fallback when the user explicitly opts into native Wayland
-/// (`CARROTNOTES_NATIVE_WAYLAND=1`). Requires a GNOME Shell extension.
-fn try_native_wayland_always_on_top(
-    note_id: Option<&str>,
-    fallback_title: &str,
-    above: bool,
-) {
-    if !using_native_wayland() {
-        return;
+    if pull_to_current_workspace && was_visible {
+        let _ = window.hide();
     }
 
-    let Some(note_id) = note_id else {
-        return;
-    };
+    if let Ok(gtk_window) = window.gtk_window() {
+        gtk_window.set_urgency_hint(false);
+        gtk_window.deiconify();
 
-    for attempt in 0..5 {
-        if carrot_extension_available() {
-            if carrot_make_above(note_id, above).is_ok() {
-                return;
-            }
-        } else if let Some(window_id) = find_window_id_via_window_calls(note_id, fallback_title) {
-            if gnome_window_calls_make_above(window_id, above).is_ok() {
-                return;
-            }
+        // Realize before show() so we can stamp _NET_WM_USER_TIME before XMapWindow
+        if gtk_window.window().is_none() {
+            gtk_window.realize();
+        }
+        let mut ts = stamp_x11_user_time(&gtk_window);
+
+        if let Some((px, py)) = target_pos {
+            let _ = window.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+                px, py,
+            )));
         }
 
-        if attempt + 1 < 5 {
-            thread::sleep(Duration::from_millis(100));
+        // Use Tauri's show() so GTK calls show_all() and reveals the inner WebView child
+        let _ = window.show();
+
+        // Re-apply position right after mapping so Mutter doesn't override placement
+        if let Some((px, py)) = target_pos {
+            let _ = window.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+                px, py,
+            )));
         }
+
+        if let Some(fresh_ts) = stamp_x11_user_time(&gtk_window) {
+            ts = Some(fresh_ts);
+        }
+
+        if let Some(server_time) = ts {
+            gtk_window.present_with_time(server_time);
+        } else {
+            gtk_window.present();
+        }
+
+        // One short deferred position confirmation in case WM finishes frame mapping a tick later
+        if let Some((px, py)) = target_pos {
+            let win_deferred = window.clone();
+            std::thread::spawn(move || {
+                thread::sleep(Duration::from_millis(60));
+                let win_main = win_deferred.clone();
+                let _ = win_deferred.run_on_main_thread(move || {
+                    if win_main.is_visible().unwrap_or(false) {
+                        let _ = win_main.set_position(tauri::Position::Logical(
+                            tauri::LogicalPosition::new(px, py),
+                        ));
+                    }
+                });
+            });
+        }
+    } else {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
     }
-
-    log::warn!(
-        "Always-on-top via native Wayland needs the CarrotNotes shell extension or Window Calls. \
-         Unset CARROTNOTES_NATIVE_WAYLAND for automatic XWayland mode."
-    );
 }
 
 pub fn apply_linux_always_on_top(
     gtk_window: Option<gtk::ApplicationWindow>,
     always_on_top: bool,
-    note_id: Option<&str>,
-    fallback_title: &str,
     raise: bool,
 ) {
     if let Some(gtk_window) = gtk_window {
         gtk_window.set_keep_above(always_on_top);
         if raise {
-            gtk_window.present();
+            gtk_window.set_urgency_hint(false);
+            if let Some(ts) = stamp_x11_user_time(&gtk_window) {
+                gtk_window.present_with_time(ts);
+            } else {
+                gtk_window.present();
+            }
         }
     }
-
-    try_native_wayland_always_on_top(note_id, fallback_title, always_on_top);
 }
 
-pub fn schedule_always_on_top_refresh(
-    window: tauri::WebviewWindow,
-    always_on_top: bool,
-    note_id: Option<String>,
-) {
+pub fn schedule_always_on_top_refresh(window: tauri::WebviewWindow, always_on_top: bool) {
     if !always_on_top {
         return;
     }
 
     std::thread::spawn(move || {
-        thread::sleep(Duration::from_millis(250));
-        let _ = window.set_always_on_top(true);
-        if let Ok(gtk_window) = window.gtk_window() {
-            gtk_window.set_keep_above(true);
-            if window.is_visible().unwrap_or(false) {
-                gtk_window.present();
+        thread::sleep(Duration::from_millis(200));
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let _ = win.set_always_on_top(true);
+            if let Ok(gtk_window) = win.gtk_window() {
+                gtk_window.set_keep_above(true);
             }
-        }
-        if using_native_wayland() {
-            let title = window.title().unwrap_or_default();
-            try_native_wayland_always_on_top(note_id.as_deref(), &title, true);
-        }
+        });
     });
 }

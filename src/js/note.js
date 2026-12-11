@@ -452,18 +452,26 @@
         subToolbar.classList.toggle('show');
       });
 
-      // Listen to resize/move to save sizes dynamically
+      // Listen to resize/move to save sizes dynamically (ignore initial hidden/placement events)
       if (appWindow) {
         let saveTimer;
+        const geometryReadyAt = Date.now() + 500;
         const savePositionSize = async () => {
+          if (Date.now() < geometryReadyAt) return;
           clearTimeout(saveTimer);
           saveTimer = setTimeout(async () => {
+            if (typeof appWindow.isVisible === 'function' && !(await appWindow.isVisible())) {
+              return;
+            }
             const pos = await appWindow.outerPosition();
             const size = await appWindow.innerSize();
-            noteData.x = pos.x;
-            noteData.y = pos.y;
-            noteData.width = size.width;
-            noteData.height = size.height;
+            const scale = (typeof appWindow.scaleFactor === 'function')
+              ? (await appWindow.scaleFactor()) || 1
+              : 1;
+            noteData.x = Math.round(pos.x / scale);
+            noteData.y = Math.round(pos.y / scale);
+            noteData.width = Math.round(size.width / scale);
+            noteData.height = Math.round(size.height / scale);
             persistNoteGeometry();
           }, 300);
         };
@@ -1010,7 +1018,7 @@
     // Global save shortcut fallback when editor is not focused
     document.addEventListener('keydown', (e) => {
       if (isReadOnly()) return;
-      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveNoteManual();
       }
