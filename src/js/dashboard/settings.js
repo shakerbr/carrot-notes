@@ -102,6 +102,25 @@ export function populateSettingsUI() {
   document.getElementById('cloud-sync-mode').value = s.cloudSync.mode;
   document.getElementById('cloud-sync-interval').value = s.cloudSync.interval;
 
+  s.webdavSync = {
+    enabled: false,
+    url: '',
+    username: '',
+    password: '',
+    mode: 'manual',
+    interval: 60,
+    ...(s.webdavSync || {}),
+  };
+  const wdToggle = document.getElementById('webdav-sync-toggle');
+  if (wdToggle) {
+    wdToggle.checked = !!s.webdavSync.enabled;
+    document.getElementById('webdav-sync-url').value = s.webdavSync.url || '';
+    document.getElementById('webdav-sync-username').value = s.webdavSync.username || '';
+    document.getElementById('webdav-sync-password').value = s.webdavSync.password || '';
+    document.getElementById('webdav-sync-mode').value = s.webdavSync.mode || 'manual';
+    document.getElementById('webdav-sync-interval').value = s.webdavSync.interval || 60;
+  }
+
   updateIntervalVisibility();
   updateSyncDisabledStates();
   renderColorManager();
@@ -148,6 +167,19 @@ export function readSettingsFromUI() {
   s.cloudSync.token = document.getElementById('cloud-sync-token').value.trim();
   s.cloudSync.mode = document.getElementById('cloud-sync-mode').value;
   s.cloudSync.interval = parseInt(document.getElementById('cloud-sync-interval').value, 10) || 60;
+
+  if (!s.webdavSync) {
+    s.webdavSync = { enabled: false, url: '', username: '', password: '', mode: 'manual', interval: 60 };
+  }
+  const wdToggle = document.getElementById('webdav-sync-toggle');
+  if (wdToggle) {
+    s.webdavSync.enabled = wdToggle.checked;
+    s.webdavSync.url = document.getElementById('webdav-sync-url').value.trim();
+    s.webdavSync.username = document.getElementById('webdav-sync-username').value.trim();
+    s.webdavSync.password = document.getElementById('webdav-sync-password').value;
+    s.webdavSync.mode = document.getElementById('webdav-sync-mode').value;
+    s.webdavSync.interval = parseInt(document.getElementById('webdav-sync-interval').value, 10) || 60;
+  }
 }
 
 export function setThemeMode(mode) {
