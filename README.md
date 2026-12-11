@@ -109,26 +109,26 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 ### Notes & editor
 
 - Independent floating note windows
-- WYSIWYG editing — bold, italic, underline, strikethrough
+- WYSIWYG editing — bold, italic, underline, strikethrough, **highlight**
+- In-note find (`Ctrl+F`) with live match highlighting
+- Carrot note menu with customizable pin-to-toolbar actions
 - Bullets, numbered lists, and interactive checklists
-- Keyboard shortcuts (`Ctrl+B/I/U`, `Ctrl+Shift+L/O/C`, `Ctrl+S`)
-- Per-note colors, fonts, and sizes
-- Temporary notes (excluded from sync until named)
-- Autosave or manual save with unsaved indicators
-- Read-only mode — global, default, or per-note
+- Keyboard shortcuts (`Ctrl+B/I/U`, `Ctrl+Shift+X/H/L/O/C`, `Ctrl+F`, `Ctrl+S`)
+- Per-note themes (applied across menus & highlights), fonts, and sizes
+- Temporary notes, autosave/manual save, and read-only lock
 
 </td>
 <td width="50%" valign="top">
 
 ### Dashboard & desktop
 
-- Grid preview of all notes
-- Float, archive, pin, rename, duplicate, delete
+- Instant full-text search across titles and note bodies
+- Custom global hotkey (create note or toggle dashboard)
+- In-app auto-updater with live download progress
+- Start on Boot & single-instance guard
 - System / Light / Dark appearance
 - System tray with pinned and recent notes
-- Always-on-top per note
-- Dock / taskbar entries (Linux)
-- Remembers window position and size
+- Always-on-top per note with saved window geometry
 
 </td>
 </tr>
@@ -181,7 +181,7 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.2.0_amd64.deb
+sudo apt install ./carrotnotes_0.2.1_amd64.deb
 ```
 
 > **Troubleshooting:** On some distros (e.g. Kubuntu, fresh Debian installs), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first so package indexes refresh — that usually resolves it. If problems persist, use the **AppImage** below (no system packages required).
@@ -189,8 +189,8 @@ sudo apt install ./carrotnotes_0.2.0_amd64.deb
 ### AppImage (portable)
 
 ```bash
-chmod +x carrotnotes_0.2.0_amd64.AppImage
-./carrotnotes_0.2.0_amd64.AppImage
+chmod +x carrotnotes_0.2.1_amd64.AppImage
+./carrotnotes_0.2.1_amd64.AppImage
 ```
 
 ---
@@ -234,7 +234,7 @@ See **[docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md)** for the HTTP API contract, note
 
 - Best tested on **GNOME**; other Linux desktops may differ
 - **Cloud sync** requires your own server — no official Carrot cloud
-- **Desktop only** — no mobile or web client in v0.1.0
+- **Desktop only** — no mobile or web client yet
 - Early release — [issues and feedback](https://github.com/shakerbr/carrot-notes/issues) welcome
 
 ---

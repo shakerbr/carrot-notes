@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
+import Highlight from '@tiptap/extension-highlight';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -74,6 +75,10 @@ const CarrotShortcuts = Extension.create({
         this.editor.commands.toggleStrike();
         return afterFormat();
       },
+      'Mod-Shift-h': () => {
+        this.editor.commands.toggleHighlight();
+        return afterFormat();
+      },
       'Mod-s': () => {
         if (typeof window.__carrotSave === 'function') {
           window.__carrotSave();
@@ -132,8 +137,8 @@ const CarrotSearchHighlight = Extension.create({
                     class: idx === activeIndex ? 'note-find-match note-find-match-active' : 'note-find-match',
                     style:
                       idx === activeIndex
-                        ? 'background-color:#ff7a00;color:#ffffff;border-radius:3px;padding:0 2px;'
-                        : 'background-color:rgba(255,196,0,0.48);border-radius:3px;padding:0 1px;',
+                        ? 'background-color:var(--note-find-active-bg,var(--note-accent,#ff7a00));color:var(--note-find-active-text,#ffffff);border-radius:3px;padding:0 2px;'
+                        : 'background-color:var(--note-find-match-bg,rgba(255,196,0,0.45));color:inherit;border-radius:3px;padding:0 1px;',
                   })
                 );
               return DecorationSet.create(tr.doc, decos);
@@ -159,6 +164,7 @@ export {
   Extension,
   StarterKit,
   Underline,
+  Highlight,
   TaskList,
   TaskItem,
   Placeholder,

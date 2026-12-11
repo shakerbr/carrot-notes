@@ -1873,14 +1873,91 @@
       }
     }
 
+    function formatUpdateBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+      return `${bytes} B`;
+    }
+
+    function setUpdateProgressBars(visible, percent, indeterminate = false) {
+      const tracks = [
+        document.getElementById('update-banner-progress'),
+        document.getElementById('about-update-progress'),
+      ];
+      const fills = [
+        document.getElementById('update-banner-progress-fill'),
+        document.getElementById('about-update-progress-fill'),
+      ];
+      tracks.forEach(t => { if (t) t.style.display = visible ? 'block' : 'none'; });
+      fills.forEach(f => {
+        if (!f) return;
+        f.classList.toggle('indeterminate', !!indeterminate);
+        if (!indeterminate && typeof percent === 'number') {
+          f.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        }
+      });
+    }
+
+    function applyUpdateProgressPayload(payload) {
+      if (!payload) return;
+      const msgEl = document.getElementById('update-banner-msg');
+      const statusEl = document.getElementById('about-update-status');
+      const bannerBtn = document.getElementById('update-banner-install');
+      const aboutBtn = document.getElementById('about-check-update-btn');
+      const versionLabel = latestUpdateInfo?.latestVersion ? `v${latestUpdateInfo.latestVersion}` : 'update';
+
+      if (payload.stage === 'downloading') {
+        const hasTotal = typeof payload.total === 'number' && payload.total > 0;
+        const pct = typeof payload.percent === 'number' ? payload.percent : null;
+        let text = payload.message || `Downloading ${versionLabel}...`;
+        if (hasTotal && pct !== null) {
+          text = `Downloading ${versionLabel} — ${pct}% (${formatUpdateBytes(payload.downloaded)} / ${formatUpdateBytes(payload.total)})`;
+        } else if (payload.downloaded > 0) {
+          text = `Downloading ${versionLabel} — ${formatUpdateBytes(payload.downloaded)}`;
+        }
+        if (msgEl) msgEl.textContent = text;
+        if (statusEl) statusEl.textContent = text;
+        if (bannerBtn) bannerBtn.textContent = pct !== null ? `${pct}%` : 'Downloading...';
+        if (aboutBtn) aboutBtn.textContent = pct !== null ? `Downloading ${pct}%` : 'Downloading...';
+        setUpdateProgressBars(true, pct ?? 0, !hasTotal);
+      } else if (payload.stage === 'installing') {
+        const text = payload.message || 'Installing update...';
+        if (msgEl) msgEl.textContent = text;
+        if (statusEl) statusEl.textContent = text;
+        if (bannerBtn) bannerBtn.textContent = 'Installing...';
+        if (aboutBtn) aboutBtn.textContent = 'Installing...';
+        setUpdateProgressBars(true, 100, true);
+      } else if (payload.stage === 'restarting') {
+        const text = payload.message || 'Restarting Carrot Notes...';
+        if (msgEl) msgEl.textContent = text;
+        if (statusEl) statusEl.textContent = text;
+        if (bannerBtn) bannerBtn.textContent = 'Restarting...';
+        if (aboutBtn) aboutBtn.textContent = 'Restarting...';
+        setUpdateProgressBars(true, 100, false);
+      } else if (payload.stage === 'error') {
+        setUpdateProgressBars(false, 0, false);
+        if (msgEl && latestUpdateInfo?.latestVersion) {
+          msgEl.textContent = `Update v${latestUpdateInfo.latestVersion} available`;
+        }
+        if (statusEl && payload.message) statusEl.textContent = payload.message;
+      }
+    }
+
     async function runUpdateInstall() {
       if (!invoke || !latestUpdateInfo || !latestUpdateInfo.updateAvailable) return;
       const bannerBtn = document.getElementById('update-banner-install');
+      const dismissBtn = document.getElementById('update-banner-dismiss');
       const aboutBtn = document.getElementById('about-check-update-btn');
       const statusEl = document.getElementById('about-update-status');
-      if (bannerBtn) { bannerBtn.disabled = true; bannerBtn.textContent = 'Updating...'; }
-      if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = 'Updating...'; }
-      if (statusEl) statusEl.textContent = 'Downloading update...';
+      const msgEl = document.getElementById('update-banner-msg');
+
+      if (bannerBtn) { bannerBtn.disabled = true; bannerBtn.textContent = 'Starting...'; }
+      if (dismissBtn) dismissBtn.style.display = 'none';
+      if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = 'Starting...'; }
+      if (statusEl) statusEl.textContent = 'Connecting to GitHub...';
+      if (msgEl) msgEl.textContent = `Downloading v${latestUpdateInfo.latestVersion}...`;
+      setUpdateProgressBars(true, 0, true);
 
       try {
         const result = await invoke('install_update', {
@@ -1889,10 +1966,16 @@
           installMode: latestUpdateInfo.installMode || 'browser',
         });
         if (statusEl) statusEl.textContent = result;
+        setUpdateProgressBars(false, 0, false);
       } catch (e) {
         console.error('Update install failed:', e);
+        setUpdateProgressBars(false, 0, false);
         if (statusEl) statusEl.textContent = String(e);
+        if (msgEl && latestUpdateInfo?.latestVersion) {
+          msgEl.textContent = `Update v${latestUpdateInfo.latestVersion} available`;
+        }
       } finally {
+        if (dismissBtn) dismissBtn.style.display = '';
         if (bannerBtn) { bannerBtn.disabled = false; bannerBtn.textContent = 'Update Now'; }
         if (aboutBtn) {
           aboutBtn.disabled = false;
@@ -1977,6 +2060,12 @@
         const banner = document.getElementById('update-banner');
         if (banner) banner.style.display = 'none';
       });
+
+      if (listen) {
+        listen('update-progress', (event) => {
+          applyUpdateProgressPayload(event?.payload);
+        }).catch(console.error);
+      }
 
       if (!invoke) return;
       try {

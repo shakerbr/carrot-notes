@@ -10,6 +10,23 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [0.2.1] — 2026-12-11
+
+### Added
+
+- **Text Highlighting (`Ctrl+Shift+H` / `⌘⇧H`)** — highlight text in notes with native `==text==` Markdown persistence, Format menu toggle, and active-format pill
+- **Streaming Update Progress** — live download progress bar with percentage and MB readout in both the Dashboard update banner and About tab
+- **Close Note in Carrot Menu** — close the active note window directly from the Carrot logo menu or with `Ctrl+W` / `⌘W`
+- **Automated CI & Release Pipeline** — GitHub Actions workflows for lint/tests/website build on push/PR and automated Linux `.deb`/`.rpm`/`.AppImage` builds + website sync on `v*.*.*` tags
+
+### Improved
+
+- **Full Color-Scheme Coverage** — built-in themes and custom hex colors now apply seamlessly across all dropdowns (Carrot, Color, Font, Format), find bar inputs, search match highlights, and text highlights (including luminance-aware dark custom themes)
+- **Cleaner Carrot Menu Pin Icons** — pinned tools use solid theme-accent pin icons and unpinned tools use outlined icons with no surrounding box
+- **Refreshed Website & Docs** — updated feature highlights, install metadata, and README to cover all v0.2 capabilities
+
+---
+
 ## [0.2.0] — 2026-12-11
 
 ### Added
@@ -107,7 +124,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
-[Unreleased]: https://github.com/shakerbr/carrot-notes/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/shakerbr/carrot-notes/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.2.1
 [0.2.0]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.2.0
 [0.1.2]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.1.2
 [0.1.1]: https://github.com/shakerbr/carrot-notes/releases/tag/v0.1.1

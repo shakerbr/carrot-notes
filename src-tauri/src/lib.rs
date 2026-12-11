@@ -1397,41 +1397,107 @@ async fn install_update(
         return Ok("Opened release download in your browser".to_string());
     }
 
+    let emit_progress = |stage: &str, downloaded: u64, total: Option<u64>, message: &str| {
+        let percent = total
+            .and_then(|t| downloaded.saturating_mul(100).checked_div(t))
+            .map(|p| p.min(100) as u8);
+        let _ = app_handle.emit(
+            "update-progress",
+            serde_json::json!({
+                "stage": stage,
+                "downloaded": downloaded,
+                "total": total,
+                "percent": percent,
+                "message": message,
+            }),
+        );
+    };
+
+    emit_progress("downloading", 0, None, "Connecting to GitHub...");
+
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(180))
+        .timeout(std::time::Duration::from_secs(300))
         .user_agent(format!("CarrotNotes/{}", env!("CARGO_PKG_VERSION")))
         .build()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            let msg = e.to_string();
+            emit_progress("error", 0, None, &msg);
+            msg
+        })?;
 
-    let res = client
+    let mut res = client
         .get(trimmed_url)
         .send()
         .await
-        .map_err(|e| format!("Download failed: {}", e))?;
+        .map_err(|e| {
+            let msg = format!("Download failed: {}", e);
+            emit_progress("error", 0, None, &msg);
+            msg
+        })?;
 
     if !res.status().is_success() {
-        return Err(format!("Download failed (HTTP {})", res.status()));
+        let msg = format!("Download failed (HTTP {})", res.status());
+        emit_progress("error", 0, None, &msg);
+        return Err(msg);
     }
 
-    let bytes = res
-        .bytes()
-        .await
-        .map_err(|e| format!("Failed reading update payload: {}", e))?;
+    let total_bytes = res.content_length();
+    let mut bytes = Vec::with_capacity(total_bytes.unwrap_or(0) as usize);
+    let mut downloaded: u64 = 0;
+    let mut last_emit = std::time::Instant::now();
+    let mut last_pct: Option<u8> = None;
+
+    emit_progress("downloading", 0, total_bytes, "Downloading update...");
+
+    while let Some(chunk) = res.chunk().await.map_err(|e| {
+        let msg = format!("Failed reading update payload: {}", e);
+        emit_progress("error", downloaded, total_bytes, &msg);
+        msg
+    })? {
+        bytes.extend_from_slice(&chunk);
+        downloaded = bytes.len() as u64;
+        let current_pct = total_bytes
+            .and_then(|t| downloaded.saturating_mul(100).checked_div(t))
+            .map(|p| p.min(100) as u8);
+        if current_pct != last_pct || last_emit.elapsed() >= std::time::Duration::from_millis(90) {
+            emit_progress("downloading", downloaded, total_bytes, "Downloading update...");
+            last_pct = current_pct;
+            last_emit = std::time::Instant::now();
+        }
+    }
+
+    emit_progress("downloading", downloaded, total_bytes.or(Some(downloaded)), "Download complete");
 
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::PermissionsExt;
 
         if install_mode == "appimage" {
-            let appimage_path = std::env::var("APPIMAGE")
-                .map_err(|_| "APPIMAGE path not set".to_string())?;
+            emit_progress("installing", downloaded, total_bytes.or(Some(downloaded)), "Installing AppImage...");
+            let appimage_path = std::env::var("APPIMAGE").map_err(|_| {
+                let msg = "APPIMAGE path not set".to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
             let target = PathBuf::from(&appimage_path);
             let staged = target.with_extension("AppImage.new");
-            fs::write(&staged, &bytes).map_err(|e| e.to_string())?;
-            fs::set_permissions(&staged, fs::Permissions::from_mode(0o755))
-                .map_err(|e| e.to_string())?;
-            fs::rename(&staged, &target).map_err(|e| e.to_string())?;
+            fs::write(&staged, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+            fs::set_permissions(&staged, fs::Permissions::from_mode(0o755)).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+            fs::rename(&staged, &target).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
 
+            emit_progress("restarting", downloaded, total_bytes.or(Some(downloaded)), "Restarting Carrot Notes...");
             let _ = std::process::Command::new(&target)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
@@ -1442,24 +1508,41 @@ async fn install_update(
         }
 
         if install_mode == "deb" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Installing package (authenticate if prompted)...",
+            );
             let safe_name = asset_name
                 .chars()
                 .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
                 .collect::<String>();
             let deb_path = std::env::temp_dir().join(safe_name);
-            fs::write(&deb_path, &bytes).map_err(|e| e.to_string())?;
+            fs::write(&deb_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
 
             let status = std::process::Command::new("pkexec")
                 .args(["apt-get", "install", "-y", &deb_path.to_string_lossy()])
                 .status()
-                .map_err(|e| format!("Failed to launch installer: {}", e))?;
+                .map_err(|e| {
+                    let msg = format!("Failed to launch installer: {}", e);
+                    emit_progress("error", downloaded, total_bytes, &msg);
+                    msg
+                })?;
 
             let _ = fs::remove_file(&deb_path);
 
             if !status.success() {
-                return Err("Package installation was cancelled or failed".to_string());
+                let msg = "Package installation was cancelled or failed".to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                return Err(msg);
             }
 
+            emit_progress("restarting", downloaded, total_bytes.or(Some(downloaded)), "Restarting Carrot Notes...");
             let relaunch_bin = if Path::new("/usr/bin/carrotnotes").exists() {
                 PathBuf::from("/usr/bin/carrotnotes")
             } else {

@@ -1,6 +1,6 @@
 [package]
 name = "carrotnotes"
-version = "0.2.0"
+version = "0.2.1"
 description = "Minimalist desktop sticky notes with rich markdown editing"
 authors = ["Shaker Br"]
 license = "MIT"

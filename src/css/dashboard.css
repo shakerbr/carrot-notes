@@ -1201,10 +1201,7 @@
 
     .update-banner {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 14px;
+      flex-direction: column;
       background: rgba(255, 122, 0, 0.1);
       border-bottom: 1px solid rgba(255, 122, 0, 0.22);
       font-size: 12px;
@@ -1215,6 +1212,50 @@
       background: rgba(255, 122, 0, 0.16);
       border-bottom-color: rgba(255, 122, 0, 0.3);
       color: #ffb067;
+    }
+
+    .update-banner-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+    }
+
+    .update-progress-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 122, 0, 0.16);
+      overflow: hidden;
+      position: relative;
+    }
+    body.dark-mode .update-progress-track {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .about-progress-track {
+      width: 180px;
+      height: 4px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .update-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary-color);
+      border-radius: inherit;
+      transition: width 0.14s ease-out;
+    }
+
+    .update-progress-fill.indeterminate {
+      width: 38% !important;
+      animation: updateProgressIndeterminate 1.15s ease-in-out infinite;
+    }
+
+    @keyframes updateProgressIndeterminate {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(280%); }
     }
 
     .update-banner-text {
