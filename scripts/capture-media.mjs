@@ -377,21 +377,25 @@ async function captureDemoGif(browserPort, baseUrl) {
 <meta charset="utf-8" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 960px; height: 590px; overflow: hidden;
+  html {
+    width: 960px; height: 600px; overflow: hidden;
+  }
+  body {
+    width: 960px; height: 600px; overflow: hidden;
     background: linear-gradient(135deg, #fff5eb 0%, #f5f0ff 55%, #eef7ff 100%);
     font-family: Inter, system-ui, sans-serif;
     display: flex; align-items: center; justify-content: center; gap: 28px;
-    padding: 26px;
+    padding: 32px;
   }
   .window-shell {
+    flex: 0 0 auto;
     box-shadow: 0 22px 50px rgba(30, 20, 10, 0.16), 0 4px 12px rgba(30, 20, 10, 0.08);
     overflow: hidden;
     background: transparent;
   }
   .dash-shell { border-radius: 12px; width: 480px; height: 536px; }
   .note-shell { border-radius: 10px; width: 380px; height: 420px; }
-  iframe { border: none; display: block; background: transparent; }
+  iframe { width: 100%; height: 100%; border: none; display: block; background: transparent; }
 </style>
 </head>
 <body>
@@ -412,7 +416,7 @@ async function captureDemoGif(browserPort, baseUrl) {
       browserPort,
       `${baseUrl}/__demo_stage.html`,
       960,
-      590,
+      600,
       1,
       buildInitScript('light')
     );
