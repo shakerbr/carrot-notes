@@ -181,7 +181,7 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.1.2_amd64.deb
+sudo apt install ./carrotnotes_0.2.0_amd64.deb
 ```
 
 > **Troubleshooting:** On some distros (e.g. Kubuntu, fresh Debian installs), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first so package indexes refresh — that usually resolves it. If problems persist, use the **AppImage** below (no system packages required).
@@ -189,8 +189,8 @@ sudo apt install ./carrotnotes_0.1.2_amd64.deb
 ### AppImage (portable)
 
 ```bash
-chmod +x carrotnotes_0.1.2_amd64.AppImage
-./carrotnotes_0.1.2_amd64.AppImage
+chmod +x carrotnotes_0.2.0_amd64.AppImage
+./carrotnotes_0.2.0_amd64.AppImage
 ```
 
 ---
