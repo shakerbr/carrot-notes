@@ -8,6 +8,7 @@ use tauri::{
     Emitter, Manager,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
@@ -1547,6 +1548,104 @@ fn open_external_url(url: String) -> Result<(), String> {
     }
 }
 
+fn register_global_shortcut_inner(
+    app_handle: &tauri::AppHandle,
+    enabled: bool,
+    shortcut_str: &str,
+    action: &str,
+) -> Result<String, String> {
+    let gs = app_handle.global_shortcut();
+    let _ = gs.unregister_all();
+
+    if !enabled {
+        return Ok("Global shortcut disabled".to_string());
+    }
+
+    let trimmed = shortcut_str.trim();
+    if trimmed.is_empty() {
+        return Err("Shortcut cannot be empty".to_string());
+    }
+
+    let parsed: Shortcut = trimmed
+        .parse()
+        .map_err(|e| format!("Invalid shortcut '{}': {:?}", trimmed, e))?;
+    let action_owned = action.to_string();
+
+    gs.on_shortcut(parsed, move |app, _shortcut, event| {
+        if event.state() != ShortcutState::Pressed {
+            return;
+        }
+        if action_owned == "toggle_dashboard" {
+            if let Some(window) = app.get_webview_window("main") {
+                let visible = window.is_visible().unwrap_or(false);
+                let focused = window.is_focused().unwrap_or(false);
+                if visible && focused {
+                    let _ = window.hide();
+                } else {
+                    focus_main_window(app);
+                }
+            }
+        } else if let Some(window) = app.get_webview_window("main") {
+            let _ = window.emit("create-note", ());
+        }
+    })
+    .map_err(|e| {
+        format!(
+            "Could not register {} (may already be in use by your desktop): {}",
+            trimmed, e
+        )
+    })?;
+
+    Ok(format!("Active: {}", trimmed))
+}
+
+#[tauri::command]
+fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
+    focus_main_window(&app_handle);
+    Ok(())
+}
+
+#[tauri::command]
+fn apply_global_shortcut(
+    app_handle: tauri::AppHandle,
+    enabled: bool,
+    shortcut: String,
+    action: String,
+) -> Result<String, String> {
+    register_global_shortcut_inner(&app_handle, enabled, &shortcut, &action)
+}
+
+fn restore_saved_global_shortcut(app_handle: &tauri::AppHandle) {
+    let Ok(path) = get_settings_path(app_handle) else {
+        return;
+    };
+    let Ok(raw) = fs::read_to_string(path) else {
+        return;
+    };
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return;
+    };
+    let Some(gs) = parsed.get("globalShortcut") else {
+        return;
+    };
+    let enabled = gs.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false);
+    if !enabled {
+        return;
+    }
+    let shortcut = gs
+        .get("shortcut")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Alt+Shift+N");
+    let action = gs
+        .get("action")
+        .and_then(|v| v.as_str())
+        .unwrap_or("create_note");
+
+    if let Err(err) = register_global_shortcut_inner(app_handle, true, shortcut, action) {
+        log::warn!("Failed to restore saved global shortcut: {}", err);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1557,6 +1656,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "linux")]
             linux_windowing::configure_linux_app_identity();
@@ -1654,6 +1754,9 @@ pub fn run() {
                 });
             }
 
+            // Restore saved global shortcut if enabled
+            restore_saved_global_shortcut(app.handle());
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1663,6 +1766,8 @@ pub fn run() {
             save_settings,
             get_autostart_enabled,
             set_autostart_enabled,
+            open_dashboard,
+            apply_global_shortcut,
             get_app_info,
             open_external_url,
             check_for_updates,

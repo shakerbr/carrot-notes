@@ -119,6 +119,204 @@
       cursor: grabbing;
     }
 
+    .brand-btn {
+      background: transparent;
+      border: none;
+      padding: 3px;
+      border-radius: 6px;
+      cursor: pointer;
+      pointer-events: auto !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--motion-duration-fast) var(--motion-ease), background var(--motion-duration-fast) var(--motion-ease);
+    }
+    .brand-btn:hover {
+      background: rgba(0, 0, 0, 0.08);
+      transform: scale(1.08);
+    }
+    #note-card.theme-dark .brand-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .carrot-menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .dropdown-menu.carrot-menu {
+      left: 0 !important;
+      right: auto !important;
+      min-width: 248px;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+      padding: 6px;
+    }
+    .carrot-menu-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--note-text);
+      transition: background var(--motion-duration-fast) var(--motion-ease);
+    }
+    .carrot-menu-row:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+    #note-card.theme-dark .carrot-menu-row:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .carrot-menu-item-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .carrot-menu-right {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .carrot-menu-shortcut {
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.55;
+      white-space: nowrap;
+    }
+    .carrot-menu-sep {
+      height: 1px;
+      background: rgba(0, 0, 0, 0.08);
+      margin: 4px 4px;
+    }
+    #note-card.theme-dark .carrot-menu-sep {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .carrot-pin-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      width: 22px;
+      height: 22px;
+      color: inherit;
+      cursor: pointer;
+      opacity: 0.35;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .carrot-pin-btn:hover {
+      opacity: 0.85;
+      background: rgba(0, 0, 0, 0.06);
+    }
+    #note-card.theme-dark .carrot-pin-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .carrot-pin-btn.pinned {
+      opacity: 1;
+      color: var(--primary-color);
+      background: rgba(255, 122, 0, 0.14);
+      border-color: rgba(255, 122, 0, 0.32);
+    }
+    .carrot-pin-btn.pinned svg {
+      fill: currentColor;
+    }
+
+    /* ProseMirror Search Match Highlights */
+    .note-find-match {
+      background: rgba(255, 196, 0, 0.42);
+      color: inherit;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .note-find-match-active {
+      background: #ff7a00;
+      color: #fff !important;
+      border-radius: 3px;
+      padding: 0 2px;
+      box-shadow: 0 0 0 1.5px rgba(255, 122, 0, 0.45);
+    }
+    #note-card.theme-dark .note-find-match {
+      background: rgba(255, 196, 0, 0.32);
+    }
+
+    /* In-Note Find Bar */
+    .note-find-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      background: rgba(0, 0, 0, 0.035);
+    }
+    #note-card.theme-dark .note-find-bar {
+      border-bottom-color: rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .note-find-input {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.72);
+      color: #222;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      outline: none;
+      user-select: text !important;
+    }
+    .note-find-input:focus {
+      border-color: var(--primary-color);
+    }
+    #note-card.theme-dark .note-find-input {
+      background: rgba(0, 0, 0, 0.28);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f0f0f5;
+    }
+    .note-find-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.72;
+      min-width: 28px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .note-find-btn {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+    .note-find-btn:hover {
+      opacity: 1;
+      background: rgba(0, 0, 0, 0.08);
+    }
+    #note-card.theme-dark .note-find-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
     #note-card.theme-dark header {
       border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
     }

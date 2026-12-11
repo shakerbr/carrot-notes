@@ -31,8 +31,61 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.1.2</h2>
+          <h2>0.2.0</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 11, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Full-text Dashboard Search</strong> — instant multi-word filtering across note
+              titles and body content with highlighted matches (<code>Ctrl+F</code> / <code>⌘F</code>)
+            </li>
+            <li>
+              <strong>In-Note Find</strong> — search inside any open note with ProseMirror match
+              highlighting, live <code>1/N</code> counter, and <code>Enter</code> /{" "}
+              <code>Shift+Enter</code> navigation
+            </li>
+            <li>
+              <strong>Custom Global Hotkey</strong> — record a system-wide shortcut in Preferences
+              (including clickable <code>Ctrl</code>, <code>Alt</code>, <code>Shift</code>,{" "}
+              <code>Super</code> modifier pills) to create a new note or toggle the dashboard
+            </li>
+            <li>
+              <strong>Carrot Note Menu &amp; Pin-to-Toolbar</strong> — click the Carrot logo in any
+              note header for quick actions (Open Dashboard, Find, Save, Read-Only, Always on Top),
+              OS-aware shortcut hints, and aligned pin toggles
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Improved</h3>
+          <ul>
+            <li>
+              Dashboard library stats pills, section count badges, cleaner pinned-only layout, and
+              polished empty states
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.2.0`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.2.0
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.1.2</h2>
           <span className="changelog-date">December 11, 2026</span>
         </div>
 
