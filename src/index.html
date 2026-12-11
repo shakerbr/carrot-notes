@@ -96,6 +96,27 @@
         <span>Create Sticky Note</span>
       </button>
 
+      <!-- Search & Library Stats Bar -->
+      <div id="notes-toolbar" class="notes-toolbar">
+        <div class="notes-search-box">
+          <svg class="notes-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="notes-search-input"
+            class="notes-search-input"
+            placeholder="Search notes… (Ctrl+F)"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search notes"
+          />
+          <button type="button" id="notes-search-clear" class="notes-search-clear" title="Clear search (Esc)" aria-label="Clear search" style="display: none;">&times;</button>
+        </div>
+        <div id="notes-stats-bar" class="notes-stats-bar" style="display: none;"></div>
+      </div>
+
       <!-- Pinned Notes Section -->
       <div id="pinned-section" style="display: none; margin-bottom: 24px;">
         <div class="section-title" style="margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
@@ -103,6 +124,7 @@
             <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"></path>
           </svg>
           <span>Pinned Notes</span>
+          <span id="pinned-count-badge" class="section-count-badge">0</span>
         </div>
         <div id="pinned-notes-list" class="notes-grid" style="margin-bottom: 16px;">
           <!-- Pinned previews load dynamically -->
@@ -117,6 +139,7 @@
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
           <span>Recent Notes</span>
+          <span id="recent-count-badge" class="section-count-badge">0</span>
         </div>
         <div id="notes-list" class="notes-grid">
           <!-- Recent previews load dynamically -->
@@ -124,11 +147,28 @@
       </div>
 
       <div id="empty-state" class="empty-state" style="display: none;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-        </svg>
-        <p>No sticky notes found. Create one above to start!</p>
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+        </div>
+        <div class="empty-state-title">No sticky notes yet</div>
+        <p class="empty-state-subtitle">Jot down quick ideas, checklists, or reminders in floating Markdown notes.</p>
+      </div>
+
+      <div id="search-empty-state" class="empty-state" style="display: none;">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <div class="empty-state-title">No matching notes</div>
+        <p id="search-empty-subtitle" class="empty-state-subtitle">Try a different search term.</p>
+        <button type="button" id="search-empty-clear-btn" class="empty-state-btn">Clear Search</button>
       </div>
     </div>
 
@@ -379,6 +419,42 @@
             <span class="slider"></span>
           </label>
         </div>
+
+        <div class="toggle-container" style="margin-top: 12px;">
+          <span class="toggle-label">Global Hotkey</span>
+          <label class="switch">
+            <input type="checkbox" id="global-shortcut-toggle" onchange="updateGlobalShortcutSetting()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="global-shortcut-config" class="global-shortcut-config" style="display: none;">
+          <div class="form-row-2col">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>SHORTCUT</label>
+              <div class="shortcut-recorder-wrap">
+                <button type="button" id="global-shortcut-recorder" class="shortcut-recorder-btn" title="Click and press any key combination">Alt+Shift+N</button>
+                <button type="button" id="global-shortcut-reset" class="shortcut-reset-btn" title="Reset to default (Alt+Shift+N)" aria-label="Reset shortcut">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                </button>
+              </div>
+              <div class="shortcut-mod-pills" id="shortcut-mod-pills" title="Toggle modifiers (helpful when OS intercepts Super/Win key)">
+                <button type="button" class="shortcut-mod-pill" data-mod="Ctrl">Ctrl</button>
+                <button type="button" class="shortcut-mod-pill" data-mod="Alt">Alt</button>
+                <button type="button" class="shortcut-mod-pill" data-mod="Shift">Shift</button>
+                <button type="button" class="shortcut-mod-pill" data-mod="Super">Super</button>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>ACTION</label>
+              <select id="global-shortcut-action" onchange="updateGlobalShortcutSetting()">
+                <option value="create_note">Create New Note</option>
+                <option value="toggle_dashboard">Toggle Dashboard</option>
+              </select>
+            </div>
+          </div>
+          <div id="global-shortcut-status" class="global-shortcut-status"></div>
+        </div>
       </div>
 
       <!-- Default Note Formatting Card -->
@@ -592,7 +668,7 @@
           </div>
           <div class="about-title-row">
             <span class="about-title">Carrot Notes</span>
-            <span id="about-version-badge" class="about-version-badge">v0.1.2</span>
+            <span id="about-version-badge" class="about-version-badge">v0.2.0</span>
           </div>
           <p class="about-tagline">
             Lightweight floating sticky notes · Markdown on disk · Sync on your terms

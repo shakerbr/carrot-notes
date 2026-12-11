@@ -3,6 +3,7 @@
     const { getCurrentWindow } = window.__TAURI__ ? window.__TAURI__.window : { getCurrentWindow: null };
 
     let notes = [];
+    let currentSearchQuery = '';
     let appWindow = null;
     let localSyncTimer = null;
     let cloudSyncTimer = null;
@@ -10,6 +11,11 @@
     let settings = {
       theme: "system",
       startOnBoot: false,
+      globalShortcut: {
+        enabled: false,
+        shortcut: "Alt+Shift+N",
+        action: "create_note"
+      },
       defaultSize: { width: 280, height: 300 },
       defaultFont: { family: "Caveat", size: "20px" },
       defaultColor: "theme-orange",
@@ -210,6 +216,21 @@
       if (startOnBootEl) {
         startOnBootEl.checked = !!settings.startOnBoot;
       }
+      const gs = settings.globalShortcut || { enabled: false, shortcut: 'Alt+Shift+N', action: 'create_note' };
+      settings.globalShortcut = gs;
+      const gsToggle = document.getElementById('global-shortcut-toggle');
+      const gsRecorder = document.getElementById('global-shortcut-recorder');
+      const gsAction = document.getElementById('global-shortcut-action');
+      const gsConfig = document.getElementById('global-shortcut-config');
+      if (gsToggle) gsToggle.checked = !!gs.enabled;
+      if (gsRecorder) {
+        const sc = gs.shortcut || 'Alt+Shift+N';
+        gsRecorder.dataset.shortcut = sc;
+        gsRecorder.textContent = sc;
+        syncShortcutModPills(sc);
+      }
+      if (gsAction) gsAction.value = gs.action || 'create_note';
+      if (gsConfig) gsConfig.style.display = gs.enabled ? 'block' : 'none';
       
       // Default note formatting
       document.getElementById('strict-readonly-toggle').checked = settings.readOnlyMode;
@@ -287,6 +308,14 @@
       if (startOnBootEl) {
         settings.startOnBoot = startOnBootEl.checked;
       }
+      const gsToggle = document.getElementById('global-shortcut-toggle');
+      const gsRecorder = document.getElementById('global-shortcut-recorder');
+      const gsAction = document.getElementById('global-shortcut-action');
+      settings.globalShortcut = {
+        enabled: gsToggle ? gsToggle.checked : false,
+        shortcut: (gsRecorder && gsRecorder.dataset.shortcut) ? gsRecorder.dataset.shortcut : 'Alt+Shift+N',
+        action: gsAction ? gsAction.value : 'create_note',
+      };
       settings.readOnlyMode = document.getElementById('strict-readonly-toggle').checked;
       settings.defaultReadOnly = document.getElementById('default-readonly-toggle').checked;
       settings.autosave = document.getElementById('autosave-toggle').checked;
@@ -329,6 +358,37 @@
         }
       } else {
         settings.startOnBoot = desired;
+      }
+      saveSettings();
+    };
+
+    window.updateGlobalShortcutSetting = async function() {
+      const gsToggle = document.getElementById('global-shortcut-toggle');
+      const gsRecorder = document.getElementById('global-shortcut-recorder');
+      const gsAction = document.getElementById('global-shortcut-action');
+      const gsConfig = document.getElementById('global-shortcut-config');
+      const gsStatus = document.getElementById('global-shortcut-status');
+      if (!gsToggle || !gsRecorder || !gsAction) return;
+
+      const enabled = gsToggle.checked;
+      const shortcut = gsRecorder.dataset.shortcut || 'Alt+Shift+N';
+      const action = gsAction.value;
+      if (gsConfig) gsConfig.style.display = enabled ? 'block' : 'none';
+
+      if (invoke) {
+        try {
+          const msg = await invoke('apply_global_shortcut', { enabled, shortcut, action });
+          if (gsStatus) {
+            gsStatus.textContent = msg;
+            gsStatus.className = enabled ? 'global-shortcut-status ok' : 'global-shortcut-status';
+          }
+        } catch (e) {
+          console.error('Failed to apply global shortcut:', e);
+          if (gsStatus) {
+            gsStatus.textContent = String(e);
+            gsStatus.className = 'global-shortcut-status error';
+          }
+        }
       }
       saveSettings();
     };
@@ -695,163 +755,217 @@
       rebuildUIFontSelects();
     };
 
+    function highlightSearchTerms(escapedText, terms) {
+      if (!terms || terms.length === 0) return escapedText;
+      const escapedPatterns = terms.map(t => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const regex = new RegExp(`(${escapedPatterns.join('|')})`, 'gi');
+      return escapedText.replace(regex, '<mark class="search-highlight">$1</mark>');
+    }
+
+    function renderNotesList() {
+      const pinnedListEl = document.getElementById('pinned-notes-list');
+      const recentListEl = document.getElementById('notes-list');
+      const pinnedSection = document.getElementById('pinned-section');
+      const recentSection = document.getElementById('recent-section');
+      const emptyState = document.getElementById('empty-state');
+      const searchEmptyState = document.getElementById('search-empty-state');
+      const searchEmptySubtitle = document.getElementById('search-empty-subtitle');
+      const statsBar = document.getElementById('notes-stats-bar');
+      const toolbar = document.getElementById('notes-toolbar');
+      const pinnedCountBadge = document.getElementById('pinned-count-badge');
+      const recentCountBadge = document.getElementById('recent-count-badge');
+
+      pinnedListEl.innerHTML = '';
+      recentListEl.innerHTML = '';
+
+      if (notes.length === 0) {
+        pinnedSection.style.display = 'none';
+        if (recentSection) recentSection.style.display = 'none';
+        if (searchEmptyState) searchEmptyState.style.display = 'none';
+        if (toolbar) toolbar.style.display = 'none';
+        emptyState.style.display = 'flex';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      if (toolbar) toolbar.style.display = 'flex';
+
+      const query = currentSearchQuery.trim();
+      const terms = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
+      const filteredNotes = terms.length > 0
+        ? notes.filter(n => {
+            const haystack = `${n.title || 'Untitled Note'}\n${n.content || ''}`.toLowerCase();
+            return terms.every(term => haystack.includes(term));
+          })
+        : notes;
+
+      if (statsBar) {
+        const floatingCount = notes.filter(n => n.isOpen).length;
+        const pinnedTotal = notes.filter(n => n.pinned).length;
+        const pills = [];
+        if (terms.length > 0) {
+          pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${notes.length} match${filteredNotes.length === 1 ? '' : 'es'}</span>`);
+        } else {
+          pills.push(`<span class="notes-stat-pill">${notes.length} ${notes.length === 1 ? 'note' : 'notes'}</span>`);
+          if (floatingCount > 0) {
+            pills.push(`<span class="notes-stat-pill accent">${floatingCount} floating</span>`);
+          }
+          if (pinnedTotal > 0) {
+            pills.push(`<span class="notes-stat-pill">${pinnedTotal} pinned</span>`);
+          }
+        }
+        statsBar.innerHTML = pills.join('');
+        statsBar.style.display = 'flex';
+      }
+
+      if (filteredNotes.length === 0) {
+        pinnedSection.style.display = 'none';
+        if (recentSection) recentSection.style.display = 'none';
+        if (searchEmptySubtitle) {
+          searchEmptySubtitle.textContent = `No notes matching "${query}".`;
+        }
+        if (searchEmptyState) searchEmptyState.style.display = 'flex';
+        return;
+      }
+
+      if (searchEmptyState) searchEmptyState.style.display = 'none';
+
+      const pinnedNotes = filteredNotes.filter(n => n.pinned);
+      const recentNotes = filteredNotes.filter(n => !n.pinned);
+      const sortedPinned = [...pinnedNotes].reverse();
+      const sortedRecent = [...recentNotes].reverse();
+
+      if (pinnedCountBadge) pinnedCountBadge.textContent = String(sortedPinned.length);
+      if (recentCountBadge) recentCountBadge.textContent = String(sortedRecent.length);
+
+      pinnedSection.style.display = sortedPinned.length > 0 ? 'block' : 'none';
+      if (recentSection) {
+        recentSection.style.display = sortedRecent.length > 0 ? 'block' : 'none';
+      }
+
+      const renderNoteCard = (note, container) => {
+        const previewCard = document.createElement('div');
+        previewCard.className = 'note-card-preview';
+
+        const colorObj = settings.colors.find(c => c.id === note.theme) || { id: note.theme, isBuiltIn: true };
+        let noteAreaClass = 'preview-note-area';
+        let noteAreaStyle = '';
+        if (colorObj.isBuiltIn) {
+          const themeId = colorObj.id || 'theme-orange';
+          previewCard.classList.add(themeId);
+          noteAreaClass += ` ${themeId}`;
+        } else {
+          noteAreaStyle = `background-color:${colorObj.bg};color:${colorObj.text};`;
+          previewCard.style.borderLeftColor = colorObj.dot || colorObj.bg;
+        }
+
+        const isOpen = note.isOpen || false;
+        const rawPreview = note.content
+          ? escapeHtml(formatNotePreview(note.content))
+          : 'Empty note...';
+        const textContent = note.content ? highlightSearchTerms(rawPreview, terms) : rawPreview;
+
+        const statusHtml = `<span class="status-badge ${isOpen ? 'active' : 'archived'}">${isOpen ? 'Floating' : 'Archived'}</span>`;
+        const tempHtml = note.isTemporary ? `<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>` : '';
+        const noteTitle = highlightSearchTerms(escapeHtml(note.title || "Untitled Note"), terms);
+
+        const isNotePinned = note.pinned || false;
+        const pinIconHtml = `
+          <button class="preview-action-btn no-drag pin-card-btn ${isNotePinned ? 'pinned' : ''}" data-action="pin" title="${isNotePinned ? 'Unpin Note' : 'Pin Note'}">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="${isNotePinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="17" x2="12" y2="22"></line>
+              <path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path>
+            </svg>
+          </button>
+        `;
+
+        previewCard.innerHTML = `
+          <div class="preview-header">
+            <div>
+              ${statusHtml}
+              ${tempHtml}
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              ${pinIconHtml}
+              <button class="preview-action-btn no-drag" data-action="rename" title="Rename Note">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="${noteAreaClass}"${noteAreaStyle ? ` style="${noteAreaStyle}"` : ''}>
+            <div class="preview-title" style="font-size: 11px; font-weight:700; opacity:0.8;">${noteTitle}</div>
+            <div class="preview-body">${textContent}</div>
+          </div>
+          <div class="preview-footer">
+            <button class="preview-action-btn no-drag" data-action="toggle-window" title="${isOpen ? 'Close Note Window' : 'Float Note'}">
+              ${isOpen ? `
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                </svg>
+              ` : `
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <polyline points="9 11 12 14 22 4"></polyline>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+              `}
+            </button>
+            <button class="preview-action-btn no-drag" data-action="duplicate" title="Duplicate Note">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+            <button class="preview-action-btn delete-btn no-drag" data-action="delete" title="Delete Note">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));
+        previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));
+        previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener('click', (e) => toggleStickyWindowState(e, note.id));
+        previewCard.querySelector('[data-action="duplicate"]')?.addEventListener('click', (e) => duplicateStickyNote(e, note.id));
+        previewCard.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => deleteStickyNote(e, note.id));
+
+        previewCard.addEventListener('click', (e) => {
+          if (e.target.closest('.no-drag') || e.target.closest('input') || e.target.closest('button')) {
+            return;
+          }
+          openStickyWindow(note.id);
+        });
+
+        container.appendChild(previewCard);
+      };
+
+      sortedPinned.forEach(note => renderNoteCard(note, pinnedListEl));
+      sortedRecent.forEach(note => renderNoteCard(note, recentListEl));
+    }
+
     // Load and render note listings
     function loadAllNotes(openPrevious = false) {
       const render = (jsonString) => {
         try {
           notes = JSON.parse(jsonString || '[]');
-          const pinnedListEl = document.getElementById('pinned-notes-list');
-          const recentListEl = document.getElementById('notes-list');
-          const pinnedSection = document.getElementById('pinned-section');
-          const emptyState = document.getElementById('empty-state');
+          renderNotesList();
 
-          pinnedListEl.innerHTML = '';
-          recentListEl.innerHTML = '';
-          
-          if (notes.length === 0) {
-            pinnedSection.style.display = 'none';
-            emptyState.style.display = 'flex';
-            return;
-          }
-
-          emptyState.style.display = 'none';
-
-          // Separate pinned and recent notes
-          const pinnedNotes = notes.filter(n => n.pinned);
-          const recentNotes = notes.filter(n => !n.pinned);
-
-          // Sort each group (reverse chronological)
-          const sortedPinned = [...pinnedNotes].reverse();
-          const sortedRecent = [...recentNotes].reverse();
-
-          if (sortedPinned.length > 0) {
-            pinnedSection.style.display = 'block';
-          } else {
-            pinnedSection.style.display = 'none';
-          }
-
-          const renderNoteCard = (note, container) => {
-            const previewCard = document.createElement('div');
-            previewCard.className = 'note-card-preview';
-            
-            // Apply color class/styles
-            const colorObj = settings.colors.find(c => c.id === note.theme) || { id: note.theme, isBuiltIn: true };
-            let noteAreaClass = 'preview-note-area';
-            let noteAreaStyle = '';
-            if (colorObj.isBuiltIn) {
-              const themeId = colorObj.id || 'theme-orange';
-              previewCard.classList.add(themeId);
-              noteAreaClass += ` ${themeId}`;
-            } else {
-              noteAreaStyle = `background-color:${colorObj.bg};color:${colorObj.text};`;
-              previewCard.style.borderLeftColor = colorObj.dot || colorObj.bg;
-            }
-            
-            const isOpen = note.isOpen || false;
-            const textContent = note.content
-              ? escapeHtml(formatNotePreview(note.content))
-              : 'Empty note...';
-            
-            // Badges
-            const statusHtml = `<span class="status-badge ${isOpen ? 'active' : 'archived'}">${isOpen ? 'Floating' : 'Archived'}</span>`;
-            const tempHtml = note.isTemporary ? `<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>` : '';
-
-            // Note title (escaped to prevent HTML injection)
-            const noteTitle = escapeHtml(note.title || "Untitled Note");
-
-            // Pin button
-            const isNotePinned = note.pinned || false;
-            const pinIconHtml = `
-              <button class="preview-action-btn no-drag pin-card-btn ${isNotePinned ? 'pinned' : ''}" data-action="pin" title="${isNotePinned ? 'Unpin Note' : 'Pin Note'}">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="${isNotePinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5">
-                  <line x1="12" y1="17" x2="12" y2="22"></line>
-                  <path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path>
-                </svg>
-              </button>
-            `;
-
-            previewCard.innerHTML = `
-              <div class="preview-header">
-                <div>
-                  ${statusHtml}
-                  ${tempHtml}
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  ${pinIconHtml}
-                  <!-- Rename button -->
-                  <button class="preview-action-btn no-drag" data-action="rename" title="Rename Note">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div class="${noteAreaClass}"${noteAreaStyle ? ` style="${noteAreaStyle}"` : ''}>
-                <div class="preview-title" style="font-size: 11px; font-weight:700; opacity:0.8;">${noteTitle}</div>
-                <div class="preview-body">${textContent}</div>
-              </div>
-              <div class="preview-footer">
-                <button class="preview-action-btn no-drag" data-action="toggle-window" title="${isOpen ? 'Close Note Window' : 'Float Note'}">
-                  ${isOpen ? `
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                      <line x1="9" y1="9" x2="15" y2="15"></line>
-                      <line x1="15" y1="9" x2="9" y2="15"></line>
-                    </svg>
-                  ` : `
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                      <polyline points="9 11 12 14 22 4"></polyline>
-                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                    </svg>
-                  `}
-                </button>
-                <button class="preview-action-btn no-drag" data-action="duplicate" title="Duplicate Note">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </button>
-                <button class="preview-action-btn delete-btn no-drag" data-action="delete" title="Delete Note">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                  </svg>
-                </button>
-              </div>
-            `;
-
-            previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));
-            previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));
-            previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener('click', (e) => toggleStickyWindowState(e, note.id));
-            previewCard.querySelector('[data-action="duplicate"]')?.addEventListener('click', (e) => duplicateStickyNote(e, note.id));
-            previewCard.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => deleteStickyNote(e, note.id));
-            
-            previewCard.addEventListener('click', (e) => {
-              if (e.target.closest('.no-drag') || e.target.closest('input') || e.target.closest('button')) {
-                return;
+          if (openPrevious) {
+            notes.forEach(note => {
+              if (note.isOpen) {
+                openStickyWindow(note.id, false);
               }
-              openStickyWindow(note.id);
             });
-
-            container.appendChild(previewCard);
-
-            // Restore previously opened windows on startup
-            if (openPrevious && isOpen) {
-              openStickyWindow(note.id, false); 
-            }
-          };
-
-          sortedPinned.forEach(note => {
-            renderNoteCard(note, pinnedListEl);
-          });
-
-          sortedRecent.forEach(note => {
-            renderNoteCard(note, recentListEl);
-          });
+          }
 
         } catch (e) {
           console.error(e);
@@ -1884,4 +1998,273 @@
       setTimeout(() => { checkForUpdatesUI(false); }, 3000);
     }
 
-    document.addEventListener('DOMContentLoaded', initAboutTab);
+    function initNotesSearch() {
+      const input = document.getElementById('notes-search-input');
+      const clearBtn = document.getElementById('notes-search-clear');
+      const emptyClearBtn = document.getElementById('search-empty-clear-btn');
+      if (!input) return;
+
+      if (navigator.platform && /mac/i.test(navigator.platform)) {
+        input.placeholder = 'Search notes… (⌘F)';
+      }
+
+      const clearSearch = () => {
+        currentSearchQuery = '';
+        input.value = '';
+        if (clearBtn) clearBtn.style.display = 'none';
+        renderNotesList();
+        input.focus();
+      };
+
+      input.addEventListener('input', () => {
+        currentSearchQuery = input.value;
+        if (clearBtn) clearBtn.style.display = currentSearchQuery.length > 0 ? 'inline-flex' : 'none';
+        renderNotesList();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && currentSearchQuery) {
+          e.preventDefault();
+          clearSearch();
+        }
+      });
+
+      clearBtn?.addEventListener('click', clearSearch);
+      emptyClearBtn?.addEventListener('click', clearSearch);
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          const notesTabBtn = document.querySelector('.tab-btn[onclick="switchTab(\'tab-notes\')"]');
+          if (notesTabBtn && !document.getElementById('tab-notes')?.classList.contains('active')) {
+            notesTabBtn.click();
+          }
+          input.focus();
+          input.select();
+        }
+      });
+    }
+
+    function mapKeyboardEventToShortcutKey(e) {
+      const code = e.code || '';
+      if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+      if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+      if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return code;
+      const directMap = {
+        Space: 'Space',
+        Enter: 'Enter',
+        Tab: 'Tab',
+        Backspace: 'Backspace',
+        Delete: 'Delete',
+        Insert: 'Insert',
+        Home: 'Home',
+        End: 'End',
+        PageUp: 'PageUp',
+        PageDown: 'PageDown',
+        ArrowUp: 'ArrowUp',
+        ArrowDown: 'ArrowDown',
+        ArrowLeft: 'ArrowLeft',
+        ArrowRight: 'ArrowRight',
+        Minus: 'Minus',
+        Equal: 'Equal',
+        BracketLeft: 'BracketLeft',
+        BracketRight: 'BracketRight',
+        Backslash: 'Backslash',
+        Semicolon: 'Semicolon',
+        Quote: 'Quote',
+        Backquote: 'Backquote',
+        Comma: 'Comma',
+        Period: 'Period',
+        Slash: 'Slash',
+      };
+      return directMap[code] || null;
+    }
+
+    const SHORTCUT_MOD_ORDER = ['Ctrl', 'Alt', 'Shift', 'Super'];
+
+    function parseShortcutParts(combo) {
+      const parts = String(combo || 'Alt+Shift+N').split('+').map(p => p.trim()).filter(Boolean);
+      const mods = new Set();
+      let key = 'N';
+      parts.forEach(p => {
+        if (p === 'Control' || p === 'Ctrl') mods.add('Ctrl');
+        else if (p === 'Alt') mods.add('Alt');
+        else if (p === 'Shift') mods.add('Shift');
+        else if (p === 'Super' || p === 'Meta' || p === 'Cmd' || p === 'Command') mods.add('Super');
+        else key = p;
+      });
+      return { mods, key };
+    }
+
+    function formatShortcutCombo(modsSet, key) {
+      const ordered = SHORTCUT_MOD_ORDER.filter(m => modsSet.has(m));
+      return [...ordered, key].join('+');
+    }
+
+    function syncShortcutModPills(combo) {
+      const { mods } = parseShortcutParts(combo);
+      document.querySelectorAll('#shortcut-mod-pills .shortcut-mod-pill').forEach(pill => {
+        pill.classList.toggle('active', mods.has(pill.dataset.mod));
+      });
+    }
+
+    function initGlobalShortcutRecorder() {
+      const recorder = document.getElementById('global-shortcut-recorder');
+      const resetBtn = document.getElementById('global-shortcut-reset');
+      const statusEl = document.getElementById('global-shortcut-status');
+      const modPills = document.querySelectorAll('#shortcut-mod-pills .shortcut-mod-pill');
+      if (!recorder) return;
+
+      let isRecording = false;
+      let superHeld = false;
+
+      const applyCombo = (combo) => {
+        recorder.dataset.shortcut = combo;
+        recorder.textContent = combo;
+        syncShortcutModPills(combo);
+        updateGlobalShortcutSetting();
+      };
+
+      const stopRecording = (restoreLabel = true) => {
+        isRecording = false;
+        superHeld = false;
+        recorder.classList.remove('recording');
+        if (restoreLabel) {
+          recorder.textContent = recorder.dataset.shortcut || 'Alt+Shift+N';
+        }
+      };
+
+      syncShortcutModPills(recorder.dataset.shortcut || 'Alt+Shift+N');
+
+      modPills.forEach(pill => {
+        pill.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const mod = pill.dataset.mod;
+          const current = parseShortcutParts(recorder.dataset.shortcut || 'Alt+Shift+N');
+          if (current.mods.has(mod)) {
+            if (current.mods.size <= 1) {
+              if (statusEl) {
+                statusEl.textContent = 'At least one modifier is required';
+                statusEl.className = 'global-shortcut-status error';
+              }
+              return;
+            }
+            current.mods.delete(mod);
+          } else {
+            current.mods.add(mod);
+          }
+          const combo = formatShortcutCombo(current.mods, current.key);
+          if (isRecording) {
+            recorder.dataset.shortcut = combo;
+            syncShortcutModPills(combo);
+            recorder.textContent = `${SHORTCUT_MOD_ORDER.filter(m => current.mods.has(m)).join('+')}+…`;
+          } else {
+            applyCombo(combo);
+          }
+        });
+      });
+
+      recorder.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isRecording) {
+          stopRecording(true);
+          return;
+        }
+        isRecording = true;
+        recorder.classList.add('recording');
+        recorder.textContent = 'Press shortcut…';
+        if (statusEl) {
+          statusEl.textContent = 'Press keys (or toggle Super pill + press a key; Esc cancels)';
+          statusEl.className = 'global-shortcut-status';
+        }
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if (e.code === 'MetaLeft' || e.code === 'MetaRight' || e.key === 'Meta' || e.key === 'Super' || e.key === 'OS') {
+          superHeld = false;
+        }
+      }, true);
+
+      document.addEventListener('keydown', (e) => {
+        if (!isRecording) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (e.key === 'Escape') {
+          stopRecording(true);
+          if (statusEl) statusEl.textContent = '';
+          return;
+        }
+
+        if (e.code === 'MetaLeft' || e.code === 'MetaRight' || e.key === 'Meta' || e.key === 'Super' || e.key === 'OS') {
+          superHeld = true;
+          return;
+        }
+
+        // Ignore standalone modifier key presses
+        if (['Control', 'Alt', 'Shift'].includes(e.key)) {
+          return;
+        }
+
+        const keyName = mapKeyboardEventToShortcutKey(e);
+        if (!keyName) {
+          if (statusEl) {
+            statusEl.textContent = `Unsupported key: ${e.code || e.key}`;
+            statusEl.className = 'global-shortcut-status error';
+          }
+          return;
+        }
+
+        const mods = new Set();
+        if (e.ctrlKey || (e.getModifierState && e.getModifierState('Control'))) mods.add('Ctrl');
+        if (e.altKey || (e.getModifierState && e.getModifierState('Alt'))) mods.add('Alt');
+        if (e.shiftKey || (e.getModifierState && e.getModifierState('Shift'))) mods.add('Shift');
+        if (
+          superHeld
+          || e.metaKey
+          || (e.getModifierState && (e.getModifierState('Meta') || e.getModifierState('Super') || e.getModifierState('OS')))
+        ) {
+          mods.add('Super');
+        }
+
+        // If user pressed a bare key while modifier pills are toggled (e.g. Super pill active), use the pill modifiers
+        if (mods.size === 0) {
+          modPills.forEach(pill => {
+            if (pill.classList.contains('active')) mods.add(pill.dataset.mod);
+          });
+        }
+
+        if (mods.size === 0) {
+          if (statusEl) {
+            statusEl.textContent = 'Include at least one modifier (Ctrl, Alt, Shift, or Super)';
+            statusEl.className = 'global-shortcut-status error';
+          }
+          return;
+        }
+
+        const combo = formatShortcutCombo(mods, keyName);
+        stopRecording(false);
+        applyCombo(combo);
+      }, true);
+
+      document.addEventListener('click', (e) => {
+        if (isRecording && e.target !== recorder && !e.target.closest('#shortcut-mod-pills')) {
+          stopRecording(true);
+        }
+      });
+
+      resetBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stopRecording(false);
+        applyCombo('Alt+Shift+N');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initNotesSearch();
+      initGlobalShortcutRecorder();
+      initAboutTab();
+    });
