@@ -254,22 +254,81 @@
       box-shadow: 0 0 0 1.5px var(--note-accent-light);
     }
 
+    /* Unified Floating Bars (Find, Tags, Reminders) */
+    .note-floating-bar {
+      margin: 6px 8px 2px 8px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--note-menu-border);
+      background: var(--note-menu-bg);
+      color: var(--note-text);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      animation: noteBarSlideIn 140ms var(--motion-ease);
+    }
+    #note-card.theme-dark .note-floating-bar {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    @keyframes noteBarSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .note-bar-icon {
+      flex-shrink: 0;
+      opacity: 0.6;
+      color: var(--note-text);
+    }
+    .note-bar-icon-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.68;
+      flex-shrink: 0;
+      transition: background var(--motion-duration-fast) var(--motion-ease), opacity var(--motion-duration-fast) var(--motion-ease);
+    }
+    .note-bar-icon-btn:hover {
+      opacity: 1;
+      background: var(--note-hover);
+    }
+    .note-bar-text-btn {
+      height: 22px;
+      padding: 0 7px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--note-accent);
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+    .note-bar-text-btn:hover {
+      background: var(--note-accent-light);
+    }
+
     /* In-Note Find Bar (theme-aware) */
     .note-find-bar {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 5px 8px;
-      border-bottom: 1px solid var(--note-menu-border);
-      background: var(--note-hover);
-      color: var(--note-text);
+      gap: 5px;
     }
-    .note-find-input {
+    .note-find-input,
+    .note-bar-input {
       flex: 1;
       min-width: 0;
-      height: 24px;
-      padding: 0 7px;
-      border-radius: 5px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
       border: 1px solid var(--note-input-border);
       background: var(--note-input-bg);
       color: var(--note-text);
@@ -277,41 +336,25 @@
       font-size: 11.5px;
       outline: none;
       user-select: text !important;
+      transition: border-color var(--motion-duration-fast) var(--motion-ease);
     }
-    .note-find-input::placeholder {
+    .note-find-input::placeholder,
+    .note-bar-input::placeholder {
       color: var(--note-text);
       opacity: 0.45;
     }
-    .note-find-input:focus {
+    .note-find-input:focus,
+    .note-bar-input:focus {
       border-color: var(--note-accent);
     }
     .note-find-count {
       font-size: 10.5px;
       font-weight: 700;
-      opacity: 0.72;
+      opacity: 0.65;
       min-width: 28px;
       text-align: center;
       flex-shrink: 0;
-    }
-    .note-find-btn {
-      width: 22px;
-      height: 22px;
-      border: none;
-      border-radius: 5px;
-      background: transparent;
-      color: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0.75;
-      flex-shrink: 0;
-    }
-    .note-find-btn:hover {
-      opacity: 1;
-      background: var(--note-hover);
+      font-variant-numeric: tabular-nums;
     }
 
     #note-card.theme-dark header {
@@ -1227,4 +1270,603 @@
     }
     #note-card.theme-dark #format-toast {
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    /* Carrot menu subtle badges for tags / reminders */
+    .carrot-menu-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+    }
+    .carrot-menu-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--note-accent);
+      display: inline-block;
+    }
+
+    /* Collapsible Tags Bar */
+    .note-tags-bar {
+      flex-direction: column;
+      gap: 6px;
+    }
+    .note-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .note-tags-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .note-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .note-tag-chip-remove {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      padding: 1px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      opacity: 0.7;
+    }
+    .note-tag-chip-remove:hover {
+      opacity: 1;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    /* Collapsible Reminders Bar (opened on demand) */
+    .note-reminders-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 9px;
+    }
+    .note-rem-bar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .note-rem-bar-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .note-rem-bar-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .note-rem-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .note-rem-add-pill {
+      height: 22px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 6px;
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .note-rem-add-pill:hover {
+      background: var(--note-accent);
+      color: #ffffff;
+    }
+    .note-rem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .note-rem-empty {
+      font-size: 11px;
+      opacity: 0.5;
+      padding: 2px 2px;
+    }
+    .note-rem-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 6px 4px 8px;
+      border-radius: 7px;
+      background: var(--note-input-bg);
+      border: 1px solid var(--note-input-border);
+      transition: border-color var(--motion-duration-fast) var(--motion-ease);
+    }
+    .note-rem-item:hover {
+      border-color: var(--note-accent);
+    }
+    .note-rem-item-main {
+      flex: 1;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: none;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .note-rem-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--note-accent);
+      flex-shrink: 0;
+    }
+    .note-rem-time-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .note-rem-item.is-overdue {
+      opacity: 0.72;
+    }
+    .note-rem-item.is-overdue .note-rem-dot {
+      background: #dc3545;
+    }
+    #note-card.theme-dark .note-rem-item.is-overdue .note-rem-dot {
+      background: #ff6b6b;
+    }
+    .note-rem-item.is-overdue .note-rem-time-text {
+      text-decoration: line-through;
+    }
+    .note-rem-item-remove {
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--note-text);
+      opacity: 0.5;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .note-rem-item-remove:hover {
+      opacity: 1;
+      background: var(--note-hover);
+      color: #dc3545;
+    }
+
+    /* Unified Floating Reminder Popover (Single-Piece Date & Time Picker) */
+    .note-reminder-popover {
+      position: absolute;
+      top: 78px;
+      left: 8px;
+      right: 8px;
+      max-width: 268px;
+      margin: 0 auto;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--note-menu-border);
+      background: var(--note-menu-bg);
+      color: var(--note-text);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      max-height: calc(100% - 86px);
+      overflow-y: auto;
+      animation: noteBarSlideIn 140ms var(--motion-ease);
+    }
+    #note-card.theme-dark .note-reminder-popover {
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    }
+    .rem-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rem-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    #note-reminder-summary {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #note-reminder-summary.is-active {
+      color: var(--note-accent);
+    }
+    #note-reminder-summary.is-overdue {
+      text-decoration: line-through;
+      opacity: 0.68;
+    }
+    .rem-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .rem-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .rem-preset-btn {
+      height: 24px;
+      padding: 0 4px;
+      border-radius: 7px;
+      border: 1px solid var(--note-input-border);
+      background: var(--note-input-bg);
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-preset-btn:hover {
+      border-color: var(--note-accent);
+      color: var(--note-accent);
+      background: var(--note-accent-light);
+    }
+    .rem-calendar {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 0 4px;
+      border-top: 1px solid var(--note-menu-border);
+      border-bottom: 1px solid var(--note-menu-border);
+    }
+    .rem-cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+    .rem-cal-selects {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .rem-cal-trigger {
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-cal-trigger:hover,
+    .rem-cal-trigger.is-open {
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+      border-color: transparent;
+    }
+    .rem-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px 0;
+    }
+    .rem-grid-item {
+      height: 28px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-grid-item:hover {
+      background: var(--note-hover);
+      border-color: var(--note-input-border);
+    }
+    .rem-grid-item.is-selected {
+      background: var(--note-accent);
+      color: #ffffff;
+    }
+    .rem-cal-weekdays,
+    .rem-cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+    .rem-cal-weekdays span {
+      font-size: 9.5px;
+      font-weight: 700;
+      opacity: 0.48;
+      padding: 2px 0;
+    }
+    .rem-cal-day {
+      height: 24px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-cal-day:hover {
+      background: var(--note-hover);
+    }
+    .rem-cal-day.is-past {
+      opacity: 0.38;
+    }
+    .rem-cal-day.is-today {
+      box-shadow: inset 0 0 0 1.2px var(--note-accent);
+      color: var(--note-accent);
+    }
+    .rem-cal-day.is-selected {
+      background: var(--note-accent);
+      color: #ffffff;
+      opacity: 1;
+    }
+    .rem-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .rem-time-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 28px;
+      padding: 0 3px;
+      border-radius: 8px;
+      border: 1px solid var(--note-input-border);
+      background: var(--note-input-bg);
+    }
+    .rem-time-group:focus-within {
+      border-color: var(--note-accent);
+    }
+    .rem-step-btn {
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--note-text);
+      opacity: 0.65;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rem-step-btn:hover {
+      opacity: 1;
+      background: var(--note-hover);
+      color: var(--note-accent);
+    }
+    .rem-time-num {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      user-select: text !important;
+    }
+    .rem-time-sep {
+      font-weight: 700;
+      opacity: 0.55;
+      font-size: 11px;
+    }
+    .rem-ampm-seg {
+      display: inline-flex;
+      margin-left: 3px;
+      padding: 1px;
+      border-radius: 6px;
+      background: var(--note-hover);
+    }
+    .rem-ampm-opt {
+      height: 20px;
+      padding: 0 5px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-ampm-opt.is-active {
+      background: var(--note-accent);
+      color: #ffffff;
+      opacity: 1;
+    }
+    .rem-set-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: none;
+      background: var(--note-accent);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: opacity var(--motion-duration-fast) var(--motion-ease);
+    }
+    .rem-set-btn:hover {
+      opacity: 0.9;
+    }
+
+    /* Custom Right-Click Context Menu */
+    .note-context-menu {
+      position: fixed;
+      z-index: 2500;
+      min-width: 176px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--note-menu-bg);
+      color: var(--note-text);
+      border: 1px solid var(--note-menu-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-family: var(--font-ui);
+      animation: dropdownFadeIn 110ms var(--motion-ease);
+    }
+    #note-card.theme-dark .note-context-menu {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .note-ctx-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--note-text);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--motion-duration-fast) var(--motion-ease);
+    }
+    .note-ctx-item:hover:not(:disabled) {
+      background: var(--note-hover);
+    }
+    .note-ctx-item:disabled {
+      opacity: 0.36;
+      cursor: default;
+    }
+    .note-ctx-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .note-ctx-label svg {
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+    .note-ctx-shortcut {
+      font-size: 10px;
+      opacity: 0.48;
+      font-weight: 600;
+    }
+    .note-ctx-sep {
+      height: 1px;
+      margin: 4px 6px;
+      background: var(--note-menu-border);
+    }
+    .note-ctx-format-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      padding: 2px 3px;
+    }
+    .note-ctx-fmt-btn {
+      flex: 1;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--note-text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.78;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
+    }
+    .note-ctx-fmt-btn:hover:not(:disabled) {
+      opacity: 1;
+      background: var(--note-hover);
+    }
+    .note-ctx-fmt-btn.is-active {
+      opacity: 1;
+      background: var(--note-accent-light);
+      color: var(--note-accent);
+    }
+    .note-ctx-fmt-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
     }

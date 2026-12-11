@@ -25,6 +25,8 @@ import {
 import { formatDoc, updateFormatStates } from './note/formatting.js';
 import { openNoteFindBar, initNoteFindBar } from './note/find.js';
 import { setupDropdowns, initCarrotMenu } from './note/carrot-menu.js';
+import { initTagsAndReminders, refreshTagsUI, refreshReminderUI } from './note/tags-reminders.js';
+import { initNoteContextMenu } from './note/context-menu.js';
 
 function updateTemporaryIndicator() {
   const editTitleBtn = document.getElementById('edit-title-btn');
@@ -264,6 +266,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   initCarrotMenu();
   initNoteFindBar();
+  initTagsAndReminders();
+  initNoteContextMenu();
 
   await loadSettings();
 
@@ -391,6 +395,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   buildColorDropdownMenu();
   setupDropdowns();
+  refreshTagsUI();
+  refreshReminderUI();
 
   if (listen) {
     listen('notes-changed', () => {
@@ -421,6 +427,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (updatedNote.isTemporary !== state.noteData.isTemporary) {
           state.noteData.isTemporary = updatedNote.isTemporary;
           updateTemporaryIndicator();
+        }
+        const incomingTags = Array.isArray(updatedNote.tags) ? updatedNote.tags : [];
+        const currentTags = Array.isArray(state.noteData.tags) ? state.noteData.tags : [];
+        if (JSON.stringify(incomingTags) !== JSON.stringify(currentTags)) {
+          state.noteData.tags = incomingTags;
+          refreshTagsUI();
+        }
+        if (
+          JSON.stringify(updatedNote.reminders || null) !== JSON.stringify(state.noteData.reminders || null) ||
+          updatedNote.reminderAt !== state.noteData.reminderAt ||
+          updatedNote.reminderFired !== state.noteData.reminderFired
+        ) {
+          state.noteData.reminders = Array.isArray(updatedNote.reminders) ? updatedNote.reminders : undefined;
+          state.noteData.reminderAt = updatedNote.reminderAt ?? null;
+          state.noteData.reminderFired = Boolean(updatedNote.reminderFired);
+          refreshReminderUI();
         }
       }
     });
