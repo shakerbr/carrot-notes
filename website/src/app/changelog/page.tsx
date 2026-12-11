@@ -31,8 +31,43 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.3.1</h2>
+          <h2>0.3.2</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 12, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Fixed</h3>
+          <ul>
+            <li>
+              <strong>Windows WebView2 deadlock</strong> — made <code>open_note_window</code> and{" "}
+              <code>close_note_window</code> async and moved tray note spawning off the main UI
+              thread so opening notes on Windows never freezes the message loop (fixing note
+              opening, window close, and tray quit)
+            </li>
+            <li>
+              <strong>Windows tray left-click</strong> — filtered tray clicks to{" "}
+              <code>MouseButtonState::Up</code> so left-clicking the tray icon toggles the
+              dashboard cleanly once
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.3.2`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.3.2
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.3.1</h2>
           <span className="changelog-date">December 12, 2026</span>
         </div>
 

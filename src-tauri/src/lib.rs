@@ -1063,9 +1063,10 @@ fn reveal_note_window_now(
     });
 }
 
-// Spawns a new independent note window with specific position, size, and always-on-top state
+// Spawns a new independent note window with specific position, size, and always-on-top state.
+// Must be `async` so WebviewWindowBuilder::build() runs off the main UI thread (prevents WebView2 deadlock on Windows).
 #[tauri::command]
-fn open_note_window(
+async fn open_note_window(
     app_handle: tauri::AppHandle,
     id: String,
     x: Option<f64>,
@@ -1175,7 +1176,7 @@ fn reveal_note_window(
 
 // Closes an active note window programmatically
 #[tauri::command]
-fn close_note_window(app_handle: tauri::AppHandle, id: String) -> Result<(), String> {
+async fn close_note_window(app_handle: tauri::AppHandle, id: String) -> Result<(), String> {
     let label = format!("note_{}", id);
     if let Some(win) = app_handle.get_webview_window(&label) {
         win.close().map_err(|e| e.to_string())?;
@@ -2139,23 +2140,39 @@ pub fn run() {
                             let _ = window.emit("create-note", ());
                         }
                     } else if id.as_ref().starts_with("open_note_") {
-                        let note_id = &id.as_ref()["open_note_".len()..];
-                        let _ = update_note_open_status(app, note_id, true);
-                        let _ = open_note_window(app.clone(), note_id.to_string(), None, None, None, None, None);
+                        let note_id = id.as_ref()["open_note_".len()..].to_string();
+                        let _ = update_note_open_status(app, &note_id, true);
+                        let app_clone = app.clone();
+                        // Spawn off the main thread so WebviewWindowBuilder::build() never deadlocks WebView2 on Windows
+                        tauri::async_runtime::spawn(async move {
+                            let _ = open_note_window(
+                                app_clone,
+                                note_id,
+                                None,
+                                None,
+                                None,
+                                None,
+                                None,
+                            )
+                            .await;
+                        });
                     }
                 })
                 .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click { button, .. } = event {
-                        if button == tauri::tray::MouseButton::Left {
-                            let app = tray.app_handle();
-                            if let Some(window) = app.get_webview_window("main") {
-                                let visible = window.is_visible().unwrap_or(false);
-                                let focused = window.is_focused().unwrap_or(false);
-                                if visible && focused {
-                                    let _ = window.hide();
-                                } else {
-                                    focus_main_window(app);
-                                }
+                    if let TrayIconEvent::Click {
+                        button: tauri::tray::MouseButton::Left,
+                        button_state: tauri::tray::MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(window) = app.get_webview_window("main") {
+                            let visible = window.is_visible().unwrap_or(false);
+                            let focused = window.is_focused().unwrap_or(false);
+                            if visible && focused {
+                                let _ = window.hide();
+                            } else {
+                                focus_main_window(app);
                             }
                         }
                     }
