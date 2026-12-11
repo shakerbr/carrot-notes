@@ -45,6 +45,10 @@ No account required. No vendor lock-in. Optional sync to a folder or your own se
 
 ## Screenshots
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="760" alt="Carrot Notes demo — instant search, Carrot menu, in-note find, and themes">
+</p>
+
 ### Dashboard
 
 Manage all your notes from one place — create, float, archive, pin, and preview at a glance.
@@ -165,7 +169,7 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 | Platform | Status | Packages |
 |----------|--------|----------|
-| **Linux** | Primary — tested on Ubuntu/GNOME, Kubuntu, Debian, elementary OS, and more | `.deb`, AppImage, `.rpm` |
+| **Linux** | Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora | `.deb`, `.rpm`, AppImage |
 | **Windows** | May build via Tauri | Not officially tested |
 | **macOS** | May build via Tauri | Not officially tested |
 
@@ -184,7 +188,7 @@ sudo apt update
 sudo apt install ./carrotnotes_0.2.1_amd64.deb
 ```
 
-> **Troubleshooting:** On some distros (e.g. Kubuntu, fresh Debian installs), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first so package indexes refresh — that usually resolves it. If problems persist, use the **AppImage** below (no system packages required).
+> **Troubleshooting:** On fresh installs or live sessions (e.g. Kubuntu, Ubuntu, Debian), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first (and on Ubuntu/Kubuntu live sessions, **`sudo add-apt-repository universe -y`**) to refresh package indexes. If problems persist, use the **AppImage** below (no system packages required).
 
 ### AppImage (portable)
 
