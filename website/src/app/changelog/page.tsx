@@ -31,8 +31,57 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.2.0</h2>
+          <h2>0.2.1</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 11, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Text Highlighting</strong> — highlight text with <code>Ctrl+Shift+H</code> /{" "}
+              <code>⌘⇧H</code> or <code>==text==</code> Markdown syntax
+            </li>
+            <li>
+              <strong>Streaming Update Progress</strong> — live download progress bar with
+              percentage and MB readout in the update banner and About tab
+            </li>
+            <li>
+              <strong>Close Note in Carrot Menu</strong> — close any note from the Carrot menu or
+              with <code>Ctrl+W</code> / <code>⌘W</code>
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Improved</h3>
+          <ul>
+            <li>
+              Full color-scheme coverage across dropdown menus, find bar, search highlights, and
+              text highlights (including custom hex themes)
+            </li>
+            <li>
+              Cleaner Carrot menu pin icons — solid accent when pinned, outlined when unpinned
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.2.1`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.2.1
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.2.0</h2>
           <span className="changelog-date">December 11, 2026</span>
         </div>
 
