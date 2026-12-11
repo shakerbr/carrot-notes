@@ -68,10 +68,10 @@
 
     <!-- Navigation Tabs -->
     <div class="tabs-bar">
-      <button class="tab-btn active" onclick="switchTab('tab-notes')">My Notes</button>
-      <button class="tab-btn" onclick="switchTab('tab-sync')">Sync & Cloud</button>
-      <button class="tab-btn" onclick="switchTab('tab-preferences')">Preferences</button>
-      <button class="tab-btn" onclick="switchTab('tab-about')">About<span id="about-update-dot" class="tab-update-dot" aria-hidden="true"></span></button>
+      <button type="button" class="tab-btn active" data-tab="tab-notes">My Notes</button>
+      <button type="button" class="tab-btn" data-tab="tab-sync">Sync & Cloud</button>
+      <button type="button" class="tab-btn" data-tab="tab-preferences">Preferences</button>
+      <button type="button" class="tab-btn" data-tab="tab-about">About<span id="about-update-dot" class="tab-update-dot" aria-hidden="true"></span></button>
     </div>
 
     <!-- In-app Update Banner (shown when a newer GitHub release is detected) -->
@@ -93,7 +93,7 @@
 
     <!-- TAB 1: My Notes board -->
     <div id="tab-notes" class="tab-content active">
-      <button class="btn-create-large" onclick="createNewNote()">
+      <button type="button" id="create-note-btn" class="btn-create-large">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -192,19 +192,19 @@
         <div class="toggle-container">
           <span class="toggle-label">Enable Local Sync</span>
           <label class="switch">
-            <input type="checkbox" id="local-sync-toggle" onchange="saveSettings()">
+            <input type="checkbox" id="local-sync-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
         
         <div class="form-group">
           <label>SYNC DIRECTORY PATH (e.g. ~/Documents/CarrotNotes)</label>
-          <input type="text" id="local-sync-dir" placeholder="/absolute/path/to/folder" oninput="saveSettings()" />
+          <input type="text" id="local-sync-dir" placeholder="/absolute/path/to/folder" data-autosave-input />
         </div>
         
         <div class="form-group">
           <label>SYNC TRIGGER MODE</label>
-          <select id="local-sync-mode" onchange="saveSettings()">
+          <select id="local-sync-mode" data-autosave-change>
             <option value="manual">Manual Only</option>
             <option value="on_save">On Note Save</option>
             <option value="scheduled">Scheduled / Interval</option>
@@ -214,15 +214,15 @@
         <div class="form-group" id="local-interval-group" style="display:none;">
           <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
           <div class="number-input-container">
-            <input type="number" id="local-sync-interval" min="5" value="60" oninput="saveSettings()" />
+            <input type="number" id="local-sync-interval" min="5" value="60" data-autosave-input />
             <div class="spinner-arrows">
-              <div class="spinner-arrow up" onclick="stepUp('local-sync-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-              <div class="spinner-arrow down" onclick="stepDown('local-sync-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              <div class="spinner-arrow up" data-step-target="local-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+              <div class="spinner-arrow down" data-step-target="local-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
             </div>
           </div>
         </div>
         
-        <button onclick="syncLocalNow()" class="btn-action-primary">
+        <button type="button" id="sync-local-now-btn" class="btn-action-primary">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
@@ -246,24 +246,24 @@
         <div class="toggle-container">
           <span class="toggle-label">Enable Cloud Sync</span>
           <label class="switch">
-            <input type="checkbox" id="cloud-sync-toggle" onchange="saveSettings()">
+            <input type="checkbox" id="cloud-sync-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
         
         <div class="form-group">
           <label>API ENDPOINT URL</label>
-          <input type="url" id="cloud-sync-endpoint" placeholder="https://api.example.com/sync" oninput="saveSettings()" />
+          <input type="url" id="cloud-sync-endpoint" placeholder="https://api.example.com/sync" data-autosave-input />
         </div>
         
         <div class="form-group">
           <label>AUTHENTICATION TOKEN</label>
-          <input type="password" id="cloud-sync-token" placeholder="Bearer auth token" oninput="saveSettings()" />
+          <input type="password" id="cloud-sync-token" placeholder="Bearer auth token" data-autosave-input />
         </div>
         
         <div class="form-group">
           <label>SYNC TRIGGER MODE</label>
-          <select id="cloud-sync-mode" onchange="saveSettings()">
+          <select id="cloud-sync-mode" data-autosave-change>
             <option value="manual">Manual Only</option>
             <option value="on_save">On Note Save</option>
             <option value="scheduled">Scheduled / Interval</option>
@@ -273,15 +273,15 @@
         <div class="form-group" id="cloud-interval-group" style="display:none;">
           <label>SCHEDULED SYNC INTERVAL (SECONDS)</label>
           <div class="number-input-container">
-            <input type="number" id="cloud-sync-interval" min="5" value="60" oninput="saveSettings()" />
+            <input type="number" id="cloud-sync-interval" min="5" value="60" data-autosave-input />
             <div class="spinner-arrows">
-              <div class="spinner-arrow up" onclick="stepUp('cloud-sync-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-              <div class="spinner-arrow down" onclick="stepDown('cloud-sync-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              <div class="spinner-arrow up" data-step-target="cloud-sync-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+              <div class="spinner-arrow down" data-step-target="cloud-sync-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
             </div>
           </div>
         </div>
         
-        <button onclick="syncCloudNow()" class="btn-action-primary">
+        <button type="button" id="sync-cloud-now-btn" class="btn-action-primary">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
@@ -315,7 +315,7 @@
           </select>
         </div>
 
-        <button onclick="scanRestorableNotes()" class="btn-action-primary">
+        <button type="button" id="scan-restorable-btn" class="btn-action-primary">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -343,11 +343,11 @@
         <div class="danger-zone-source">
           <div class="danger-zone-source-title">Local Folder</div>
           <div class="danger-zone-actions">
-            <button class="btn-danger" onclick="runSyncDangerAction('local', 'trash')">
+            <button type="button" class="btn-danger" data-danger-source="local" data-danger-action="trash">
               <strong>Clean Trash</strong>
               <span>Permanently delete everything in the sync deleted folder.</span>
             </button>
-            <button class="btn-danger" onclick="runSyncDangerAction('local', 'remove')">
+            <button type="button" class="btn-danger" data-danger-source="local" data-danger-action="remove">
               <strong>Remove Everything</strong>
               <span>Delete all synced notes, backup, and deleted folder contents.</span>
             </button>
@@ -357,11 +357,11 @@
         <div class="danger-zone-source">
           <div class="danger-zone-source-title">Cloud Server</div>
           <div class="danger-zone-actions">
-            <button class="btn-danger" onclick="runSyncDangerAction('cloud', 'trash')">
+            <button type="button" class="btn-danger" data-danger-source="cloud" data-danger-action="trash">
               <strong>Clean Trash</strong>
               <span>Permanently delete archived notes on the cloud sync server.</span>
             </button>
-            <button class="btn-danger" onclick="runSyncDangerAction('cloud', 'remove')">
+            <button type="button" class="btn-danger" data-danger-source="cloud" data-danger-action="remove">
               <strong>Remove Everything</strong>
               <span>Clear all notes from the cloud sync server.</span>
             </button>
@@ -390,7 +390,7 @@
           <span class="toggle-label">Appearance</span>
           <div id="theme-mode-segmented" class="theme-segmented" role="radiogroup" aria-label="Appearance mode" data-theme="system">
             <span class="theme-segment-indicator" aria-hidden="true"></span>
-            <button type="button" class="theme-segment active" data-theme="system" role="radio" aria-checked="true" onclick="setThemeMode('system')">
+            <button type="button" class="theme-segment active" data-theme="system" role="radio" aria-checked="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="2" y="3" width="20" height="14" rx="2"></rect>
                 <line x1="8" y1="21" x2="16" y2="21"></line>
@@ -398,7 +398,7 @@
               </svg>
               System
             </button>
-            <button type="button" class="theme-segment" data-theme="light" role="radio" aria-checked="false" onclick="setThemeMode('light')">
+            <button type="button" class="theme-segment" data-theme="light" role="radio" aria-checked="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="4"></circle>
                 <path d="M12 2v2"></path><path d="M12 20v2"></path>
@@ -408,7 +408,7 @@
               </svg>
               Light
             </button>
-            <button type="button" class="theme-segment" data-theme="dark" role="radio" aria-checked="false" onclick="setThemeMode('dark')">
+            <button type="button" class="theme-segment" data-theme="dark" role="radio" aria-checked="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
               </svg>
@@ -420,7 +420,7 @@
         <div class="toggle-container" style="margin-top: 14px;">
           <span class="toggle-label">Start on Boot</span>
           <label class="switch">
-            <input type="checkbox" id="start-on-boot-toggle" onchange="toggleStartOnBoot()">
+            <input type="checkbox" id="start-on-boot-toggle">
             <span class="slider"></span>
           </label>
         </div>
@@ -428,7 +428,7 @@
         <div class="toggle-container" style="margin-top: 12px;">
           <span class="toggle-label">Global Hotkey</span>
           <label class="switch">
-            <input type="checkbox" id="global-shortcut-toggle" onchange="updateGlobalShortcutSetting()">
+            <input type="checkbox" id="global-shortcut-toggle">
             <span class="slider"></span>
           </label>
         </div>
@@ -452,7 +452,7 @@
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label>ACTION</label>
-              <select id="global-shortcut-action" onchange="updateGlobalShortcutSetting()">
+              <select id="global-shortcut-action">
                 <option value="create_note">Create New Note</option>
                 <option value="toggle_dashboard">Toggle Dashboard</option>
               </select>
@@ -478,7 +478,7 @@
         <div class="toggle-container">
           <span class="toggle-label">Enable Strict Read-Only Mode</span>
           <label class="switch">
-            <input type="checkbox" id="strict-readonly-toggle" onchange="saveSettings()">
+            <input type="checkbox" id="strict-readonly-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
@@ -486,7 +486,7 @@
         <div class="toggle-container">
           <span class="toggle-label">Enable Default Read-Only Mode</span>
           <label class="switch">
-            <input type="checkbox" id="default-readonly-toggle" onchange="saveSettings()">
+            <input type="checkbox" id="default-readonly-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
@@ -494,7 +494,7 @@
         <div class="toggle-container">
           <span class="toggle-label">Enable Note Autosave</span>
           <label class="switch">
-            <input type="checkbox" id="autosave-toggle" onchange="saveSettings()">
+            <input type="checkbox" id="autosave-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
@@ -502,10 +502,10 @@
         <div class="form-group" id="autosave-interval-group">
           <label>AUTOSAVE ON CHANGE DELAY (SECONDS)</label>
           <div class="number-input-container">
-            <input type="number" id="autosave-interval" min="1" value="5" oninput="saveSettings()" />
+            <input type="number" id="autosave-interval" min="1" value="5" data-autosave-input />
             <div class="spinner-arrows">
-              <div class="spinner-arrow up" onclick="stepUp('autosave-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-              <div class="spinner-arrow down" onclick="stepDown('autosave-interval')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+              <div class="spinner-arrow up" data-step-target="autosave-interval" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+              <div class="spinner-arrow down" data-step-target="autosave-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
             </div>
           </div>
         </div>
@@ -514,20 +514,20 @@
           <div class="form-group">
             <label>DEFAULT WIDTH (PX)</label>
             <div class="number-input-container">
-              <input type="number" id="default-width" min="150" max="1000" value="280" oninput="saveSettings()" />
+              <input type="number" id="default-width" min="150" max="1000" value="280" data-autosave-input />
               <div class="spinner-arrows">
-                <div class="spinner-arrow up" onclick="stepUp('default-width')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-                <div class="spinner-arrow down" onclick="stepDown('default-width')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+                <div class="spinner-arrow up" data-step-target="default-width" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+                <div class="spinner-arrow down" data-step-target="default-width" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
               </div>
             </div>
           </div>
           <div class="form-group">
             <label>DEFAULT HEIGHT (PX)</label>
             <div class="number-input-container">
-              <input type="number" id="default-height" min="150" max="1000" value="300" oninput="saveSettings()" />
+              <input type="number" id="default-height" min="150" max="1000" value="300" data-autosave-input />
               <div class="spinner-arrows">
-                <div class="spinner-arrow up" onclick="stepUp('default-height')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
-                <div class="spinner-arrow down" onclick="stepDown('default-height')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+                <div class="spinner-arrow up" data-step-target="default-height" data-step-dir="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+                <div class="spinner-arrow down" data-step-target="default-height" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
               </div>
             </div>
           </div>
@@ -536,7 +536,7 @@
         <div class="form-row" style="margin-top: 12px;">
           <div class="form-group">
             <label>DEFAULT FONT FAMILY</label>
-            <select id="default-font-family" onchange="saveSettings()">
+            <select id="default-font-family" data-autosave-change>
               <option value="Caveat">Handwriting</option>
               <option value="Inter">Inter (UI)</option>
               <option value="Roboto">Roboto</option>
@@ -545,7 +545,7 @@
           </div>
           <div class="form-group">
             <label>DEFAULT FONT SIZE</label>
-            <select id="default-font-size" onchange="saveSettings()">
+            <select id="default-font-size" data-autosave-change>
               <option value="14px">14px</option>
               <option value="16px">16px</option>
               <option value="18px">18px</option>
@@ -575,7 +575,7 @@
           <div class="form-group" style="flex: 2;">
             <input type="text" id="new-font-name" placeholder="E.g. Fira Code" />
           </div>
-          <button onclick="addCustomFont()" class="btn-action-primary" style="padding: 10px 16px;">
+          <button type="button" id="add-custom-font-btn" class="btn-action-primary" style="padding: 10px 16px;">
             Add Font
           </button>
         </div>
@@ -586,7 +586,7 @@
           <div class="form-group" style="flex: 2;">
             <input type="text" id="new-font-size" placeholder="E.g. 15px or 15" />
           </div>
-          <button onclick="addCustomFontSize()" class="btn-action-primary" style="padding: 10px 16px;">
+          <button type="button" id="add-custom-font-size-btn" class="btn-action-primary" style="padding: 10px 16px;">
             Add Size
           </button>
         </div>
@@ -633,7 +633,7 @@
               <label>TEXT</label>
               <input type="color" id="new-color-text" value="#000000" />
             </div>
-            <button onclick="addCustomColor()" class="btn-action-primary" style="padding: 6px 12px; font-size: 11px;">
+            <button type="button" id="add-custom-color-btn" class="btn-action-primary" style="padding: 6px 12px; font-size: 11px;">
               Add Color
             </button>
           </div>
@@ -800,6 +800,6 @@
 
   <script src="vendor/marked.bundle.js"></script>
   <script src="js/markdown-helpers.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Setup Rust
@@ -53,10 +53,9 @@ jobs:
 
       - name: Check frontend JavaScript syntax
         run: |
-          node --check src/js/dashboard.js
-          node --check src/js/note.js
-          node --check src/js/editor-line-format.js
-          node --check src/js/markdown-helpers.js
+          for f in $(find src/js -name '*.js' | sort); do
+            node --check "$f"
+          done
 
       - name: Cargo clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
@@ -77,7 +76,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: website/package-lock.json
 

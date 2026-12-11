@@ -173,7 +173,7 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 | **Windows** | May build via Tauri | Not officially tested |
 | **macOS** | May build via Tauri | Not officially tested |
 
-> Carrot Notes is **Linux-first**. Windows and macOS builds may work but have not been validated in this release.
+> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)). Windows and macOS builds are planned for v0.3.0.
 
 ---
 
