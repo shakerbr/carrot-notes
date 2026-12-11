@@ -1,4 +1,6 @@
 import { Editor, Extension, wrappingInputRule } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import TaskList from '@tiptap/extension-task-list';
@@ -95,6 +97,63 @@ const CarrotShortcuts = Extension.create({
   },
 });
 
+const carrotSearchPluginKey = new PluginKey('carrotSearch');
+
+const CarrotSearchHighlight = Extension.create({
+  name: 'carrotSearchHighlight',
+  addCommands() {
+    return {
+      setCarrotSearchMatches:
+        (matches, activeIndex = -1) =>
+        ({ tr, dispatch }) => {
+          tr.setMeta(carrotSearchPluginKey, { matches, activeIndex });
+          if (dispatch) dispatch(tr);
+          return true;
+        },
+    };
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: carrotSearchPluginKey,
+        state: {
+          init() {
+            return DecorationSet.empty;
+          },
+          apply(tr, oldSet) {
+            const meta = tr.getMeta(carrotSearchPluginKey);
+            if (meta) {
+              const { matches = [], activeIndex = -1 } = meta;
+              if (!matches.length) return DecorationSet.empty;
+              const decos = matches
+                .filter((m) => m && typeof m.from === 'number' && typeof m.to === 'number' && m.to > m.from)
+                .map((m, idx) =>
+                  Decoration.inline(m.from, m.to, {
+                    class: idx === activeIndex ? 'note-find-match note-find-match-active' : 'note-find-match',
+                    style:
+                      idx === activeIndex
+                        ? 'background-color:#ff7a00;color:#ffffff;border-radius:3px;padding:0 2px;'
+                        : 'background-color:rgba(255,196,0,0.48);border-radius:3px;padding:0 1px;',
+                  })
+                );
+              return DecorationSet.create(tr.doc, decos);
+            }
+            if (tr.docChanged) {
+              return oldSet.map(tr.mapping, tr.doc);
+            }
+            return oldSet;
+          },
+        },
+        props: {
+          decorations(state) {
+            return carrotSearchPluginKey.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 export {
   Editor,
   Extension,
@@ -106,6 +165,7 @@ export {
   Markdown,
   CarrotShortcuts,
   CarrotInputRules,
+  CarrotSearchHighlight,
   BulletListNoInput,
   OrderedListNoInput,
 };

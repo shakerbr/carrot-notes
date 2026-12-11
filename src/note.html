@@ -31,8 +31,9 @@
 
     
     <header id="drag-header">
-      <div class="brand">
-        <!-- Inlined official carrot-color.svg vector logo -->
+      <div class="dropdown carrot-menu-wrap no-drag">
+        <button type="button" id="carrot-menu-btn" class="brand brand-btn no-drag" title="Carrot Menu">
+          <!-- Inlined official carrot-color.svg vector logo -->
         <svg viewBox="0 0 285.75 285.75" class="brand-logo">
           <defs>
             <linearGradient id="swatch3">
@@ -50,6 +51,67 @@
             </g>
           </g>
         </svg>
+        </button>
+        <div id="carrot-menu" class="dropdown-menu carrot-menu">
+          <div class="carrot-menu-row" data-carrot-action="dashboard">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+              <span>Open Dashboard</span>
+            </span>
+            <span class="carrot-menu-right">
+              <button type="button" class="carrot-pin-btn" data-pin-tool="dashboard" title="Pin to toolbar" aria-label="Pin Open Dashboard to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="find">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <span>Find in Note</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="F">Ctrl+F</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="find" title="Pin to toolbar" aria-label="Pin Find in Note to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-sep"></div>
+          <div class="carrot-menu-row" data-carrot-action="save">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              <span>Save Note</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="S">Ctrl+S</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="save" title="Pin to toolbar" aria-label="Pin Save Note to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="lock">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
+              <span>Read-Only Mode</span>
+            </span>
+            <span class="carrot-menu-right">
+              <button type="button" class="carrot-pin-btn" data-pin-tool="lock" title="Pin to toolbar" aria-label="Pin Read-Only Mode to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="aot">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 2v6"></path><path d="M8 5l4-3 4 3"></path></svg>
+              <span>Always on Top</span>
+            </span>
+            <span class="carrot-menu-right">
+              <button type="button" class="carrot-pin-btn" data-pin-tool="aot" title="Pin to toolbar" aria-label="Pin Always on Top to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+        </div>
       </div>
       <div id="title-container">
         <!-- Edit Title Button -->
@@ -76,8 +138,18 @@
       <div class="header-controls">
         <!-- Actions List wrapper containing primary editor controls -->
         <div id="actions-list" style="display: flex; align-items: center; gap: 4px;">
+          <!-- Open Dashboard button (pinnable from Carrot menu) -->
+          <button id="dashboard-bar-btn" class="btn-icon no-drag" data-tool-id="dashboard" title="Open Dashboard" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </button>
+
           <!-- Save button -->
-          <button id="save-btn" class="btn-icon no-drag" title="Save changes (Ctrl+S)">
+          <button id="save-btn" class="btn-icon no-drag" data-tool-id="save" title="Save changes (Ctrl+S)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
               <polyline points="17 21 17 13 7 13 7 21"></polyline>
@@ -85,8 +157,16 @@
             </svg>
           </button>
 
+          <!-- Find in note button (pinnable from Carrot menu) -->
+          <button id="find-btn" class="btn-icon no-drag" data-tool-id="find" title="Find in Note (Ctrl+F)" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+
           <!-- Lock toggle -->
-          <button id="lock-btn" class="btn-icon no-drag" title="Toggle Read-Only Mode">
+          <button id="lock-btn" class="btn-icon no-drag" data-tool-id="lock" title="Toggle Read-Only Mode">
             <svg id="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
@@ -253,7 +333,7 @@
         <span class="ctrl-separator"></span>
 
         <!-- Always on Top toggle -->
-        <button id="always-top-btn" class="btn-icon no-drag" title="Always on Top">
+        <button id="always-top-btn" class="btn-icon no-drag" data-tool-id="aot" title="Always on Top">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="8" width="18" height="13" rx="2"></rect>
             <path d="M12 2v6"></path>
@@ -273,6 +353,23 @@
 
     <!-- Sub-toolbar for actions collapse -->
     <div id="sub-toolbar"></div>
+
+    <!-- In-Note Find Bar (Ctrl+F) -->
+    <div id="note-find-bar" class="note-find-bar no-drag" style="display: none;">
+      <input
+        type="text"
+        id="note-find-input"
+        class="note-find-input"
+        placeholder="Find in note…"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Find in note"
+      />
+      <span id="note-find-count" class="note-find-count">0/0</span>
+      <button type="button" id="note-find-prev" class="note-find-btn" title="Previous match (Shift+Enter)" aria-label="Previous match">↑</button>
+      <button type="button" id="note-find-next" class="note-find-btn" title="Next match (Enter)" aria-label="Next match">↓</button>
+      <button type="button" id="note-find-close" class="note-find-btn" title="Close (Esc)" aria-label="Close find">&times;</button>
+    </div>
 
     <!-- Markdown editor -->
     <div id="editor-host" class="note-editor-host"></div>

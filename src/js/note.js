@@ -92,7 +92,7 @@
 
       const {
         Editor, StarterKit, Underline, TaskList, TaskItem, Placeholder, Markdown,
-        CarrotShortcuts, CarrotInputRules, BulletListNoInput, OrderedListNoInput,
+        CarrotShortcuts, CarrotInputRules, CarrotSearchHighlight, BulletListNoInput, OrderedListNoInput,
       } = CarrotEditor;
 
       noteEditor = new Editor({
@@ -109,6 +109,7 @@
           BulletListNoInput,
           OrderedListNoInput,
           Underline,
+          CarrotSearchHighlight,
           TaskList.configure({
             HTMLAttributes: { class: 'carrot-task-list', 'data-type': 'taskList' },
           }),
@@ -1015,13 +1016,304 @@
       return !!(noteEditor && noteEditor.isFocused);
     }
 
-    // Global save shortcut fallback when editor is not focused
+    // Global shortcuts inside note window (Ctrl+F Find, Ctrl+S Save)
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        openNoteFindBar();
+        return;
+      }
       if (isReadOnly()) return;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveNoteManual();
       }
+    });
+
+    // Open Dashboard from Note + In-Note Find Bar
+    let noteFindMatches = [];
+    let noteFindIndex = -1;
+
+    function collectNoteFindMatches(query) {
+      noteFindMatches = [];
+      if (!noteEditor || !query) return;
+      const needle = query.toLowerCase();
+      noteEditor.state.doc.descendants((node, pos) => {
+        if (!node.isTextblock) return;
+        let fullText = '';
+        const posMap = [];
+        node.forEach((child, offset) => {
+          if (child.isText && child.text) {
+            const basePos = pos + 1 + offset;
+            for (let i = 0; i < child.text.length; i++) {
+              fullText += child.text[i];
+              posMap.push(basePos + i);
+            }
+          }
+        });
+        const textLower = fullText.toLowerCase();
+        let searchFrom = 0;
+        while (searchFrom <= textLower.length - needle.length) {
+          const idx = textLower.indexOf(needle, searchFrom);
+          if (idx === -1) break;
+          const from = posMap[idx];
+          const to = posMap[idx + needle.length - 1] + 1;
+          noteFindMatches.push({ from, to });
+          searchFrom = idx + Math.max(needle.length, 1);
+        }
+        return false;
+      });
+    }
+
+    function updateNoteFindCountUI() {
+      const countEl = document.getElementById('note-find-count');
+      if (!countEl) return;
+      if (noteFindMatches.length === 0) {
+        countEl.textContent = '0/0';
+      } else {
+        countEl.textContent = `${noteFindIndex + 1}/${noteFindMatches.length}`;
+      }
+    }
+
+    function applyNoteFindDecorations() {
+      if (!noteEditor) return;
+      try {
+        if (noteEditor.commands && typeof noteEditor.commands.setCarrotSearchMatches === 'function') {
+          noteEditor.commands.setCarrotSearchMatches(noteFindMatches, noteFindIndex);
+        }
+      } catch (err) {
+        console.error('Failed to apply search highlights:', err);
+      }
+    }
+
+    function jumpToNoteFindMatch(index, focusInput = false) {
+      if (!noteEditor || noteFindMatches.length === 0) {
+        noteFindIndex = -1;
+        applyNoteFindDecorations();
+        updateNoteFindCountUI();
+        return;
+      }
+      const len = noteFindMatches.length;
+      noteFindIndex = ((index % len) + len) % len;
+      const match = noteFindMatches[noteFindIndex];
+      applyNoteFindDecorations();
+      try {
+        const domInfo = noteEditor.view.domAtPos(match.from);
+        const node = domInfo && domInfo.node;
+        const el = node && (node.nodeType === 3 ? node.parentElement : node);
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      } catch (err) {
+        console.error('Failed to scroll to find match:', err);
+      }
+      updateNoteFindCountUI();
+      if (focusInput) {
+        document.getElementById('note-find-input')?.focus();
+      }
+    }
+
+    function runNoteFind(jumpFirst = true) {
+      const input = document.getElementById('note-find-input');
+      const query = input ? input.value : '';
+      collectNoteFindMatches(query);
+      if (noteFindMatches.length === 0) {
+        noteFindIndex = -1;
+        applyNoteFindDecorations();
+        updateNoteFindCountUI();
+        return;
+      }
+      if (jumpFirst) {
+        jumpToNoteFindMatch(0, true);
+      } else {
+        if (noteFindIndex >= noteFindMatches.length) noteFindIndex = 0;
+        applyNoteFindDecorations();
+        updateNoteFindCountUI();
+      }
+    }
+
+    function openNoteFindBar() {
+      const bar = document.getElementById('note-find-bar');
+      const input = document.getElementById('note-find-input');
+      if (!bar || !input) return;
+      bar.style.display = 'flex';
+      if (noteEditor && !noteEditor.state.selection.empty) {
+        const selected = noteEditor.state.doc.textBetween(
+          noteEditor.state.selection.from,
+          noteEditor.state.selection.to,
+          ' '
+        ).trim();
+        if (selected && !selected.includes('\n')) {
+          input.value = selected;
+        }
+      }
+      input.focus();
+      input.select();
+      runNoteFind(true);
+    }
+
+    function closeNoteFindBar() {
+      const bar = document.getElementById('note-find-bar');
+      if (bar) bar.style.display = 'none';
+      noteFindMatches = [];
+      noteFindIndex = -1;
+      applyNoteFindDecorations();
+      if (noteEditor && !isReadOnly()) {
+        noteEditor.commands.focus();
+      }
+    }
+
+    const DEFAULT_PINNED_TOOLS = {
+      dashboard: false,
+      find: false,
+      save: true,
+      lock: true,
+      aot: true,
+    };
+
+    function loadPinnedTools() {
+      try {
+        const raw = localStorage.getItem('carrotnotes_pinned_tools');
+        if (raw) {
+          return { ...DEFAULT_PINNED_TOOLS, ...JSON.parse(raw) };
+        }
+      } catch (_) {}
+      return { ...DEFAULT_PINNED_TOOLS };
+    }
+
+    function applyPinnedToolsUI() {
+      const pinned = loadPinnedTools();
+      Object.entries(pinned).forEach(([toolId, isPinned]) => {
+        const barBtn = document.querySelector(`[data-tool-id="${toolId}"]`);
+        if (barBtn) {
+          barBtn.style.display = isPinned ? '' : 'none';
+        }
+        const pinBtn = document.querySelector(`[data-pin-tool="${toolId}"]`);
+        if (pinBtn) {
+          pinBtn.classList.toggle('pinned', !!isPinned);
+          pinBtn.title = isPinned ? 'Unpin from toolbar' : 'Pin to toolbar';
+        }
+      });
+    }
+
+    function togglePinnedTool(toolId) {
+      const pinned = loadPinnedTools();
+      pinned[toolId] = !pinned[toolId];
+      localStorage.setItem('carrotnotes_pinned_tools', JSON.stringify(pinned));
+      applyPinnedToolsUI();
+    }
+
+    function executeCarrotAction(action) {
+      if (action === 'dashboard') {
+        if (invoke) invoke('open_dashboard').catch(console.error);
+      } else if (action === 'find') {
+        openNoteFindBar();
+      } else if (action === 'save') {
+        if (!isReadOnly()) saveNoteManual();
+      } else if (action === 'lock') {
+        document.getElementById('lock-btn')?.click();
+      } else if (action === 'aot') {
+        document.getElementById('always-top-btn')?.click();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyPinnedToolsUI();
+
+      // OS-aware shortcut hints in Carrot menu & tooltips
+      const modPrefix = (navigator.platform && /mac/i.test(navigator.platform)) ? '⌘' : 'Ctrl+';
+      document.querySelectorAll('#carrot-menu .carrot-menu-shortcut').forEach(el => {
+        const key = el.getAttribute('data-shortcut-key');
+        if (key) el.textContent = `${modPrefix}${key}`;
+      });
+      const findBtnEl = document.getElementById('find-btn');
+      if (findBtnEl) findBtnEl.title = `Find in Note (${modPrefix}F)`;
+      const saveBtnEl = document.getElementById('save-btn');
+      if (saveBtnEl) saveBtnEl.title = `Save changes (${modPrefix}S)`;
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'carrotnotes_pinned_tools') {
+          applyPinnedToolsUI();
+        }
+      });
+
+      const carrotBtn = document.getElementById('carrot-menu-btn');
+      const carrotMenu = document.getElementById('carrot-menu');
+      carrotBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isOpen = carrotMenu?.classList.contains('show');
+        document.querySelectorAll('.dropdown-menu.show').forEach(m => m.classList.remove('show'));
+        if (!isOpen && carrotMenu) {
+          carrotMenu.classList.add('show');
+        }
+      });
+
+      carrotMenu?.querySelectorAll('.carrot-menu-row').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.carrot-pin-btn')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          carrotMenu.classList.remove('show');
+          executeCarrotAction(row.getAttribute('data-carrot-action'));
+        });
+      });
+
+      carrotMenu?.querySelectorAll('.carrot-pin-btn').forEach(pinBtn => {
+        pinBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          togglePinnedTool(pinBtn.getAttribute('data-pin-tool'));
+        });
+      });
+
+      document.getElementById('dashboard-bar-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (invoke) {
+          invoke('open_dashboard').catch(console.error);
+        }
+      });
+
+      document.getElementById('find-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const bar = document.getElementById('note-find-bar');
+        if (bar && bar.style.display !== 'none') {
+          closeNoteFindBar();
+        } else {
+          openNoteFindBar();
+        }
+      });
+
+      const findInput = document.getElementById('note-find-input');
+      findInput?.addEventListener('input', () => runNoteFind(true));
+      findInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeNoteFindBar();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (noteFindMatches.length === 0) {
+            runNoteFind(true);
+          } else {
+            jumpToNoteFindMatch(noteFindIndex + (e.shiftKey ? -1 : 1), true);
+          }
+        }
+      });
+
+      document.getElementById('note-find-prev')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        jumpToNoteFindMatch(noteFindIndex - 1, true);
+      });
+      document.getElementById('note-find-next')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        jumpToNoteFindMatch(noteFindIndex + 1, true);
+      });
+      document.getElementById('note-find-close')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeNoteFindBar();
+      });
     });
 
     // Helper for syncing on save
