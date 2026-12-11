@@ -219,6 +219,24 @@ export default function HomePage() {
           </div>
 
           <div className="screenshots-stack">
+            <article className="screenshot-card">
+              <div className="screenshot-card-text">
+                <h3>Live walkthrough</h3>
+                <p>
+                  Instant dashboard search, Carrot logo menu with customizable toolbar pins,
+                  in-note find, and theme switching.
+                </p>
+              </div>
+              <div className="screenshot-media">
+                <img
+                  src="/assets/screenshots/demo.gif"
+                  alt="Carrot Notes interactive demo — dashboard search, Carrot menu, in-note find, and themes"
+                  className="screenshot-img"
+                  style={{ width: "100%", maxWidth: "820px", borderRadius: "12px" }}
+                />
+              </div>
+            </article>
+
             <div className="screenshots-pair">
               <article className="screenshot-card">
                 <div className="screenshot-card-text">
@@ -343,7 +361,7 @@ export default function HomePage() {
                 <tr>
                   <td><strong>Linux</strong></td>
                   <td className="status-primary">
-                    Primary — tested on Ubuntu/GNOME, Kubuntu, Debian, elementary OS, and more
+                    Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora
                   </td>
                   <td>.deb, AppImage, .rpm</td>
                 </tr>
