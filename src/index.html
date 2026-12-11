@@ -76,13 +76,18 @@
 
     <!-- In-app Update Banner (shown when a newer GitHub release is detected) -->
     <div id="update-banner" class="update-banner" style="display: none;">
-      <div class="update-banner-text">
-        <span class="update-banner-dot" aria-hidden="true"></span>
-        <span id="update-banner-msg">Update available</span>
+      <div class="update-banner-main">
+        <div class="update-banner-text">
+          <span class="update-banner-dot" aria-hidden="true"></span>
+          <span id="update-banner-msg">Update available</span>
+        </div>
+        <div class="update-banner-actions">
+          <button type="button" id="update-banner-install" class="update-banner-btn">Update Now</button>
+          <button type="button" id="update-banner-dismiss" class="update-banner-close" title="Dismiss" aria-label="Dismiss">&times;</button>
+        </div>
       </div>
-      <div class="update-banner-actions">
-        <button type="button" id="update-banner-install" class="update-banner-btn">Update Now</button>
-        <button type="button" id="update-banner-dismiss" class="update-banner-close" title="Dismiss" aria-label="Dismiss">&times;</button>
+      <div id="update-banner-progress" class="update-progress-track" style="display: none;" aria-hidden="true">
+        <div id="update-banner-progress-fill" class="update-progress-fill"></div>
       </div>
     </div>
 
@@ -668,7 +673,7 @@
           </div>
           <div class="about-title-row">
             <span class="about-title">Carrot Notes</span>
-            <span id="about-version-badge" class="about-version-badge">v0.2.0</span>
+            <span id="about-version-badge" class="about-version-badge">v0.2.1</span>
           </div>
           <p class="about-tagline">
             Lightweight floating sticky notes · Markdown on disk · Sync on your terms
@@ -676,6 +681,9 @@
 
           <div class="about-update-row">
             <button type="button" id="about-check-update-btn" class="about-update-btn">Check for Updates</button>
+            <div id="about-update-progress" class="update-progress-track about-progress-track" style="display: none;" aria-hidden="true">
+              <div id="about-update-progress-fill" class="update-progress-fill"></div>
+            </div>
             <span id="about-update-status" class="about-update-status"></span>
           </div>
 
@@ -718,16 +726,16 @@
               <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>B</kbd> <kbd>I</kbd> <kbd>U</kbd></span>
             </div>
             <div class="about-shortcut-row">
-              <span>Strikethrough</span>
-              <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></span>
+              <span>Strikethrough / Highlight</span>
+              <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> <kbd>H</kbd></span>
             </div>
             <div class="about-shortcut-row">
               <span>Bullets / Numbered / Checklist</span>
               <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> <kbd>O</kbd> <kbd>C</kbd></span>
             </div>
             <div class="about-shortcut-row">
-              <span>Save Note</span>
-              <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>S</kbd></span>
+              <span>Find / Save / Close Note</span>
+              <span class="about-kbd-group"><kbd class="mod-key">Ctrl</kbd>+<kbd>F</kbd> <kbd>S</kbd> <kbd>W</kbd></span>
             </div>
           </div>
         </div>

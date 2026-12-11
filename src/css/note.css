@@ -8,7 +8,16 @@
       --note-bg: #FFF2E6;
       --note-text: #5C2D00;
       --note-accent: #FF7A00;
-      --note-accent-light: rgba(255, 122, 0, 0.1);
+      --note-accent-light: rgba(255, 122, 0, 0.12);
+      --note-menu-bg: #FFF8F2;
+      --note-menu-border: rgba(92, 45, 0, 0.12);
+      --note-hover: rgba(92, 45, 0, 0.07);
+      --note-input-bg: rgba(255, 255, 255, 0.72);
+      --note-input-border: rgba(92, 45, 0, 0.16);
+      --note-highlight-bg: rgba(255, 158, 66, 0.34);
+      --note-find-match-bg: rgba(255, 158, 66, 0.42);
+      --note-find-active-bg: #FF7A00;
+      --note-find-active-text: #FFFFFF;
 
       --resize-gutter: 5px;
       --motion-duration-fast: 0.15s;
@@ -98,7 +107,8 @@
       color: var(--note-text);
     }
 
-    #note-card.theme-dark {
+    #note-card.theme-dark,
+    #note-card.theme-dark-surface {
       border-color: rgba(255, 255, 255, 0.14);
     }
 
@@ -132,11 +142,8 @@
       transition: transform var(--motion-duration-fast) var(--motion-ease), background var(--motion-duration-fast) var(--motion-ease);
     }
     .brand-btn:hover {
-      background: rgba(0, 0, 0, 0.08);
+      background: var(--note-hover);
       transform: scale(1.08);
-    }
-    #note-card.theme-dark .brand-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
     }
 
     .carrot-menu-wrap {
@@ -162,13 +169,19 @@
       font-weight: 600;
       cursor: pointer;
       color: var(--note-text);
-      transition: background var(--motion-duration-fast) var(--motion-ease);
+      transition: background var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease);
     }
     .carrot-menu-row:hover {
-      background: rgba(0, 0, 0, 0.06);
+      background: var(--note-hover);
     }
-    #note-card.theme-dark .carrot-menu-row:hover {
-      background: rgba(255, 255, 255, 0.09);
+    .carrot-menu-row-close:hover {
+      background: rgba(255, 77, 77, 0.14);
+      color: #e03e3e;
+    }
+    #note-card.theme-dark .carrot-menu-row-close:hover,
+    #note-card.theme-dark-surface .carrot-menu-row-close:hover {
+      background: rgba(255, 92, 92, 0.2);
+      color: #ff7b7b;
     }
     .carrot-menu-item-label {
       display: inline-flex;
@@ -194,74 +207,62 @@
     }
     .carrot-menu-sep {
       height: 1px;
-      background: rgba(0, 0, 0, 0.08);
+      background: var(--note-menu-border);
       margin: 4px 4px;
-    }
-    #note-card.theme-dark .carrot-menu-sep {
-      background: rgba(255, 255, 255, 0.1);
     }
     .carrot-pin-btn {
       background: transparent;
-      border: 1px solid transparent;
+      border: none;
       border-radius: 5px;
       width: 22px;
       height: 22px;
-      color: inherit;
+      color: var(--note-text);
       cursor: pointer;
-      opacity: 0.35;
+      opacity: 0.4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: all var(--motion-duration-fast) var(--motion-ease);
+      transition: opacity var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease), transform var(--motion-duration-fast) var(--motion-ease);
     }
     .carrot-pin-btn:hover {
-      opacity: 0.85;
-      background: rgba(0, 0, 0, 0.06);
-    }
-    #note-card.theme-dark .carrot-pin-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
+      opacity: 0.9;
+      transform: scale(1.1);
     }
     .carrot-pin-btn.pinned {
       opacity: 1;
-      color: var(--primary-color);
-      background: rgba(255, 122, 0, 0.14);
-      border-color: rgba(255, 122, 0, 0.32);
+      color: var(--note-accent);
+      background: transparent;
+      border: none;
     }
     .carrot-pin-btn.pinned svg {
       fill: currentColor;
     }
 
-    /* ProseMirror Search Match Highlights */
+    /* ProseMirror Search Match Highlights (theme-aware) */
     .note-find-match {
-      background: rgba(255, 196, 0, 0.42);
+      background: var(--note-find-match-bg);
       color: inherit;
       border-radius: 3px;
       padding: 0 1px;
     }
     .note-find-match-active {
-      background: #ff7a00;
-      color: #fff !important;
+      background: var(--note-find-active-bg);
+      color: var(--note-find-active-text) !important;
       border-radius: 3px;
       padding: 0 2px;
-      box-shadow: 0 0 0 1.5px rgba(255, 122, 0, 0.45);
-    }
-    #note-card.theme-dark .note-find-match {
-      background: rgba(255, 196, 0, 0.32);
+      box-shadow: 0 0 0 1.5px var(--note-accent-light);
     }
 
-    /* In-Note Find Bar */
+    /* In-Note Find Bar (theme-aware) */
     .note-find-bar {
       display: flex;
       align-items: center;
       gap: 4px;
       padding: 5px 8px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-      background: rgba(0, 0, 0, 0.035);
-    }
-    #note-card.theme-dark .note-find-bar {
-      border-bottom-color: rgba(255, 255, 255, 0.09);
-      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--note-menu-border);
+      background: var(--note-hover);
+      color: var(--note-text);
     }
     .note-find-input {
       flex: 1;
@@ -269,21 +270,20 @@
       height: 24px;
       padding: 0 7px;
       border-radius: 5px;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-      background: rgba(255, 255, 255, 0.72);
-      color: #222;
+      border: 1px solid var(--note-input-border);
+      background: var(--note-input-bg);
+      color: var(--note-text);
       font-family: var(--font-ui);
       font-size: 11.5px;
       outline: none;
       user-select: text !important;
     }
-    .note-find-input:focus {
-      border-color: var(--primary-color);
+    .note-find-input::placeholder {
+      color: var(--note-text);
+      opacity: 0.45;
     }
-    #note-card.theme-dark .note-find-input {
-      background: rgba(0, 0, 0, 0.28);
-      border-color: rgba(255, 255, 255, 0.14);
-      color: #f0f0f5;
+    .note-find-input:focus {
+      border-color: var(--note-accent);
     }
     .note-find-count {
       font-size: 10.5px;
@@ -311,10 +311,7 @@
     }
     .note-find-btn:hover {
       opacity: 1;
-      background: rgba(0, 0, 0, 0.08);
-    }
-    #note-card.theme-dark .note-find-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
+      background: var(--note-hover);
     }
 
     #note-card.theme-dark header {
@@ -565,6 +562,14 @@
     .note-editor-host .ProseMirror em { font-style: italic; }
     .note-editor-host .ProseMirror u { text-decoration: underline; }
     .note-editor-host .ProseMirror s { text-decoration: line-through; opacity: 0.75; }
+    .note-editor-host .ProseMirror mark {
+      background-color: var(--note-highlight-bg);
+      color: inherit;
+      border-radius: 3px;
+      padding: 0 2px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
 
     /* Custom thin scrollbar for note editor */
     .note-editor-host .ProseMirror::-webkit-scrollbar {
@@ -587,42 +592,96 @@
       background-color: var(--note-accent) !important;
     }
 
-    /* Theme color schemes matching dashboard */
+    /* Theme color schemes matching dashboard — applied across menus, highlights, inputs, and controls */
     .theme-orange {
       --note-bg: #FFF2E6;
       --note-text: #5C2D00;
       --note-accent: #FF7A00;
-      --note-accent-light: rgba(255, 122, 0, 0.1);
+      --note-accent-light: rgba(255, 122, 0, 0.14);
+      --note-menu-bg: #FFF8F2;
+      --note-menu-border: rgba(92, 45, 0, 0.12);
+      --note-hover: rgba(92, 45, 0, 0.065);
+      --note-input-bg: rgba(255, 255, 255, 0.72);
+      --note-input-border: rgba(92, 45, 0, 0.16);
+      --note-highlight-bg: rgba(255, 158, 66, 0.36);
+      --note-find-match-bg: rgba(255, 158, 66, 0.45);
+      --note-find-active-bg: #FF7A00;
+      --note-find-active-text: #FFFFFF;
     }
     .theme-yellow {
       --note-bg: #FFFDE6;
       --note-text: #4A4000;
-      --note-accent: #E6D33C;
-      --note-accent-light: rgba(230, 211, 60, 0.15);
+      --note-accent: #C7AD00;
+      --note-accent-light: rgba(199, 173, 0, 0.16);
+      --note-menu-bg: #FFFFF2;
+      --note-menu-border: rgba(74, 64, 0, 0.13);
+      --note-hover: rgba(74, 64, 0, 0.065);
+      --note-input-bg: rgba(255, 255, 255, 0.78);
+      --note-input-border: rgba(74, 64, 0, 0.18);
+      --note-highlight-bg: rgba(230, 200, 30, 0.44);
+      --note-find-match-bg: rgba(230, 200, 30, 0.52);
+      --note-find-active-bg: #B89B00;
+      --note-find-active-text: #FFFFFF;
     }
     .theme-green {
       --note-bg: #EAFDF5;
       --note-text: #034A2E;
-      --note-accent: #3CD69E;
-      --note-accent-light: rgba(60, 214, 158, 0.15);
+      --note-accent: #18A974;
+      --note-accent-light: rgba(24, 169, 116, 0.15);
+      --note-menu-bg: #F4FEF9;
+      --note-menu-border: rgba(3, 74, 46, 0.12);
+      --note-hover: rgba(3, 74, 46, 0.065);
+      --note-input-bg: rgba(255, 255, 255, 0.75);
+      --note-input-border: rgba(3, 74, 46, 0.16);
+      --note-highlight-bg: rgba(60, 214, 158, 0.36);
+      --note-find-match-bg: rgba(60, 214, 158, 0.46);
+      --note-find-active-bg: #18A974;
+      --note-find-active-text: #FFFFFF;
     }
     .theme-blue {
       --note-bg: #EAF9FF;
       --note-text: #003F5C;
-      --note-accent: #3CB8E6;
-      --note-accent-light: rgba(60, 184, 230, 0.15);
+      --note-accent: #1B9CD1;
+      --note-accent-light: rgba(27, 156, 209, 0.15);
+      --note-menu-bg: #F4FCFF;
+      --note-menu-border: rgba(0, 63, 92, 0.12);
+      --note-hover: rgba(0, 63, 92, 0.065);
+      --note-input-bg: rgba(255, 255, 255, 0.75);
+      --note-input-border: rgba(0, 63, 92, 0.16);
+      --note-highlight-bg: rgba(60, 184, 230, 0.34);
+      --note-find-match-bg: rgba(60, 184, 230, 0.44);
+      --note-find-active-bg: #1B9CD1;
+      --note-find-active-text: #FFFFFF;
     }
     .theme-lavender {
       --note-bg: #F9EFFF;
       --note-text: #38006E;
-      --note-accent: #B069F5;
-      --note-accent-light: rgba(176, 105, 245, 0.15);
+      --note-accent: #9B4CE8;
+      --note-accent-light: rgba(155, 76, 232, 0.15);
+      --note-menu-bg: #FCF7FF;
+      --note-menu-border: rgba(56, 0, 110, 0.12);
+      --note-hover: rgba(56, 0, 110, 0.065);
+      --note-input-bg: rgba(255, 255, 255, 0.75);
+      --note-input-border: rgba(56, 0, 110, 0.16);
+      --note-highlight-bg: rgba(176, 105, 245, 0.32);
+      --note-find-match-bg: rgba(176, 105, 245, 0.42);
+      --note-find-active-bg: #9B4CE8;
+      --note-find-active-text: #FFFFFF;
     }
     .theme-dark {
       --note-bg: #2D2D35;
       --note-text: #E2E2EA;
-      --note-accent: #FF7A00;
-      --note-accent-light: rgba(255, 122, 0, 0.2);
+      --note-accent: #FF8C24;
+      --note-accent-light: rgba(255, 140, 36, 0.22);
+      --note-menu-bg: #25252D;
+      --note-menu-border: rgba(255, 255, 255, 0.11);
+      --note-hover: rgba(255, 255, 255, 0.09);
+      --note-input-bg: rgba(0, 0, 0, 0.3);
+      --note-input-border: rgba(255, 255, 255, 0.16);
+      --note-highlight-bg: rgba(255, 166, 56, 0.32);
+      --note-find-match-bg: rgba(255, 184, 66, 0.34);
+      --note-find-active-bg: #FF7A00;
+      --note-find-active-text: #FFFFFF;
     }
 
     /* Floating note toolbar for format and color switching */
@@ -813,12 +872,13 @@
       right: 0;
       top: 28px;
       z-index: 1000;
-      background: rgba(255, 255, 255, 0.9);
+      background: var(--note-menu-bg);
+      color: var(--note-text);
       backdrop-filter: blur(15px);
       -webkit-backdrop-filter: blur(15px);
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--note-menu-border);
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
       padding: 6px;
       min-width: 150px;
       max-height: calc(100vh - 70px);
@@ -839,10 +899,9 @@
     .dropdown-menu::-webkit-scrollbar-thumb:hover {
       background-color: var(--note-accent);
     }
-    #note-card.theme-dark .dropdown-menu {
-      background: rgba(45, 45, 53, 0.95);
-      border-color: rgba(255, 255, 255, 0.08);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    #note-card.theme-dark .dropdown-menu,
+    #note-card.theme-dark-surface .dropdown-menu {
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     }
     
     .dropdown-menu.show {
@@ -950,21 +1009,16 @@
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      color: rgba(0, 0, 0, 0.4);
+      color: var(--note-text);
+      opacity: 0.5;
       padding: 4px 12px;
       letter-spacing: 0.5px;
-    }
-    #note-card.theme-dark .menu-title {
-      color: rgba(255, 255, 255, 0.4);
     }
     
     .menu-separator {
       height: 1px;
-      background: rgba(0, 0, 0, 0.06);
+      background: var(--note-menu-border);
       margin: 4px 0;
-    }
-    #note-card.theme-dark .menu-separator {
-      background: rgba(255, 255, 255, 0.06);
     }
     
     .font-option {

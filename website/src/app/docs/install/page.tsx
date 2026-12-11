@@ -5,8 +5,7 @@ import CodeBlock from "@/components/CodeBlock";
 
 export const metadata: Metadata = {
   title: "Install",
-  description:
-    "Download and install Carrot Notes v0.1.1 on Linux — .deb, AppImage, .rpm, or build from source.",
+  description: `Download and install Carrot Notes ${SITE.versionTag} on Linux — .deb, AppImage, .rpm, or build from source. Includes built-in auto-updates.`,
 };
 
 export default function DocsInstallPage() {

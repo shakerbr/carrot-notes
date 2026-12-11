@@ -91,7 +91,7 @@
       window.__carrotUpdateFormatStates = () => updateFormatStates();
 
       const {
-        Editor, StarterKit, Underline, TaskList, TaskItem, Placeholder, Markdown,
+        Editor, StarterKit, Underline, Highlight, TaskList, TaskItem, Placeholder, Markdown,
         CarrotShortcuts, CarrotInputRules, CarrotSearchHighlight, BulletListNoInput, OrderedListNoInput,
       } = CarrotEditor;
 
@@ -109,6 +109,7 @@
           BulletListNoInput,
           OrderedListNoInput,
           Underline,
+          Highlight.configure({ multicolor: false }),
           CarrotSearchHighlight,
           TaskList.configure({
             HTMLAttributes: { class: 'carrot-task-list', 'data-type': 'taskList' },
@@ -635,10 +636,55 @@
       fontMenu.appendChild(sizesDiv);
     }
 
+    function parseHexRgb(hexStr) {
+      if (!hexStr || typeof hexStr !== 'string' || !hexStr.startsWith('#')) return null;
+      const hex = hexStr.replace('#', '').trim();
+      if (hex.length === 3) {
+        return {
+          r: parseInt(hex[0] + hex[0], 16),
+          g: parseInt(hex[1] + hex[1], 16),
+          b: parseInt(hex[2] + hex[2], 16),
+        };
+      }
+      if (hex.length === 6) {
+        return {
+          r: parseInt(hex.substring(0, 2), 16),
+          g: parseInt(hex.substring(2, 4), 16),
+          b: parseInt(hex.substring(4, 6), 16),
+        };
+      }
+      return null;
+    }
+
+    function relativeLuminance(rgb) {
+      if (!rgb) return 1;
+      const toLinear = (c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
+    }
+
+    function mixRgb(a, b, ratio) {
+      return {
+        r: Math.round(a.r * (1 - ratio) + b.r * ratio),
+        g: Math.round(a.g * (1 - ratio) + b.g * ratio),
+        b: Math.round(a.b * (1 - ratio) + b.b * ratio),
+      };
+    }
+
     // Apply color values
     window.applyColor = function(color) {
       let colorId = typeof color === 'string' ? color : color.id;
       const colorObj = settings.colors.find(c => c.id === colorId) || { id: colorId, isBuiltIn: true };
+
+      const customVars = [
+        '--note-bg', '--note-text', '--note-accent', '--note-accent-light',
+        '--note-menu-bg', '--note-menu-border', '--note-hover',
+        '--note-input-bg', '--note-input-border',
+        '--note-highlight-bg', '--note-find-match-bg',
+        '--note-find-active-bg', '--note-find-active-text',
+      ];
 
       // Reset classes
       noteCardEl.className = '';
@@ -647,44 +693,43 @@
         noteCardEl.classList.add(colorObj.id);
         noteCardEl.style.backgroundColor = '';
         noteCardEl.style.color = '';
-        noteCardEl.style.setProperty('--note-bg', '');
-        noteCardEl.style.setProperty('--note-text', '');
-        noteCardEl.style.setProperty('--note-accent', '');
-        noteCardEl.style.setProperty('--note-accent-light', '');
+        customVars.forEach(v => noteCardEl.style.setProperty(v, ''));
         
         // Update the button indicator
         document.getElementById('color-btn-dot').style.backgroundColor = colorObj.dot || '#FF9E42';
         document.getElementById('color-btn-dot').style.border = '';
       } else {
-        // Custom color
+        // Custom color — derive complete theme palette so menus, highlights, and inputs match
         noteCardEl.style.backgroundColor = colorObj.bg;
         noteCardEl.style.color = colorObj.text;
-        
-        // Dynamic variable updates
+
+        const bgRgb = parseHexRgb(colorObj.bg) || { r: 255, g: 242, b: 230 };
+        const txtRgb = parseHexRgb(colorObj.text) || { r: 40, g: 40, b: 40 };
+        const isDarkBg = relativeLuminance(bgRgb) < 0.35;
+        const isDarkTxt = relativeLuminance(txtRgb) < 0.45;
+        if (isDarkBg) noteCardEl.classList.add('theme-dark-surface');
+
+        const menuRgb = isDarkBg
+          ? mixRgb(bgRgb, { r: 0, g: 0, b: 0 }, 0.14)
+          : mixRgb(bgRgb, { r: 255, g: 255, b: 255 }, 0.35);
+
         noteCardEl.style.setProperty('--note-bg', colorObj.bg);
         noteCardEl.style.setProperty('--note-text', colorObj.text);
         noteCardEl.style.setProperty('--note-accent', colorObj.text);
-        
-        let accentLight = 'rgba(0,0,0,0.1)';
-        if (colorObj.text.startsWith('#')) {
-          const hex = colorObj.text.replace('#', '');
-          let r = 0, g = 0, b = 0;
-          if (hex.length === 3) {
-            r = parseInt(hex[0]+hex[0], 16);
-            g = parseInt(hex[1]+hex[1], 16);
-            b = parseInt(hex[2]+hex[2], 16);
-          } else if (hex.length === 6) {
-            r = parseInt(hex.substring(0,2), 16);
-            g = parseInt(hex.substring(2,4), 16);
-            b = parseInt(hex.substring(4,6), 16);
-          }
-          accentLight = `rgba(${r}, ${g}, ${b}, 0.12)`;
-        }
-        noteCardEl.style.setProperty('--note-accent-light', accentLight);
+        noteCardEl.style.setProperty('--note-accent-light', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.15)`);
+        noteCardEl.style.setProperty('--note-menu-bg', `rgb(${menuRgb.r}, ${menuRgb.g}, ${menuRgb.b})`);
+        noteCardEl.style.setProperty('--note-menu-border', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.16)`);
+        noteCardEl.style.setProperty('--note-hover', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.09)`);
+        noteCardEl.style.setProperty('--note-input-bg', isDarkBg ? 'rgba(0, 0, 0, 0.28)' : 'rgba(255, 255, 255, 0.72)');
+        noteCardEl.style.setProperty('--note-input-border', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
+        noteCardEl.style.setProperty('--note-highlight-bg', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
+        noteCardEl.style.setProperty('--note-find-match-bg', `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.28)`);
+        noteCardEl.style.setProperty('--note-find-active-bg', colorObj.text);
+        noteCardEl.style.setProperty('--note-find-active-text', isDarkTxt ? '#FFFFFF' : '#18181F');
         
         // Update the button indicator
         document.getElementById('color-btn-dot').style.backgroundColor = colorObj.bg;
-        document.getElementById('color-btn-dot').style.border = '1px solid rgba(0,0,0,0.15)';
+        document.getElementById('color-btn-dot').style.border = `1px solid rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.25)`;
       }
       
       if (noteData) {
@@ -933,6 +978,9 @@
             break;
           case 'strikeThrough':
             chain.toggleStrike().run();
+            break;
+          case 'highlight':
+            chain.toggleHighlight().run();
             break;
           case 'removeFormat':
             chain.unsetAllMarks().run();
@@ -1214,22 +1262,39 @@
         document.getElementById('lock-btn')?.click();
       } else if (action === 'aot') {
         document.getElementById('always-top-btn')?.click();
+      } else if (action === 'close') {
+        if (appWindow) appWindow.close();
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       applyPinnedToolsUI();
 
-      // OS-aware shortcut hints in Carrot menu & tooltips
-      const modPrefix = (navigator.platform && /mac/i.test(navigator.platform)) ? '⌘' : 'Ctrl+';
+      // OS-aware shortcut hints in Carrot menu, format menu, & tooltips
+      const isMac = !!(navigator.platform && /mac/i.test(navigator.platform));
+      const modPrefix = isMac ? '⌘' : 'Ctrl+';
       document.querySelectorAll('#carrot-menu .carrot-menu-shortcut').forEach(el => {
         const key = el.getAttribute('data-shortcut-key');
         if (key) el.textContent = `${modPrefix}${key}`;
       });
+      if (isMac) {
+        document.querySelectorAll('#format-dropdown-menu .shortcut').forEach(el => {
+          if (el.textContent) {
+            el.textContent = el.textContent.replace(/Ctrl\+Shift\+/g, '⌘⇧').replace(/Ctrl\+/g, '⌘');
+          }
+        });
+      }
       const findBtnEl = document.getElementById('find-btn');
       if (findBtnEl) findBtnEl.title = `Find in Note (${modPrefix}F)`;
       const saveBtnEl = document.getElementById('save-btn');
       if (saveBtnEl) saveBtnEl.title = `Save changes (${modPrefix}S)`;
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'w') {
+          e.preventDefault();
+          if (appWindow) appWindow.close();
+        }
+      });
 
       window.addEventListener('storage', (e) => {
         if (e.key === 'carrotnotes_pinned_tools') {
@@ -1340,7 +1405,8 @@
       bold: false,
       italic: false,
       underline: false,
-      strikeThrough: false
+      strikeThrough: false,
+      highlight: false
     };
     let toastTimeout = null;
 
@@ -1348,25 +1414,27 @@
       bold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>`,
       italic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>`,
       underline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M6 3v7a6 6 0 0 0 12 0V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>`,
-      strikeThrough: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a4 4 0 0 0 4 4h7"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>`
+      strikeThrough: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a4 4 0 0 0 4 4h7"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>`,
+      highlight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>`
     };
 
     function getFormatActiveState() {
       if (!noteEditor || !noteEditor.isFocused || isWindowDragging) {
-        return { bold: false, italic: false, underline: false, strikeThrough: false };
+        return { bold: false, italic: false, underline: false, strikeThrough: false, highlight: false };
       }
       return {
         bold: noteEditor.isActive('bold'),
         italic: noteEditor.isActive('italic'),
         underline: noteEditor.isActive('underline'),
         strikeThrough: noteEditor.isActive('strike'),
+        highlight: noteEditor.isActive('highlight'),
       };
     }
 
     function updateFormatStates() {
       if (isReadOnly()) {
         document.getElementById('active-formats-indicator').innerHTML = '';
-        document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"]').forEach(el => {
+        document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"], .format-option[data-cmd="highlight"]').forEach(el => {
           el.classList.remove('active');
         });
         return;
@@ -1376,7 +1444,8 @@
         { name: 'bold', label: 'Bold' },
         { name: 'italic', label: 'Italic' },
         { name: 'underline', label: 'Underline' },
-        { name: 'strikeThrough', label: 'Strikethrough' }
+        { name: 'strikeThrough', label: 'Strikethrough' },
+        { name: 'highlight', label: 'Highlight' }
       ];
 
       const container = document.getElementById('active-formats-indicator');

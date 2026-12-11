@@ -1,6 +1,6 @@
 {
   "name": "carrotnotes",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Minimalist desktop sticky notes with rich markdown editing, floating windows, and local or self-hosted sync",
   "license": "MIT",
   "repository": {
@@ -20,6 +20,7 @@
     "@fontsource/inter": "^5.2.8",
     "@tiptap/core": "^3.27.1",
     "@tiptap/extension-bullet-list": "^3.27.1",
+    "@tiptap/extension-highlight": "3.27.1",
     "@tiptap/extension-ordered-list": "^3.27.1",
     "@tiptap/extension-placeholder": "^3.27.1",
     "@tiptap/extension-task-item": "^3.27.1",
