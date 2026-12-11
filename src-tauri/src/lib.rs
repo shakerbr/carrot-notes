@@ -8,10 +8,12 @@ use tauri::{
     Emitter, Manager,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
+pub mod portability;
 
 // Helper to get the notes path in the user's config folder
 fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -1729,12 +1731,141 @@ fn restore_saved_global_shortcut(app_handle: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+async fn export_notes_zip(app: tauri::AppHandle, notes_json: String) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Export Carrot Notes Backup")
+            .set_file_name("carrotnotes-backup.zip")
+            .add_filter("ZIP Archive", &["zip"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let dest = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid destination path: {}", e))?;
+
+    let count = portability::write_notes_zip(&notes_json, &dest)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "path": dest.to_string_lossy(),
+        "count": count,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn import_notes_zip(app: tauri::AppHandle) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Import Carrot Notes Backup (.zip)")
+            .add_filter("ZIP Archive", &["zip"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true, "notes": [] }).to_string());
+    };
+    let src = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid zip path: {}", e))?;
+
+    let (kind, notes) = portability::read_notes_zip(&src)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "path": src.to_string_lossy(),
+        "kind": kind,
+        "notes": notes,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn export_markdown_folder(
+    app: tauri::AppHandle,
+    notes_json: String,
+) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Choose Destination for Markdown Export Folder")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(folder_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let parent_dir = folder_path
+        .into_path()
+        .map_err(|e| format!("Invalid folder path: {}", e))?;
+
+    let (count, created_dir) = portability::write_markdown_folder(&notes_json, &parent_dir)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "dir": created_dir.to_string_lossy(),
+        "count": count,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn import_markdown_folder(app: tauri::AppHandle) -> Result<String, String> {
+    let app_clone = app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Import Markdown Folder")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(folder_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true, "notes": [] }).to_string());
+    };
+    let dir = folder_path
+        .into_path()
+        .map_err(|e| format!("Invalid folder path: {}", e))?;
+
+    let notes = portability::read_markdown_folder(&dir)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "dir": dir.to_string_lossy(),
+        "notes": notes,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+fn send_reminder_notification(title: String, body: String) {
+    send_desktop_notification(&title, &body);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             focus_main_window(app);
         }))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
@@ -1868,7 +1999,12 @@ pub fn run() {
             clean_local_sync_trash,
             remove_all_local_sync,
             clean_cloud_sync_trash,
-            remove_all_cloud_sync
+            remove_all_cloud_sync,
+            export_notes_zip,
+            import_notes_zip,
+            export_markdown_folder,
+            import_markdown_folder,
+            send_reminder_notification
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

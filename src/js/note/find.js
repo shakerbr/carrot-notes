@@ -105,6 +105,12 @@ export function openNoteFindBar() {
   const bar = document.getElementById('note-find-bar');
   const input = document.getElementById('note-find-input');
   if (!bar || !input) return;
+  const tagsBar = document.getElementById('note-tags-bar');
+  const remBar = document.getElementById('note-reminder-bar');
+  const remStrip = document.getElementById('note-reminders-strip');
+  if (tagsBar) tagsBar.style.display = 'none';
+  if (remBar) remBar.style.display = 'none';
+  if (remStrip) remStrip.style.display = 'none';
   bar.style.display = 'flex';
   if (state.noteEditor && !state.noteEditor.state.selection.empty) {
     const selected = state.noteEditor.state.doc.textBetween(

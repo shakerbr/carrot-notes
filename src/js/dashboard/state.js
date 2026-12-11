@@ -17,11 +17,14 @@ export const DEFAULT_COLORS = [
 export const state = {
   notes: [],
   currentSearchQuery: '',
+  activeTagFilter: null,
   localSyncTimer: null,
   cloudSyncTimer: null,
+  reminderTimer: null,
   latestUpdateInfo: null,
   settings: {
     theme: 'system',
+    dashboardAlwaysOnTop: false,
     startOnBoot: false,
     globalShortcut: {
       enabled: false,

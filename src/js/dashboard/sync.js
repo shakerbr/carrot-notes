@@ -399,3 +399,194 @@ export function initRestoreListDelegation() {
     restoreNoteFromSync(btn.dataset.restoreId, btn.dataset.restoreSource);
   });
 }
+
+function setPortabilityStatus(message, color = '') {
+  const el = document.getElementById('portability-status');
+  if (!el) return;
+  el.textContent = message;
+  el.style.color = color;
+}
+
+export async function exportNotesZip() {
+  if (!invoke) {
+    setPortabilityStatus('Status: Export is only available in the desktop app', '#ff4d4d');
+    return;
+  }
+
+  const notesJson = JSON.stringify(state.notes);
+  setPortabilityStatus('Status: Exporting backup...');
+
+  try {
+    const raw = await invoke('export_notes_zip', { notesJson });
+    const res = JSON.parse(raw || '{}');
+    if (res.cancelled) {
+      setPortabilityStatus('Status: Export cancelled');
+      return;
+    }
+    const count = Number(res.count || 0);
+    setPortabilityStatus(
+      `Status: Exported ${count} note${count === 1 ? '' : 's'} to ${res.path}`,
+      '#3cd69e'
+    );
+  } catch (err) {
+    setPortabilityStatus(`Status: Error - ${err}`, '#ff4d4d');
+    await showCustomAlert(String(err), 'Export Failed');
+  }
+}
+
+function mergeImportedNotes(incoming, preserveMetadata = false) {
+  const existingIds = new Set(state.notes.map((n) => n.id));
+  const existingKeys = new Set(
+    state.notes.map((n) => `${(n.title || '').trim().toLowerCase()}\0${(n.content || '').trim()}`)
+  );
+
+  let importedCount = 0;
+  const now = Date.now();
+  for (let i = 0; i < incoming.length; i++) {
+    const item = incoming[i];
+    if (!item || typeof item !== 'object') continue;
+    const title = String(item.title || 'Imported Note').trim() || 'Imported Note';
+    const content = String(item.content || '');
+    const key = `${title.toLowerCase()}\0${content.trim()}`;
+    if (existingKeys.has(key)) continue;
+    existingKeys.add(key);
+
+    const tags = Array.isArray(item.tags)
+      ? item.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
+      : [];
+
+    const candidateId = preserveMetadata && typeof item.id === 'string' && item.id && !existingIds.has(item.id)
+      ? item.id
+      : `note_${now}_${i}_${Math.random().toString(36).slice(2, 8)}`;
+    existingIds.add(candidateId);
+
+    const base = {
+      id: candidateId,
+      title,
+      content,
+      theme: (preserveMetadata && item.theme) || state.settings.defaultColor || 'theme-orange',
+      rotation: (preserveMetadata && item.rotation != null) ? item.rotation : (Math.random() * 3 - 1.5).toFixed(2),
+      pinned: preserveMetadata ? Boolean(item.pinned) : false,
+      alwaysOnTop: preserveMetadata ? Boolean(item.alwaysOnTop) : false,
+      isOpen: false,
+      isTemporary: false,
+      readOnly: preserveMetadata ? Boolean(item.readOnly) : false,
+      tags,
+      fontFamily: (preserveMetadata && item.fontFamily) || state.settings.defaultFont.family,
+      fontSize: (preserveMetadata && item.fontSize) || state.settings.defaultFont.size,
+      width: (preserveMetadata && item.width) || state.settings.defaultSize.width,
+      height: (preserveMetadata && item.height) || state.settings.defaultSize.height,
+    };
+    if (preserveMetadata && Array.isArray(item.reminders)) {
+      base.reminders = item.reminders;
+    } else if (preserveMetadata && typeof item.reminderAt === 'number') {
+      base.reminders = [{ id: `rem_${now}_${i}`, at: item.reminderAt, fired: Boolean(item.reminderFired) }];
+    }
+
+    state.notes.push(base);
+    importedCount++;
+  }
+
+  if (importedCount > 0) {
+    persistNotes();
+    loadAllNotes(false);
+  }
+  return importedCount;
+}
+
+export async function importNotesZip() {
+  if (!invoke) {
+    setPortabilityStatus('Status: Import is only available in the desktop app', '#ff4d4d');
+    return;
+  }
+
+  setPortabilityStatus('Status: Selecting backup .zip...');
+
+  try {
+    const raw = await invoke('import_notes_zip');
+    const res = JSON.parse(raw || '{}');
+    if (res.cancelled) {
+      setPortabilityStatus('Status: Import cancelled');
+      return;
+    }
+
+    const incoming = Array.isArray(res.notes) ? res.notes : [];
+    if (incoming.length === 0) {
+      setPortabilityStatus('Status: No notes found in that .zip archive');
+      return;
+    }
+
+    const importedCount = mergeImportedNotes(incoming, res.kind === 'backup_json');
+    const skipped = incoming.length - importedCount;
+    const skippedNote = skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : '';
+    setPortabilityStatus(
+      `Status: Imported ${importedCount} note${importedCount === 1 ? '' : 's'} from .zip${skippedNote}`,
+      importedCount > 0 ? '#3cd69e' : ''
+    );
+  } catch (err) {
+    setPortabilityStatus(`Status: Error - ${err}`, '#ff4d4d');
+    await showCustomAlert(String(err), 'Import Failed');
+  }
+}
+
+export async function exportMarkdownFolder() {
+  if (!invoke) {
+    setPortabilityStatus('Status: Export is only available in the desktop app', '#ff4d4d');
+    return;
+  }
+
+  const notesJson = JSON.stringify(state.notes);
+  setPortabilityStatus('Status: Selecting export folder...');
+
+  try {
+    const raw = await invoke('export_markdown_folder', { notesJson });
+    const res = JSON.parse(raw || '{}');
+    if (res.cancelled) {
+      setPortabilityStatus('Status: Export cancelled');
+      return;
+    }
+    const count = Number(res.count || 0);
+    setPortabilityStatus(
+      `Status: Exported ${count} Markdown file${count === 1 ? '' : 's'} to ${res.dir}`,
+      '#3cd69e'
+    );
+  } catch (err) {
+    setPortabilityStatus(`Status: Error - ${err}`, '#ff4d4d');
+    await showCustomAlert(String(err), 'Export Failed');
+  }
+}
+
+export async function importMarkdownFolder() {
+  if (!invoke) {
+    setPortabilityStatus('Status: Import is only available in the desktop app', '#ff4d4d');
+    return;
+  }
+
+  setPortabilityStatus('Status: Selecting folder...');
+
+  try {
+    const raw = await invoke('import_markdown_folder');
+    const res = JSON.parse(raw || '{}');
+    if (res.cancelled) {
+      setPortabilityStatus('Status: Import cancelled');
+      return;
+    }
+
+    const incoming = Array.isArray(res.notes) ? res.notes : [];
+    if (incoming.length === 0) {
+      setPortabilityStatus('Status: No Markdown (.md) files found in that folder');
+      return;
+    }
+
+    const importedCount = mergeImportedNotes(incoming, false);
+    const skipped = incoming.length - importedCount;
+    const skippedNote = skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : '';
+    setPortabilityStatus(
+      `Status: Imported ${importedCount} note${importedCount === 1 ? '' : 's'}${skippedNote}`,
+      importedCount > 0 ? '#3cd69e' : ''
+    );
+  } catch (err) {
+    setPortabilityStatus(`Status: Error - ${err}`, '#ff4d4d');
+    await showCustomAlert(String(err), 'Import Failed');
+  }
+}

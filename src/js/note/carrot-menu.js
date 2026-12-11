@@ -2,6 +2,7 @@ import { invoke, appWindow, isReadOnly, saveNoteManual } from './state.js';
 import { closeAllDropdowns } from './theme.js';
 import { formatDoc, updateFormatStates } from './formatting.js';
 import { openNoteFindBar } from './find.js';
+import { toggleNoteTagsBar, toggleNoteReminderBar } from './tags-reminders.js';
 
 const DEFAULT_PINNED_TOOLS = {
   dashboard: false,
@@ -48,6 +49,10 @@ function executeCarrotAction(action) {
     if (invoke) invoke('open_dashboard').catch(console.error);
   } else if (action === 'find') {
     openNoteFindBar();
+  } else if (action === 'tags') {
+    toggleNoteTagsBar();
+  } else if (action === 'reminder') {
+    toggleNoteReminderBar();
   } else if (action === 'save') {
     if (!isReadOnly()) saveNoteManual();
   } else if (action === 'lock') {

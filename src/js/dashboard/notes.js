@@ -17,6 +17,73 @@ function formatNotePreview(content) {
   return content.length > 280 ? content.slice(0, 280) + '…' : content;
 }
 
+function formatShortReminder(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return timeStr;
+  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${timeStr}`;
+}
+
+function renderTagFilterBar() {
+  const bar = document.getElementById('notes-tag-filter-bar');
+  if (!bar) return;
+
+  const tagCounts = new Map();
+  for (const n of state.notes) {
+    if (!Array.isArray(n.tags)) continue;
+    for (const raw of n.tags) {
+      const t = String(raw || '').trim().toLowerCase();
+      if (!t) continue;
+      tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+    }
+  }
+
+  if (tagCounts.size === 0) {
+    state.activeTagFilter = null;
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+
+  if (state.activeTagFilter && !tagCounts.has(state.activeTagFilter)) {
+    state.activeTagFilter = null;
+  }
+
+  const sortedTags = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  bar.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = `tag-filter-pill${state.activeTagFilter === null ? ' active' : ''}`;
+  allBtn.textContent = 'All';
+  allBtn.addEventListener('click', () => {
+    state.activeTagFilter = null;
+    renderNotesList();
+  });
+  bar.appendChild(allBtn);
+
+  for (const [tag, count] of sortedTags) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tag-filter-pill${state.activeTagFilter === tag ? ' active' : ''}`;
+    btn.textContent = `#${tag}`;
+    btn.title = `${count} note${count === 1 ? '' : 's'}`;
+    btn.addEventListener('click', () => {
+      state.activeTagFilter = state.activeTagFilter === tag ? null : tag;
+      renderNotesList();
+    });
+    bar.appendChild(btn);
+  }
+
+  bar.style.display = 'flex';
+}
+
 export function renderNotesList() {
   const pinnedListEl = document.getElementById('pinned-notes-list');
   const recentListEl = document.getElementById('notes-list');
@@ -45,12 +112,27 @@ export function renderNotesList() {
   emptyState.style.display = 'none';
   if (toolbar) toolbar.style.display = 'flex';
 
+  renderTagFilterBar();
+
   const query = state.currentSearchQuery.trim();
   const terms = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
-  const filteredNotes = terms.length > 0
+  const activeTag = state.activeTagFilter;
+  const isFiltered = terms.length > 0 || activeTag !== null;
+
+  const filteredNotes = isFiltered
     ? state.notes.filter((n) => {
-        const haystack = `${n.title || 'Untitled Note'}\n${n.content || ''}`.toLowerCase();
-        return terms.every((term) => haystack.includes(term));
+        if (activeTag) {
+          const noteTags = Array.isArray(n.tags)
+            ? n.tags.map((t) => String(t).trim().toLowerCase())
+            : [];
+          if (!noteTags.includes(activeTag)) return false;
+        }
+        if (terms.length > 0) {
+          const tagsText = Array.isArray(n.tags) ? n.tags.map((t) => `#${t}`).join(' ') : '';
+          const haystack = `${n.title || 'Untitled Note'}\n${n.content || ''}\n${tagsText}`.toLowerCase();
+          return terms.every((term) => haystack.includes(term));
+        }
+        return true;
       })
     : state.notes;
 
@@ -58,7 +140,7 @@ export function renderNotesList() {
     const floatingCount = state.notes.filter((n) => n.isOpen).length;
     const pinnedTotal = state.notes.filter((n) => n.pinned).length;
     const pills = [];
-    if (terms.length > 0) {
+    if (isFiltered) {
       pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${state.notes.length} match${filteredNotes.length === 1 ? '' : 'es'}</span>`);
     } else {
       pills.push(`<span class="notes-stat-pill">${state.notes.length} ${state.notes.length === 1 ? 'note' : 'notes'}</span>`);
@@ -77,7 +159,13 @@ export function renderNotesList() {
     pinnedSection.style.display = 'none';
     if (recentSection) recentSection.style.display = 'none';
     if (searchEmptySubtitle) {
-      searchEmptySubtitle.textContent = `No notes matching "${query}".`;
+      if (activeTag && query) {
+        searchEmptySubtitle.textContent = `No notes in #${activeTag} matching "${query}".`;
+      } else if (activeTag) {
+        searchEmptySubtitle.textContent = `No notes tagged #${activeTag}.`;
+      } else {
+        searchEmptySubtitle.textContent = `No notes matching "${query}".`;
+      }
     }
     if (searchEmptyState) searchEmptyState.style.display = 'flex';
     return;
@@ -122,7 +210,30 @@ export function renderNotesList() {
 
     const statusHtml = `<span class="status-badge ${isOpen ? 'active' : 'archived'}">${isOpen ? 'Floating' : 'Archived'}</span>`;
     const tempHtml = note.isTemporary ? '<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>' : '';
+    let reminderHtml = '';
+    const remList = Array.isArray(note.reminders)
+      ? note.reminders.filter((r) => r && typeof r.at === 'number').sort((a, b) => a.at - b.at)
+      : (typeof note.reminderAt === 'number'
+          ? [{ id: 'rem_legacy', at: note.reminderAt, fired: Boolean(note.reminderFired) }]
+          : []);
+    if (remList.length > 0) {
+      const now = Date.now();
+      const upcoming = remList.find((r) => !r.fired && r.at > now);
+      const primary = upcoming || remList[remList.length - 1];
+      const isOverdue = !upcoming && (Boolean(primary.fired) || primary.at <= now);
+      const label = formatShortReminder(primary.at);
+      const extraCount = remList.length > 1 ? ` +${remList.length - 1}` : '';
+      const clearBtnHtml = isOverdue
+        ? `<button type="button" class="reminder-badge-clear no-drag" data-action="clear-reminder" title="Clear outdated reminder${remList.length > 1 ? 's' : ''}" aria-label="Clear outdated reminder"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>`
+        : '';
+      reminderHtml = `<span class="status-badge reminder${isOverdue ? ' overdue' : ''}" title="${isOverdue ? 'Outdated reminder' : 'Reminder'}: ${escapeHtml(label)}${extraCount}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span class="reminder-badge-text">${escapeHtml(label)}${escapeHtml(extraCount)}</span>${clearBtnHtml}</span>`;
+    }
     const noteTitle = highlightSearchTerms(escapeHtml(note.title || 'Untitled Note'), terms);
+
+    const noteTags = Array.isArray(note.tags) ? note.tags.filter(Boolean) : [];
+    const tagsHtml = noteTags.length > 0
+      ? `<div class="preview-tags-row">${noteTags.slice(0, 3).map((t) => `<span class="preview-tag-pill">#${escapeHtml(t)}</span>`).join('')}${noteTags.length > 3 ? `<span class="preview-tag-pill more">+${noteTags.length - 3}</span>` : ''}</div>`
+      : '';
 
     const isNotePinned = note.pinned || false;
     const pinIconHtml = `
@@ -136,9 +247,10 @@ export function renderNotesList() {
 
     previewCard.innerHTML = `
       <div class="preview-header">
-        <div>
+        <div class="preview-badges">
           ${statusHtml}
           ${tempHtml}
+          ${reminderHtml}
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
           ${pinIconHtml}
@@ -153,6 +265,7 @@ export function renderNotesList() {
       <div class="${noteAreaClass}"${noteAreaStyle ? ` style="${noteAreaStyle}"` : ''}>
         <div class="preview-title" style="font-size: 11px; font-weight:700; opacity:0.8;">${noteTitle}</div>
         <div class="preview-body">${textContent}</div>
+        ${tagsHtml}
       </div>
       <div class="preview-footer">
         <button class="preview-action-btn no-drag" data-action="toggle-window" title="${isOpen ? 'Close Note Window' : 'Float Note'}">
@@ -187,6 +300,8 @@ export function renderNotesList() {
       </div>
     `;
 
+    previewCard.dataset.noteId = note.id;
+    previewCard.querySelector('[data-action="clear-reminder"]')?.addEventListener('click', (e) => clearNoteReminder(e, note.id));
     previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));
     previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));
     previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener('click', (e) => toggleStickyWindowState(e, note.id));
@@ -284,6 +399,18 @@ export function togglePinStickyNote(e, id) {
   }
 }
 
+export function clearNoteReminder(e, id) {
+  if (e) e.stopPropagation();
+  const note = state.notes.find((n) => n.id === id);
+  if (note) {
+    note.reminders = [];
+    delete note.reminderAt;
+    delete note.reminderFired;
+    persistNotes();
+    loadAllNotes(false);
+  }
+}
+
 export function createNewNote() {
   const defaultColor = state.settings.defaultColor || 'theme-orange';
   const noteId = 'note_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -304,6 +431,7 @@ export function createNewNote() {
     alwaysOnTop: false,
     isOpen: true,
     isTemporary: true,
+    tags: [],
     fontFamily: state.settings.defaultFont.family,
     fontSize: state.settings.defaultFont.size,
     width: state.settings.defaultSize.width,
@@ -360,6 +488,7 @@ export function duplicateStickyNote(e, id) {
     alwaysOnTop: false,
     isOpen: false,
     isTemporary: false,
+    tags: Array.isArray(source.tags) ? [...source.tags] : [],
     readOnly: source.readOnly || false,
     fontFamily: source.fontFamily || state.settings.defaultFont.family,
     fontSize: source.fontSize || state.settings.defaultFont.size,
@@ -445,6 +574,7 @@ export function initNotesSearch(switchTabFn) {
 
   const clearSearch = () => {
     state.currentSearchQuery = '';
+    state.activeTagFilter = null;
     input.value = '';
     if (clearBtn) clearBtn.style.display = 'none';
     renderNotesList();

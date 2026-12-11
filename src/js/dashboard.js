@@ -6,6 +6,7 @@ import {
   saveSettings,
   setThemeMode,
   toggleStartOnBoot,
+  toggleDashboardAlwaysOnTop,
   addCustomColor,
   addCustomFont,
   addCustomFontSize,
@@ -22,12 +23,18 @@ import {
   scanRestorableNotes,
   runSyncDangerAction,
   initRestoreListDelegation,
+  exportNotesZip,
+  importNotesZip,
+  exportMarkdownFolder,
+  importMarkdownFolder,
 } from './dashboard/sync.js';
+import { startReminderScheduler } from './dashboard/reminders.js';
 import {
   initGlobalShortcutRecorder,
   updateGlobalShortcutSetting,
 } from './dashboard/shortcuts.js';
 import { initAboutTab } from './dashboard/updates.js';
+import { initDashboardContextMenu } from './dashboard/context-menu.js';
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
@@ -39,6 +46,9 @@ function switchTab(tabId) {
 
 function wireDashboardEvents() {
   // Window controls
+  document.getElementById('dashboard-aot-btn')?.addEventListener('click', () => {
+    toggleDashboardAlwaysOnTop();
+  });
   document.getElementById('min-btn')?.addEventListener('click', () => {
     if (appWindow) appWindow.minimize();
   });
@@ -79,10 +89,14 @@ function wireDashboardEvents() {
     });
   });
 
-  // Sync & restore actions
+  // Sync, restore & portability actions
   document.getElementById('sync-local-now-btn')?.addEventListener('click', () => syncLocalNow());
   document.getElementById('sync-cloud-now-btn')?.addEventListener('click', () => syncCloudNow());
   document.getElementById('scan-restorable-btn')?.addEventListener('click', () => scanRestorableNotes());
+  document.getElementById('export-zip-btn')?.addEventListener('click', () => exportNotesZip());
+  document.getElementById('import-zip-btn')?.addEventListener('click', () => importNotesZip());
+  document.getElementById('export-md-folder-btn')?.addEventListener('click', () => exportMarkdownFolder());
+  document.getElementById('import-md-folder-btn')?.addEventListener('click', () => importMarkdownFolder());
   initRestoreListDelegation();
 
   // Danger zone buttons
@@ -107,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNotesSearch(switchTab);
   initGlobalShortcutRecorder();
   initAboutTab();
+  initDashboardContextMenu(switchTab);
 
   if (appWindow) {
     document.getElementById('drag-header')?.addEventListener('mousedown', (e) => {
@@ -119,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadSettings().then(() => {
     loadAllNotes(true);
+    setTimeout(() => startReminderScheduler(), 400);
   });
 
   if (listen) {

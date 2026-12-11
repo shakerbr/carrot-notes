@@ -1,4 +1,4 @@
-import { invoke, emit, state } from './state.js';
+import { invoke, emit, appWindow, state } from './state.js';
 import { showCustomAlert, showCustomConfirm, initCustomSelects } from './dialogs.js';
 import { normalizeThemeSetting, applyDashboardTheme, updateThemeSegmentedUI } from './theme.js';
 import { syncShortcutModPills } from './shortcuts.js';
@@ -27,6 +27,7 @@ export async function loadSettings() {
 
   state.settings.theme = normalizeThemeSetting(state.settings.theme);
   applyDashboardTheme(state.settings.theme);
+  applyDashboardAlwaysOnTop(!!state.settings.dashboardAlwaysOnTop);
 
   if (invoke) {
     try {
@@ -38,6 +39,24 @@ export async function loadSettings() {
 
   populateSettingsUI();
   startSyncSchedulers();
+}
+
+export function applyDashboardAlwaysOnTop(enabled) {
+  const btn = document.getElementById('dashboard-aot-btn');
+  if (btn) {
+    btn.classList.toggle('is-active', !!enabled);
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    btn.title = enabled ? 'Always on Top (On)' : 'Always on Top';
+  }
+  if (appWindow && typeof appWindow.setAlwaysOnTop === 'function') {
+    appWindow.setAlwaysOnTop(!!enabled).catch(console.error);
+  }
+}
+
+export function toggleDashboardAlwaysOnTop() {
+  state.settings.dashboardAlwaysOnTop = !state.settings.dashboardAlwaysOnTop;
+  applyDashboardAlwaysOnTop(state.settings.dashboardAlwaysOnTop);
+  saveSettings();
 }
 
 export function populateSettingsUI() {
