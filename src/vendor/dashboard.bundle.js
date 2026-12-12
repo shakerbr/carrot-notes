@@ -1,9 +1,10 @@
 (() => {
   // src/js/dashboard/state.js
-  var invoke = window.__TAURI__ ? window.__TAURI__.core.invoke : null;
-  var listen = window.__TAURI__ ? window.__TAURI__.event.listen : null;
-  var emit = window.__TAURI__ ? window.__TAURI__.event.emit : null;
-  var getCurrentWindow = window.__TAURI__ ? window.__TAURI__.window.getCurrentWindow : null;
+  var tauriGlobal = typeof window !== "undefined" ? window.__TAURI__ : null;
+  var invoke = tauriGlobal ? tauriGlobal.core.invoke : null;
+  var listen = tauriGlobal ? tauriGlobal.event.listen : null;
+  var emit = tauriGlobal ? tauriGlobal.event.emit : null;
+  var getCurrentWindow = tauriGlobal ? tauriGlobal.window.getCurrentWindow : null;
   var appWindow = getCurrentWindow ? getCurrentWindow() : null;
   var DEFAULT_COLORS = [
     { id: "theme-orange", name: "Carrot Orange", bg: "#FFF2E6", text: "#5C2D00", dot: "#FF9E42", isBuiltIn: true, enabled: true },
@@ -37,6 +38,7 @@
       notesInTaskbar: true,
       defaultAlwaysOnTop: false,
       enableShadeMode: true,
+      enableSelectionToolbar: true,
       enableChecklistProgress: true,
       defaultChecklistProgress: true,
       showArchiveInNoteMenu: true,
@@ -104,7 +106,14 @@
   }
 
   // src/js/shared/pointer-scroll.js
-  function findScrollableAncestor(startNode, dy, dx) {
+  function isTextInputOrEditor(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (el.isContentEditable) return true;
+    return !!el.closest?.('[contenteditable="true"]');
+  }
+  function findScrollableAncestor(startNode, dy = 1, dx = 0) {
     let el = startNode && startNode.nodeType === 1 ? startNode : startNode?.parentElement;
     while (el && el !== document.documentElement && el !== document.body) {
       const style = window.getComputedStyle(el);
@@ -117,21 +126,63 @@
     }
     return null;
   }
+  function focusScrollerSilently(scroller) {
+    if (!scroller || scroller === document.activeElement) return;
+    if (!scroller.hasAttribute("tabindex")) {
+      scroller.setAttribute("tabindex", "-1");
+    }
+    scroller.setAttribute("data-pointer-scroll-focus", "true");
+    try {
+      scroller.focus({ preventScroll: true });
+    } catch (_) {
+    }
+  }
   function normalizeWheelDelta(delta, deltaMode, pageSize) {
     if (deltaMode === 1) return delta * 32;
     if (deltaMode === 2) return delta * pageSize;
     return delta;
   }
+  var pointerScrollInitialized = false;
   function initPointerScroll() {
+    if (pointerScrollInitialized) return;
+    pointerScrollInitialized = true;
     let lastPointerX = null;
     let lastPointerY = null;
+    let lastSyncedScroller = null;
+    const syncFocusToHoveredScroller = (x, y) => {
+      const active = document.activeElement;
+      if (isTextInputOrEditor(active)) return;
+      const hoveredEl = document.elementFromPoint(x, y);
+      if (!hoveredEl) return;
+      const hoveredScroller = findScrollableAncestor(hoveredEl, 1, 1);
+      if (!hoveredScroller) return;
+      if (hoveredScroller === lastSyncedScroller && hoveredScroller === active) return;
+      if (active && hoveredScroller.contains(active) && active !== document.body) {
+        lastSyncedScroller = hoveredScroller;
+        return;
+      }
+      lastSyncedScroller = hoveredScroller;
+      focusScrollerSilently(hoveredScroller);
+    };
     const trackPointer = (e) => {
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
+      syncFocusToHoveredScroller(e.clientX, e.clientY);
     };
     document.addEventListener("pointermove", trackPointer, { passive: true, capture: true });
     document.addEventListener("mousemove", trackPointer, { passive: true, capture: true });
     document.addEventListener(
+      "click",
+      () => {
+        requestAnimationFrame(() => {
+          if (lastPointerX !== null && lastPointerY !== null) {
+            syncFocusToHoveredScroller(lastPointerX, lastPointerY);
+          }
+        });
+      },
+      { passive: true, capture: true }
+    );
+    window.addEventListener(
       "wheel",
       (e) => {
         if (e.defaultPrevented || e.ctrlKey) return;
@@ -150,7 +201,7 @@
         e.preventDefault();
         hoveredScroller.scrollBy({ top: dy, left: dx, behavior: "instant" });
       },
-      { passive: false }
+      { passive: false, capture: true }
     );
   }
 
@@ -749,18 +800,106 @@
   }
 
   // src/js/dashboard/notes.js
+  var cardImageCache = /* @__PURE__ */ new Map();
   function highlightSearchTerms(escapedText, terms) {
     if (!terms || terms.length === 0) return escapedText;
     const escapedPatterns = terms.map((t) => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     const regex = new RegExp(`(${escapedPatterns.join("|")})`, "gi");
     return escapedText.replace(regex, '<mark class="search-highlight">$1</mark>');
   }
-  function formatNotePreview(content) {
-    if (window.CarrotMarkdown) {
-      const preview = window.CarrotMarkdown.plainTextPreview(content);
-      if (preview) return preview.length > 280 ? preview.slice(0, 280) + "\u2026" : preview;
+  function highlightSearchTermsInElement(rootEl, terms) {
+    if (!rootEl || !terms || terms.length === 0) return;
+    const escapedPatterns = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const regex = new RegExp(`(${escapedPatterns.join("|")})`, "gi");
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let node;
+    while (node = walker.nextNode()) {
+      if (node.nodeValue && regex.test(node.nodeValue)) {
+        textNodes.push(node);
+      }
+      regex.lastIndex = 0;
     }
-    return content.length > 280 ? content.slice(0, 280) + "\u2026" : content;
+    for (const textNode of textNodes) {
+      const frag = document.createDocumentFragment();
+      const parts = textNode.nodeValue.split(regex);
+      for (let i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        if (i % 2 === 1) {
+          const mark = document.createElement("mark");
+          mark.className = "search-highlight";
+          mark.textContent = parts[i];
+          frag.appendChild(mark);
+        } else {
+          frag.appendChild(document.createTextNode(parts[i]));
+        }
+      }
+      textNode.parentNode?.replaceChild(frag, textNode);
+    }
+  }
+  function applyCardTypography(el, note) {
+    if (!el) return;
+    const family = note && note.fontFamily || state.settings?.defaultFont?.family || "Caveat";
+    if (family === "Caveat") {
+      el.style.fontFamily = "var(--font-hand)";
+      el.style.fontSize = "16px";
+      el.style.lineHeight = "1.38";
+    } else if (family === "Inter") {
+      el.style.fontFamily = "var(--font-ui)";
+      el.style.fontSize = "13px";
+      el.style.lineHeight = "1.45";
+    } else if (family === "Roboto") {
+      el.style.fontFamily = "'Roboto', sans-serif";
+      el.style.fontSize = "13px";
+      el.style.lineHeight = "1.45";
+    } else if (family === "Courier Prime") {
+      el.style.fontFamily = "'Courier Prime', monospace";
+      el.style.fontSize = "12.5px";
+      el.style.lineHeight = "1.45";
+    } else {
+      el.style.fontFamily = `'${family.replace(/'/g, "\\'")}', sans-serif`;
+      el.style.fontSize = "13px";
+      el.style.lineHeight = "1.45";
+    }
+  }
+  function renderCardBodyHtml(content) {
+    if (!content || !content.trim()) {
+      return '<span class="preview-empty-text">Empty note...</span>';
+    }
+    if (window.CarrotMarkdown && typeof window.CarrotMarkdown.renderCardPreviewHtml === "function") {
+      const html = window.CarrotMarkdown.renderCardPreviewHtml(content);
+      if (html) return html;
+    }
+    return escapeHtml(content).replace(/\r?\n/g, "<br>");
+  }
+  function hydrateCardImages(cardEl, noteId) {
+    if (!invoke || !cardEl || !noteId) return;
+    const imgs = cardEl.querySelectorAll("img[data-carrot-img]");
+    imgs.forEach((img) => {
+      const rawRef = img.getAttribute("data-carrot-img") || "";
+      const filename = rawRef.replace(/^(\.\/)?images\//, "").trim();
+      if (!filename) {
+        img.remove();
+        return;
+      }
+      const cacheKey = `${noteId}:${filename}`;
+      if (cardImageCache.has(cacheKey)) {
+        img.src = cardImageCache.get(cacheKey);
+        img.classList.remove("pending");
+        return;
+      }
+      invoke("read_note_attachment", { noteId, filename }).then((dataUrl) => {
+        if (typeof dataUrl === "string" && dataUrl.startsWith("data:")) {
+          cardImageCache.set(cacheKey, dataUrl);
+          img.src = dataUrl;
+          img.classList.remove("pending");
+        } else {
+          img.remove();
+        }
+      }).catch(() => {
+        img.remove();
+      });
+    });
   }
   function formatShortReminder(ts) {
     const d = new Date(ts);
@@ -941,8 +1080,7 @@ ${tagsText}`.toLowerCase();
         previewCard.style.borderLeftColor = colorObj.dot || colorObj.bg;
       }
       const isOpen = note.isOpen || false;
-      const rawPreview = note.content ? escapeHtml(formatNotePreview(note.content)) : "Empty note...";
-      const textContent = note.content ? highlightSearchTerms(rawPreview, terms) : rawPreview;
+      const textContent = renderCardBodyHtml(note.content);
       const statusLabel = note.archived ? "Archived" : isOpen ? "Floating" : "Saved";
       const statusClass = note.archived ? "archived" : isOpen ? "active" : "archived";
       const statusHtml = `<span class="status-badge ${statusClass}">${statusLabel}</span>`;
@@ -1033,6 +1171,19 @@ ${tagsText}`.toLowerCase();
       </div>
     `;
       previewCard.dataset.noteId = note.id;
+      const previewBodyEl = previewCard.querySelector(".preview-body");
+      if (previewBodyEl) {
+        applyCardTypography(previewBodyEl, note);
+        if (terms.length > 0 && note.content) {
+          highlightSearchTermsInElement(previewBodyEl, terms);
+        }
+        hydrateCardImages(previewBodyEl, note.id);
+        requestAnimationFrame(() => {
+          if (previewBodyEl.scrollHeight > previewBodyEl.clientHeight + 2) {
+            previewBodyEl.classList.add("is-overflowing");
+          }
+        });
+      }
       previewCard.querySelector('[data-action="clear-reminder"]')?.addEventListener("click", (e) => clearNoteReminder(e, note.id));
       previewCard.querySelector('[data-action="pin"]')?.addEventListener("click", (e) => togglePinStickyNote(e, note.id));
       previewCard.querySelector('[data-action="rename"]')?.addEventListener("click", (e) => renameStickyNoteInline(e, note.id));
@@ -2657,6 +2808,10 @@ ${tagsText}`.toLowerCase();
     if (enableShadeEl) {
       enableShadeEl.checked = s.enableShadeMode !== false;
     }
+    const enableSelTbEl = document.getElementById("enable-selection-toolbar-toggle");
+    if (enableSelTbEl) {
+      enableSelTbEl.checked = s.enableSelectionToolbar !== false;
+    }
     const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
     if (enableChecklistEl) {
       const enabled = s.enableChecklistProgress !== void 0 ? s.enableChecklistProgress !== false : s.showChecklistProgress !== false;
@@ -2803,6 +2958,10 @@ ${tagsText}`.toLowerCase();
     const enableShadeEl = document.getElementById("enable-shade-toggle");
     if (enableShadeEl) {
       s.enableShadeMode = enableShadeEl.checked;
+    }
+    const enableSelTbEl = document.getElementById("enable-selection-toolbar-toggle");
+    if (enableSelTbEl) {
+      s.enableSelectionToolbar = enableSelTbEl.checked;
     }
     const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
     if (enableChecklistEl) {
@@ -3765,6 +3924,14 @@ ${tagsText}`.toLowerCase();
   }
 
   // src/js/dashboard/command-palette.js
+  var SCOPE_MODES = {
+    ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
+    "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
+    "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
+    "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
+    "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
+    "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
+  };
   function scoreFuzzyMatch(query, target) {
     if (!query) return 1;
     const q = query.toLowerCase();
@@ -3791,6 +3958,31 @@ ${tagsText}`.toLowerCase();
     }
     return qi === q.length ? score : 0;
   }
+  function parsePaletteQuery(raw) {
+    const trimmed = (raw || "").trimStart();
+    const first = trimmed[0];
+    if (first && SCOPE_MODES[first]) {
+      return {
+        prefix: first,
+        mode: SCOPE_MODES[first],
+        term: trimmed.slice(1).trim()
+      };
+    }
+    return {
+      prefix: "",
+      mode: null,
+      term: trimmed.trim()
+    };
+  }
+  function makeContentSnippet(plain, term) {
+    if (!plain) return "Empty note";
+    if (!term) return plain.slice(0, 76);
+    const idx = plain.toLowerCase().indexOf(term.toLowerCase());
+    if (idx === -1) return plain.slice(0, 76);
+    const start = Math.max(0, idx - 24);
+    const end = Math.min(plain.length, idx + term.length + 44);
+    return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
+  }
   function initCommandPalette(callbacks = {}) {
     const overlay = document.getElementById("command-palette-overlay");
     const input = document.getElementById("command-palette-input");
@@ -3801,39 +3993,6 @@ ${tagsText}`.toLowerCase();
       return { open: () => {
       }, close: () => {
       }, isOpen: () => false };
-    }
-    const SCOPE_MODES = {
-      ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
-      "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
-      "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
-      "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
-      "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
-      "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
-    };
-    function parsePaletteQuery(raw) {
-      const trimmed = (raw || "").trimStart();
-      const first = trimmed[0];
-      if (first && SCOPE_MODES[first]) {
-        return {
-          prefix: first,
-          mode: SCOPE_MODES[first],
-          term: trimmed.slice(1).trim()
-        };
-      }
-      return {
-        prefix: "",
-        mode: null,
-        term: trimmed.trim()
-      };
-    }
-    function makeContentSnippet(plain, term) {
-      if (!plain) return "Empty note";
-      if (!term) return plain.slice(0, 76);
-      const idx = plain.toLowerCase().indexOf(term.toLowerCase());
-      if (idx === -1) return plain.slice(0, 76);
-      const start = Math.max(0, idx - 24);
-      const end = Math.min(plain.length, idx + term.length + 44);
-      return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
     }
     let activeIndex = 0;
     let currentItems = [];
@@ -4363,7 +4522,18 @@ ${tagsText}`.toLowerCase();
     document.querySelectorAll(".tab-btn").forEach((el) => {
       el.classList.toggle("active", el.dataset.tab === tabId);
     });
-    document.getElementById(tabId)?.classList.add("active");
+    const activeTab = document.getElementById(tabId);
+    if (activeTab) {
+      activeTab.classList.add("active");
+      if (!activeTab.hasAttribute("tabindex")) {
+        activeTab.setAttribute("tabindex", "-1");
+      }
+      activeTab.setAttribute("data-pointer-scroll-focus", "true");
+      try {
+        activeTab.focus({ preventScroll: true });
+      } catch (_) {
+      }
+    }
   }
   function openShortcutsModal() {
     const overlay = document.getElementById("shortcuts-modal-overlay");

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/lib/config";
 import CodeBlock from "@/components/CodeBlock";
+import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 export const metadata: Metadata = {
   title: "Sync & Cloud",
@@ -97,6 +98,20 @@ export default function CloudSyncDocsPage() {
           <strong>note restore</strong>.
         </p>
       </header>
+
+      <section className="page-section">
+        <figure className="docs-figure">
+          <ThemeScreenshot
+            lightSrc="/assets/screenshots/dashboard-sync-cloud-light.png"
+            darkSrc="/assets/screenshots/dashboard-sync-cloud-dark.png"
+            alt="Dashboard Sync & Cloud tab showing Local Folder, WebDAV / Nextcloud, and Cloud Sync settings"
+          />
+          <figcaption>
+            Unified Sync &amp; Cloud panel for Local Folder, Nextcloud / WebDAV, and Self-Hosted
+            Cloud targets with live connection status.
+          </figcaption>
+        </figure>
+      </section>
 
       <section className="page-section">
         <h2 className="page-section-title">Nextcloud / WebDAV Sync</h2>

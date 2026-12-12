@@ -2175,6 +2175,78 @@ body.note-shaded .window-resize-handle.resize-se {
   transition: background-color var(--motion-duration) var(--motion-ease);
 }
 
+[data-pointer-scroll-focus]:focus {
+  outline: none;
+}
+
+/* Floating Selection Formatting Toolbar */
+.selection-format-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1250;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px;
+  border-radius: 9px;
+  background: var(--note-menu-bg);
+  border: 1px solid var(--note-menu-border);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px) scale(0.96);
+  transition: opacity 130ms var(--motion-ease),
+              transform 130ms var(--motion-ease),
+              visibility 130ms var(--motion-ease);
+}
+
+#note-card.theme-dark .selection-format-toolbar {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.selection-format-toolbar.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.sel-tb-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--note-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--motion-hover-duration) var(--motion-hover-ease),
+              color var(--motion-hover-duration) var(--motion-hover-ease);
+}
+
+.sel-tb-btn:hover {
+  background: var(--note-hover);
+}
+
+.sel-tb-btn.active {
+  background: var(--note-accent);
+  color: #ffffff;
+}
+
+.sel-tb-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--note-menu-border);
+}
+
 /* Inline code & fenced code blocks */
 .note-editor-host .ProseMirror code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -2352,6 +2424,50 @@ body.note-shaded .window-resize-handle.resize-se {
   padding: 2px 7px;
   font-size: 14px;
   line-height: 1.1;
+}
+
+.dropdown.dropdown-unpinned {
+  display: contents;
+}
+
+.dropdown-menu.detached-anchor {
+  position: fixed;
+  top: 42px;
+  right: 10px;
+  left: auto;
+  z-index: 2600;
+}
+
+.toolbar-unpin-popover {
+  position: fixed;
+  z-index: 2700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #2c2c34;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease);
+}
+
+.toolbar-unpin-popover:hover {
+  background: rgba(255, 122, 0, 0.12);
+  color: #e65c00;
+}
+
+.toolbar-unpin-popover.dark {
+  background: rgba(34, 34, 42, 0.96);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f0f0f4;
 }
 
 @media (prefers-reduced-motion: reduce) {

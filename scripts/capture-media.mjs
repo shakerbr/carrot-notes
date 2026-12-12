@@ -41,7 +41,7 @@ const SAMPLE_NOTES = [
     content: [
       '- [x] Tags & multi-reminders',
       '- [x] Nextcloud / WebDAV sync',
-      '- [ ] ==Ship v0.3.0== release',
+      '- [ ] ==Ship v0.4.0== release',
       '- [ ] Post on **r/linux** & r/selfhosted',
     ].join('\n'),
     theme: 'theme-orange',
@@ -149,6 +149,8 @@ function makeSettings(themeMode) {
     autosave: true,
     autosaveInterval: 5,
     startOnBoot: true,
+    enableSelectionToolbar: true,
+    localSnapshots: { enabled: true, intervalMinutes: 5, maxCount: 25, onDelete: true },
     globalReadOnly: false,
     defaultReadOnly: false,
     defaultColor: 'theme-orange',
@@ -287,8 +289,16 @@ function buildInitScript(themeMode, pinnedTools = { save: true, lock: true, aot:
         invoke: async (cmd) => {
           if (cmd === 'load_notes') return localStorage.getItem('carrotnotes_notes');
           if (cmd === 'load_settings') return localStorage.getItem('carrotnotes_settings');
-          if (cmd === 'get_app_info') return { version: '0.3.0', dataDir: '~/.config/com.shakerbr.carrotnotes' };
-          if (cmd === 'check_for_updates') return { updateAvailable: false, currentVersion: '0.3.0', latestVersion: '0.3.0' };
+          if (cmd === 'get_app_info') return { version: '0.4.0', dataDir: '~/.config/com.shakerbr.carrotnotes' };
+          if (cmd === 'check_for_updates') return { updateAvailable: false, currentVersion: '0.4.0', latestVersion: '0.4.0' };
+          if (cmd === 'list_local_snapshots') {
+            const now = Date.now();
+            return JSON.stringify([
+              { filename: 'snapshot-latest.json', createdAt: now - 1000 * 60 * 4, noteCount: 5, sizeBytes: 18420, previewTitles: ['Weekly Sprint', 'Quick Shortcuts', 'Weekend Reading'] },
+              { filename: 'snapshot-prev.json', createdAt: now - 1000 * 60 * 42, noteCount: 5, sizeBytes: 17910, previewTitles: ['Weekly Sprint', 'Product Ideas', 'Platform QA'] },
+              { filename: 'snapshot-earlier.json', createdAt: now - 1000 * 60 * 185, noteCount: 4, sizeBytes: 14280, previewTitles: ['Weekly Sprint', 'Quick Shortcuts'] },
+            ]);
+          }
           if (cmd === 'get_autostart_enabled') return true;
           if (cmd === 'test_local_sync_dir') return 'Local folder is accessible';
           if (cmd === 'webdav_test_connection') return 'Connected to WebDAV folder';
@@ -511,8 +521,8 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(150);
     await snap(page.cdp, 5);
 
-    // Type "v0.3.0" in note find bar (active unchecked line)
-    const noteQ = 'v0.3.0';
+    // Type "v0.4.0" in note find bar (active unchecked line)
+    const noteQ = 'v0.4.0';
     for (let i = 1; i <= noteQ.length; i++) {
       const sub = noteQ.slice(0, i);
       await evalJs(page.cdp, `(() => {
@@ -596,9 +606,25 @@ async function main() {
       await sleep(250);
       await capturePng(page.cdp, `dashboard-sync-cloud-${mode}.png`);
 
+      // Scroll to Local Snapshots section for dedicated Backups & Snapshots screenshot
+      await evalJs(page.cdp, `(() => {
+        const el = document.getElementById('snapshots-count-badge')?.closest('.settings-card, .sync-section, .card') || document.getElementById('snapshots-count-badge');
+        if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
+      })()`);
+      await sleep(250);
+      await capturePng(page.cdp, `dashboard-backups-${mode}.png`);
+
       await evalJs(page.cdp, `document.querySelector('button[data-tab="tab-preferences"]').click()`);
       await sleep(250);
       await capturePng(page.cdp, `dashboard-preferences-${mode}.png`);
+
+      // Open Global Command Palette (Ctrl+K) on My Notes tab
+      await evalJs(page.cdp, `(() => {
+        document.querySelector('button[data-tab="tab-notes"]').click();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true }));
+      })()`);
+      await sleep(250);
+      await capturePng(page.cdp, `command-palette-${mode}.png`);
 
       await closePage(browserPort, page);
     }
@@ -643,6 +669,35 @@ async function main() {
       })()`);
       await sleep(250);
       await capturePng(page.cdp, 'note-reminders-tags.png');
+      await closePage(browserPort, page);
+    }
+
+    // 2c. Floating Selection Formatting Toolbar screenshot (2x HiDPI)
+    {
+      const page = await openFreshPage(
+        browserPort,
+        `${baseUrl}/note.html?id=note-shortcuts`,
+        360,
+        360,
+        2,
+        buildInitScript('light')
+      );
+      await evalJs(page.cdp, `document.getElementById('save-btn')?.classList.remove('unsaved')`);
+      // Double-click "highlight" natively via CDP so ProseMirror focuses, selects the word, and shows the floating toolbar
+      const pt = await evalJs(page.cdp, `(() => {
+        const el = document.querySelector('.ProseMirror mark') || document.querySelector('.ProseMirror em');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`);
+      if (pt) {
+        await page.cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+        await page.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+        await page.cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 2 });
+        await page.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 2 });
+      }
+      await sleep(350);
+      await capturePng(page.cdp, 'note-selection-toolbar.png');
       await closePage(browserPort, page);
     }
 

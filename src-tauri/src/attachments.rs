@@ -708,4 +708,35 @@ mod tests {
 
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn embed_and_extract_attachments_round_trip_for_remote_sync() {
+        let src_dir = temp_dir("embed_src");
+        let dst_dir = temp_dir("embed_dst");
+        let fake_png = b"\x89PNG\r\n\x1a\nremote-sync-payload";
+        let data_url = format!("data:image/png;base64,{}", base64_encode(fake_png));
+        let filename = save_attachment(&src_dir, "note_sync", "pic.png", &data_url).unwrap();
+
+        let notes_json = serde_json::json!([
+            {
+                "id": "note_sync",
+                "title": "Synced",
+                "content": format!("See ![pic]({})", filename)
+            }
+        ])
+        .to_string();
+
+        let embedded = embed_referenced_attachments_in_notes_json(&src_dir, &notes_json).unwrap();
+        let mut embedded_val: Vec<serde_json::Value> = serde_json::from_str(&embedded).unwrap();
+        assert!(embedded_val[0].get("attachments").is_some());
+
+        extract_and_strip_embedded_attachments(&dst_dir, &mut embedded_val);
+        assert!(embedded_val[0].get("attachments").is_none());
+
+        let restored = read_attachment_data_url(&dst_dir, "note_sync", &filename).unwrap();
+        assert_eq!(restored, data_url);
+
+        let _ = fs::remove_dir_all(&src_dir);
+        let _ = fs::remove_dir_all(&dst_dir);
+    }
 }
