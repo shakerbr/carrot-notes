@@ -14,7 +14,14 @@
   }
 
   // src/js/shared/pointer-scroll.js
-  function findScrollableAncestor(startNode, dy, dx) {
+  function isTextInputOrEditor(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (el.isContentEditable) return true;
+    return !!el.closest?.('[contenteditable="true"]');
+  }
+  function findScrollableAncestor(startNode, dy = 1, dx = 0) {
     let el = startNode && startNode.nodeType === 1 ? startNode : startNode?.parentElement;
     while (el && el !== document.documentElement && el !== document.body) {
       const style = window.getComputedStyle(el);
@@ -27,21 +34,63 @@
     }
     return null;
   }
+  function focusScrollerSilently(scroller) {
+    if (!scroller || scroller === document.activeElement) return;
+    if (!scroller.hasAttribute("tabindex")) {
+      scroller.setAttribute("tabindex", "-1");
+    }
+    scroller.setAttribute("data-pointer-scroll-focus", "true");
+    try {
+      scroller.focus({ preventScroll: true });
+    } catch (_) {
+    }
+  }
   function normalizeWheelDelta(delta, deltaMode, pageSize) {
     if (deltaMode === 1) return delta * 32;
     if (deltaMode === 2) return delta * pageSize;
     return delta;
   }
+  var pointerScrollInitialized = false;
   function initPointerScroll() {
+    if (pointerScrollInitialized) return;
+    pointerScrollInitialized = true;
     let lastPointerX = null;
     let lastPointerY = null;
+    let lastSyncedScroller = null;
+    const syncFocusToHoveredScroller = (x, y) => {
+      const active = document.activeElement;
+      if (isTextInputOrEditor(active)) return;
+      const hoveredEl = document.elementFromPoint(x, y);
+      if (!hoveredEl) return;
+      const hoveredScroller = findScrollableAncestor(hoveredEl, 1, 1);
+      if (!hoveredScroller) return;
+      if (hoveredScroller === lastSyncedScroller && hoveredScroller === active) return;
+      if (active && hoveredScroller.contains(active) && active !== document.body) {
+        lastSyncedScroller = hoveredScroller;
+        return;
+      }
+      lastSyncedScroller = hoveredScroller;
+      focusScrollerSilently(hoveredScroller);
+    };
     const trackPointer = (e) => {
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
+      syncFocusToHoveredScroller(e.clientX, e.clientY);
     };
     document.addEventListener("pointermove", trackPointer, { passive: true, capture: true });
     document.addEventListener("mousemove", trackPointer, { passive: true, capture: true });
     document.addEventListener(
+      "click",
+      () => {
+        requestAnimationFrame(() => {
+          if (lastPointerX !== null && lastPointerY !== null) {
+            syncFocusToHoveredScroller(lastPointerX, lastPointerY);
+          }
+        });
+      },
+      { passive: true, capture: true }
+    );
+    window.addEventListener(
       "wheel",
       (e) => {
         if (e.defaultPrevented || e.ctrlKey) return;
@@ -60,7 +109,7 @@
         e.preventDefault();
         hoveredScroller.scrollBy({ top: dy, left: dx, behavior: "instant" });
       },
-      { passive: false }
+      { passive: false, capture: true }
     );
   }
 

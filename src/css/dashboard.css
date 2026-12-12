@@ -2964,6 +2964,10 @@ body.dark-mode #snapshots-list::-webkit-scrollbar-thumb {
   white-space: nowrap;
 }
 
+[data-pointer-scroll-focus]:focus {
+  outline: none;
+}
+
 .cp-scope-bar {
   display: flex;
   align-items: center;

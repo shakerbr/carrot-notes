@@ -60,7 +60,17 @@ function switchTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach((el) => {
     el.classList.toggle('active', el.dataset.tab === tabId);
   });
-  document.getElementById(tabId)?.classList.add('active');
+  const activeTab = document.getElementById(tabId);
+  if (activeTab) {
+    activeTab.classList.add('active');
+    if (!activeTab.hasAttribute('tabindex')) {
+      activeTab.setAttribute('tabindex', '-1');
+    }
+    activeTab.setAttribute('data-pointer-scroll-focus', 'true');
+    try {
+      activeTab.focus({ preventScroll: true });
+    } catch (_) {}
+  }
 }
 
 function openShortcutsModal() {
