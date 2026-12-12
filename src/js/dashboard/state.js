@@ -32,6 +32,8 @@ export const state = {
     theme: 'system',
     dashboardAlwaysOnTop: false,
     startOnBoot: false,
+    startInTray: false,
+    notesInTaskbar: true,
     globalShortcut: {
       enabled: false,
       shortcut: 'Alt+Shift+N',

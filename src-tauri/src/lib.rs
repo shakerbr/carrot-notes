@@ -1036,19 +1036,17 @@ fn present_window_on_top(
     let _ = window.set_focus();
 }
 
+fn read_setting_bool(app: &tauri::AppHandle, key: &str, default: bool) -> bool {
+    get_settings_path(app)
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|val| val.get(key).and_then(|v| v.as_bool()))
+        .unwrap_or(default)
+}
+
 fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
-    let Ok(path) = get_settings_path(app) else {
-        return false;
-    };
-    let Ok(raw) = fs::read_to_string(path) else {
-        return false;
-    };
-    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return false;
-    };
-    val.get("dashboardAlwaysOnTop")
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
+    read_setting_bool(app, "dashboardAlwaysOnTop", false)
 }
 
 /// Show, unminimize, and raise the dashboard window cleanly on the current workspace.
@@ -1095,6 +1093,7 @@ async fn open_note_window(
     always_on_top: Option<bool>,
 ) -> Result<(), String> {
     let label = format!("note_{}", id);
+    let skip_taskbar = !read_setting_bool(&app_handle, "notesInTaskbar", true);
     let prefs = resolve_note_window_prefs(&app_handle, &id, x, y, width, height, always_on_top);
 
     // If the window already exists, pull it to the current workspace at its position, raise cleanly, and apply always-on-top
@@ -1104,6 +1103,9 @@ async fn open_note_window(
         win.run_on_main_thread(move || {
             let was_visible = win_clone.is_visible().unwrap_or(false);
             let _ = win_clone.set_min_size(Some(note_min_size()));
+            let _ = win_clone.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_taskbar_visibility(&win_clone, skip_taskbar);
             if !was_visible {
                 apply_note_geometry(&win_clone, prefs);
             }
@@ -1132,6 +1134,7 @@ async fn open_note_window(
     .background_color(Color(0, 0, 0, 0))
     .resizable(true)
     .visible(false)
+    .skip_taskbar(skip_taskbar)
     .on_page_load(move |window, payload| {
         if payload.event() != PageLoadEvent::Finished {
             return;
@@ -1153,6 +1156,8 @@ async fn open_note_window(
 
     #[cfg(target_os = "linux")]
     linux_windowing::configure_transparent_window(&win);
+    #[cfg(target_os = "linux")]
+    linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
 
     // Hook window destruction to update status in notes.json and notify dashboard
     let app_handle_clone = app_handle.clone();
@@ -2222,8 +2227,23 @@ pub fn run() {
                 #[cfg(target_os = "linux")]
                 linux_windowing::configure_transparent_window(&window);
 
-                if load_dashboard_always_on_top(app.handle()) {
-                    let _ = apply_always_on_top(&window, true, None);
+                // Tray-only mode: when "Show Windows in Taskbar" is off, keep every
+                // app window (dashboard included) out of the taskbar
+                let skip_taskbar = !read_setting_bool(app.handle(), "notesInTaskbar", true);
+                if skip_taskbar {
+                    let _ = window.set_skip_taskbar(true);
+                    #[cfg(target_os = "linux")]
+                    linux_windowing::configure_taskbar_visibility(&window, true);
+                }
+
+                // The "main" window is created hidden (tauri.conf.json); show it unless
+                // the user opted to start minimized to the system tray
+                if !read_setting_bool(app.handle(), "startInTray", false) {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                    if load_dashboard_always_on_top(app.handle()) {
+                        let _ = apply_always_on_top(&window, true, None);
+                    }
                 }
 
                 let window_clone = window.clone();
