@@ -1,0 +1,73 @@
+name: Bug Report
+description: Report a crash, visual glitch, or unexpected behavior in Carrot Notes
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please check the [FAQ](https://carrot-notes.spidrahub.com/docs/faq) and [existing issues](https://github.com/shakerbr/carrot-notes/issues) first.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this reliably?
+      placeholder: |
+        1. Open Carrot Notes
+        2. Click '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Carrot Notes version
+      description: Found in Preferences -> About
+      placeholder: "e.g. 0.4.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux (Wayland)
+        - Linux (X11)
+        - Windows 11
+        - Windows 10
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Distro / Desktop Environment & Install Method
+      description: e.g. Ubuntu 24.04 (GNOME, .deb), Arch (KDE, AppImage), Windows (.exe), macOS (.dmg)
+      placeholder: "e.g. Fedora 41 (KDE Plasma, .rpm)"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, logs, or extra context
+      description: Attach screenshots or paste relevant terminal/console output if available.

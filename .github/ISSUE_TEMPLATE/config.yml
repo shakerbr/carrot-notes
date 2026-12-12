@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation & FAQ
+    url: https://carrot-notes.spidrahub.com/docs
+    about: Guides for installation, editor features, command palette, sync, backups, and troubleshooting.
+  - name: GitHub Discussions
+    url: https://github.com/shakerbr/carrot-notes/discussions
+    about: Ask questions, share setups, and discuss ideas with the community.
