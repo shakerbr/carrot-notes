@@ -81,6 +81,17 @@ const CarrotShortcuts = Extension.create({
       tr.scrollIntoView();
       view.dispatch(tr);
 
+      // Force browser caret repaint so the blink cycle resets to solid-visible
+      // immediately (matching native Enter across a new <p> block).
+      try {
+        const domSel = window.getSelection();
+        if (domSel && domSel.rangeCount > 0) {
+          const range = domSel.getRangeAt(0).cloneRange();
+          domSel.removeAllRanges();
+          domSel.addRange(range);
+        }
+      } catch (_) {}
+
       requestAnimationFrame(() => {
         try {
           const coords = view.coordsAtPos(view.state.selection.head);
