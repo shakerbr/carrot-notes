@@ -322,7 +322,7 @@ fn read_snapshot_config(app_handle: &tauri::AppHandle) -> snapshots::SnapshotCon
             cfg.enabled = enabled;
         }
         if let Some(mins) = obj.get("intervalMinutes").and_then(|v| v.as_u64()) {
-            cfg.interval_secs = mins.clamp(1, 1440) * 60;
+            cfg.interval_secs = mins.clamp(1, 10080) * 60;
         }
         if let Some(max_c) = obj.get("maxCount").and_then(|v| v.as_u64()) {
             cfg.max_count = (max_c as usize).clamp(1, 200);
@@ -2357,16 +2357,7 @@ async fn pick_sync_directory(
     }
 }
 
-#[tauri::command]
-fn open_external_url(url: String) -> Result<(), String> {
-    let trimmed = url.trim();
-    if !(trimmed.starts_with("https://")
-        || trimmed.starts_with("http://")
-        || trimmed.starts_with("mailto:"))
-    {
-        return Err("Unsupported URL scheme".to_string());
-    }
-
+fn open_target_in_os(target: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         let try_spawn = |program: &str, args: &[&str]| -> Result<(), std::io::Error> {
@@ -2382,21 +2373,21 @@ fn open_external_url(url: String) -> Result<(), String> {
             cmd.spawn().map(|_| ())
         };
 
-        try_spawn("gio", &["open", trimmed])
-            .or_else(|_| try_spawn("xdg-open", &[trimmed]))
-            .map_err(|e| format!("Failed to open URL: {}", e))
+        try_spawn("gio", &["open", target])
+            .or_else(|_| try_spawn("xdg-open", &[target]))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
 
     #[cfg(target_os = "macos")]
     {
         std::process::Command::new("open")
-            .arg(trimmed)
+            .arg(target)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("Failed to open URL: {}", e))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
 
     #[cfg(target_os = "windows")]
@@ -2404,15 +2395,58 @@ fn open_external_url(url: String) -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         std::process::Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
+            .args(["/C", "start", "", target])
             .creation_flags(CREATE_NO_WINDOW)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("Failed to open URL: {}", e))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
+}
+
+#[tauri::command]
+fn open_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<(), String> {
+    if !attachments::is_valid_attachment_filename(&filename) {
+        return Err("Invalid attachment filename".to_string());
+    }
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let path = attachments::note_attachments_dir(&config_dir, &note_id)?.join(&filename);
+    if !path.is_file() {
+        return Err("Attachment file not found".to_string());
+    }
+    open_target_in_os(&path.to_string_lossy())
+}
+
+#[tauri::command]
+fn focus_open_note_windows(app_handle: tauri::AppHandle) -> Result<usize, String> {
+    let mut focused = 0usize;
+    for (label, win) in app_handle.webview_windows() {
+        if label.starts_with("note_") {
+            win.unminimize().ok();
+            win.show().ok();
+            win.set_focus().ok();
+            focused += 1;
+        }
+    }
+    Ok(focused)
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://")
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("mailto:"))
+    {
+        return Err("Unsupported URL scheme".to_string());
+    }
+    open_target_in_os(trimmed)
 }
 
 fn register_global_shortcut_inner(
@@ -2916,6 +2950,8 @@ pub fn run() {
             delete_note_attachment,
             save_note_attachment_from_path,
             pick_and_save_note_attachment,
+            open_note_attachment,
+            focus_open_note_windows,
             send_reminder_notification
         ])
         .run(tauri::generate_context!())

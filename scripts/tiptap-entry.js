@@ -298,8 +298,23 @@ const CarrotImage = Node.create({
       };
       applySrc(rawSrc);
 
-      img.addEventListener('click', () => {
-        wrap.classList.toggle('is-expanded');
+      img.title = 'Click to preview · Double-click to open full size';
+      img.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+      });
+      img.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.__carrotPreviewImage === 'function') {
+          window.__carrotPreviewImage(img.src, rawSrc, img.alt || rawSrc);
+        } else {
+          wrap.classList.toggle('is-expanded');
+        }
+      });
+      img.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.__carrotOpenImageExternal?.(rawSrc);
       });
 
       const removeBtn = document.createElement('button');

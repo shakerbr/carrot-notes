@@ -243,7 +243,26 @@ function initDashboard() {
     toggleDashboardAlwaysOnTop,
     createLocalSnapshotNow,
     syncLocalNow,
+    syncAllNow: () => {
+      if (state.settings.localSync?.enabled) syncLocalNow();
+      if (state.settings.webdavSync?.enabled) syncWebdavNow();
+      if (state.settings.cloudSync?.enabled) syncCloudNow();
+    },
+    toggleTheme: () => {
+      const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+      document.querySelector(`.theme-segment[data-theme="${next}"]`)?.click();
+    },
+    toggleReadOnlyMode: () => {
+      const el = document.getElementById('read-only-mode-toggle');
+      if (el) {
+        el.checked = !el.checked;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    },
     exportNotesZip,
+    importNotesZip,
+    exportMarkdownFolder,
+    importMarkdownFolder,
     openShortcutsModal,
     checkForUpdates: () => document.getElementById('check-updates-btn')?.click(),
   });

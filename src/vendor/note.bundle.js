@@ -2280,6 +2280,113 @@
   function isImagePath(filePath) {
     return typeof filePath === "string" && IMAGE_FILE_EXT_RE.test(filePath.trim());
   }
+  function normalizePastedFilePath(rawLine) {
+    let line = (rawLine || "").trim();
+    if (!line || line.startsWith("#")) return null;
+    if (line.startsWith('"') && line.endsWith('"') || line.startsWith("'") && line.endsWith("'")) {
+      line = line.slice(1, -1).trim();
+    }
+    if (/^file:\/\//i.test(line)) {
+      let decoded = line.replace(/^file:\/\/localhost/i, "").replace(/^file:\/\//i, "");
+      try {
+        decoded = decodeURIComponent(decoded);
+      } catch (_) {
+      }
+      if (/^\/[A-Za-z]:[\\/]/.test(decoded)) {
+        decoded = decoded.slice(1);
+      }
+      line = decoded;
+    }
+    const isAbsLocalPath = line.startsWith("/") || /^[A-Za-z]:[\\/]/.test(line);
+    if (!isAbsLocalPath || !isImagePath(line)) return null;
+    return line;
+  }
+  function extractLocalImagePathsFromText(text) {
+    if (!text || typeof text !== "string") return [];
+    const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+    if (rawLines.length === 0) return [];
+    const paths = [];
+    for (const line of rawLines) {
+      const normalized = normalizePastedFilePath(line);
+      if (!normalized) return [];
+      paths.push(normalized);
+    }
+    return paths;
+  }
+  function closeImageLightbox() {
+    const existing = document.getElementById("carrot-image-lightbox");
+    if (existing) existing.remove();
+  }
+  window.__carrotOpenImageExternal = async function openCarrotImageExternal(rawFilename) {
+    if (!rawFilename || !invoke || !state.noteData?.id) return;
+    if (rawFilename.startsWith("data:") || rawFilename.startsWith("blob:")) return;
+    try {
+      await invoke("open_note_attachment", {
+        noteId: state.noteData.id,
+        filename: rawFilename
+      });
+    } catch (err) {
+      console.warn("Failed to open image externally:", rawFilename, err);
+    }
+  };
+  window.__carrotPreviewImage = function previewCarrotImage(displaySrc, rawFilename, alt) {
+    if (!displaySrc) return;
+    closeImageLightbox();
+    const overlay = document.createElement("div");
+    overlay.id = "carrot-image-lightbox";
+    overlay.className = "carrot-image-lightbox";
+    const img = document.createElement("img");
+    img.className = "carrot-lightbox-img";
+    img.src = displaySrc;
+    img.alt = alt || "Image preview";
+    const bar = document.createElement("div");
+    bar.className = "carrot-lightbox-bar";
+    const caption = document.createElement("span");
+    caption.className = "carrot-lightbox-caption";
+    caption.textContent = alt || rawFilename || "Image";
+    const actions = document.createElement("div");
+    actions.className = "carrot-lightbox-actions";
+    if (invoke && state.noteData?.id && rawFilename && !rawFilename.startsWith("data:") && !rawFilename.startsWith("blob:")) {
+      const openExtBtn = document.createElement("button");
+      openExtBtn.type = "button";
+      openExtBtn.className = "carrot-lightbox-btn";
+      openExtBtn.textContent = "Open Full Size";
+      openExtBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.__carrotOpenImageExternal?.(rawFilename);
+      });
+      actions.appendChild(openExtBtn);
+    }
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "carrot-lightbox-btn carrot-lightbox-close";
+    closeBtn.textContent = "\xD7";
+    closeBtn.title = "Close preview (Esc)";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeImageLightbox();
+    });
+    actions.appendChild(closeBtn);
+    bar.appendChild(caption);
+    bar.appendChild(actions);
+    overlay.appendChild(img);
+    overlay.appendChild(bar);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target === img) {
+        closeImageLightbox();
+      }
+    });
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeImageLightbox();
+        document.removeEventListener("keydown", onEsc, true);
+      }
+    };
+    document.addEventListener("keydown", onEsc, true);
+    document.body.appendChild(overlay);
+  };
   function insertImageIntoEditor(src, alt = "image") {
     if (!src || !state.noteEditor || isReadOnly()) return;
     state.noteEditor.chain().focus().insertContent({ type: "image", attrs: { src, alt } }).run();
@@ -2387,6 +2494,18 @@
           e.preventDefault();
           e.stopPropagation();
           imageFiles.forEach((f) => attachImageFileToEditor(f));
+          return;
+        }
+        const uriPaths = extractLocalImagePathsFromText(dt.getData("text/uri-list"));
+        const plainPaths = uriPaths.length > 0 ? uriPaths : extractLocalImagePathsFromText(dt.getData("text/plain"));
+        if (plainPaths.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          (async () => {
+            for (const p of plainPaths) {
+              await attachImagePathToEditor(p);
+            }
+          })();
         }
       },
       true

@@ -487,10 +487,13 @@
         <p class="restore-hint">Rolling local backups of your notes for 1-click rollback. Your current notes are always saved first before restoring.</p>
 
         <div class="snapshot-auto-settings">
-          <label class="snapshot-toggle-row">
-            <span>Auto-save snapshots</span>
-            <input type="checkbox" id="snapshots-auto-toggle" checked />
-          </label>
+          <div class="toggle-container snapshot-toggle-container">
+            <span class="toggle-label">Auto-save snapshots</span>
+            <label class="switch">
+              <input type="checkbox" id="snapshots-auto-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
           <div class="snapshot-auto-grid">
             <div class="form-group" style="margin-bottom: 0;">
               <label for="snapshots-interval-select">INTERVAL</label>
@@ -500,6 +503,9 @@
                 <option value="30">Every 30 min</option>
                 <option value="60">Every 1 hour</option>
                 <option value="360">Every 6 hours</option>
+                <option value="720">Every 12 hours</option>
+                <option value="1440">Every 1 day</option>
+                <option value="10080">Every 1 week</option>
               </select>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
@@ -512,10 +518,13 @@
               </select>
             </div>
           </div>
-          <label class="snapshot-toggle-row">
-            <span>Snapshot before deleting a note</span>
-            <input type="checkbox" id="snapshots-on-delete-toggle" checked />
-          </label>
+          <div class="toggle-container snapshot-toggle-container snapshot-toggle-divider">
+            <span class="toggle-label">Snapshot before deleting a note</span>
+            <label class="switch">
+              <input type="checkbox" id="snapshots-on-delete-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
         </div>
 
         <div class="portability-grid" style="margin-bottom: 10px;">
