@@ -150,6 +150,7 @@
     typingTimer: null,
     isAlwaysOnTop: false,
     isLocked: false,
+    isShaded: false,
     isWindowDragging: false,
     settings: {
       defaultSize: { width: 280, height: 300 },
@@ -159,6 +160,11 @@
       autosaveInterval: 5,
       readOnlyMode: false,
       defaultReadOnly: false,
+      enableShadeMode: true,
+      enableChecklistProgress: true,
+      defaultChecklistProgress: true,
+      showArchiveInNoteMenu: true,
+      closeNoteOnArchive: true,
       customFonts: [],
       customFontSizes: [],
       colors: [
@@ -1149,7 +1155,8 @@
     const countEl = document.getElementById("note-rem-bar-count");
     const reminders = getNoteReminders();
     const hasAny = reminders.length > 0;
-    if (dotEl) dotEl.style.display = hasAny ? "inline-block" : "none";
+    if (dotEl) dotEl.style.display = "none";
+    document.querySelector('#carrot-menu [data-carrot-action="reminder"]')?.classList.toggle("active", hasAny);
     if (clearBtn) clearBtn.style.display = hasAny ? "inline-flex" : "none";
     if (countEl) {
       countEl.textContent = String(reminders.length);
@@ -1437,7 +1444,8 @@
     find: false,
     save: true,
     lock: true,
-    aot: true
+    aot: true,
+    shade: false
   };
   function loadPinnedTools() {
     try {
@@ -1484,6 +1492,18 @@
       document.getElementById("lock-btn")?.click();
     } else if (action === "aot") {
       document.getElementById("always-top-btn")?.click();
+    } else if (action === "shade") {
+      if (typeof window.__carrotToggleShade === "function") {
+        window.__carrotToggleShade();
+      }
+    } else if (action === "checklist-bar") {
+      if (typeof window.__carrotToggleChecklistBar === "function") {
+        window.__carrotToggleChecklistBar();
+      }
+    } else if (action === "archive") {
+      if (typeof window.__carrotToggleArchive === "function") {
+        window.__carrotToggleArchive();
+      }
     } else if (action === "close") {
       if (appWindow) appWindow.close();
     }
@@ -1818,14 +1838,230 @@
   }
   function updateAlwaysOnTopUI() {
     const alwaysTopBtn = document.getElementById("always-top-btn");
-    if (!alwaysTopBtn) return;
-    alwaysTopBtn.classList.toggle("active", !!state.isAlwaysOnTop);
+    if (alwaysTopBtn) {
+      alwaysTopBtn.classList.toggle("active", !!state.isAlwaysOnTop);
+    }
+    document.querySelector('#carrot-menu [data-carrot-action="aot"]')?.classList.toggle("active", !!state.isAlwaysOnTop);
+  }
+  function updateArchiveMenuUI() {
+    const row = document.getElementById("carrot-archive-row");
+    const label = document.getElementById("carrot-archive-label");
+    const hint = document.getElementById("carrot-archive-hint");
+    if (!row) return;
+    const showRow = state.settings.showArchiveInNoteMenu !== false;
+    const isArchived = !!state.noteData?.archived;
+    row.style.display = showRow ? "" : "none";
+    row.classList.toggle("active", isArchived);
+    if (label) {
+      label.textContent = isArchived ? "Unarchive Note" : "Archive Note";
+    }
+    if (hint) {
+      hint.style.display = !isArchived && state.settings.closeNoteOnArchive !== false ? "" : "none";
+    }
+  }
+  function isShadeFeatureEnabled() {
+    return state.settings.enableShadeMode !== false;
+  }
+  function isChecklistFeatureEnabled() {
+    if (state.settings.enableChecklistProgress !== void 0) {
+      return state.settings.enableChecklistProgress !== false;
+    }
+    return state.settings.showChecklistProgress !== false;
+  }
+  function isChecklistBarEnabled() {
+    if (!isChecklistFeatureEnabled()) return false;
+    if (state.noteData && typeof state.noteData.showChecklistProgress === "boolean") {
+      return state.noteData.showChecklistProgress;
+    }
+    return state.settings.defaultChecklistProgress !== false;
+  }
+  function getLinkHintText() {
+    if (isReadOnly()) return "Click to open link";
+    const isMac = !!(navigator.platform && /mac/i.test(navigator.platform));
+    return isMac ? "\u2318+Click to open link" : "Ctrl+Click to open link";
+  }
+  function updateShadeUI() {
+    const noteCardEl = document.getElementById("note-card");
+    const shadeBtn = document.getElementById("shade-btn");
+    const shadeRow = document.getElementById("carrot-shade-row");
+    const shadeLabel = document.getElementById("carrot-shade-label");
+    const enabled = isShadeFeatureEnabled();
+    const shaded = enabled && !!state.isShaded;
+    if (shadeRow) {
+      shadeRow.style.display = enabled ? "" : "none";
+      shadeRow.classList.toggle("active", shaded);
+    }
+    if (enabled) {
+      applyPinnedToolsUI();
+    } else if (shadeBtn) {
+      shadeBtn.style.display = "none";
+    }
+    if (shadeLabel) {
+      shadeLabel.textContent = shaded ? "Expand Note" : "Roll Up Note";
+    }
+    noteCardEl?.classList.toggle("shaded", shaded);
+    document.body.classList.toggle("note-shaded", shaded);
+    if (shadeBtn) {
+      shadeBtn.classList.toggle("active", shaded);
+      shadeBtn.title = shaded ? "Expand note (double-click header)" : "Roll up note (double-click header)";
+      shadeBtn.setAttribute("aria-label", shaded ? "Expand note" : "Roll up note");
+      shadeBtn.innerHTML = shaded ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+    }
+    updateChecklistBar();
+  }
+  function showNoteToast(message) {
+    const toastEl = document.getElementById("format-toast");
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastEl._hideTimer);
+    toastEl._hideTimer = setTimeout(() => toastEl.classList.remove("show"), 1500);
+  }
+  function updateChecklistBar() {
+    const bar = document.getElementById("checklist-bar");
+    const fill = document.getElementById("checklist-bar-fill");
+    const text = document.getElementById("checklist-bar-text");
+    const clearBtn = document.getElementById("checklist-clear-btn");
+    const editorHost = document.getElementById("editor-host");
+    const checklistRow = document.getElementById("carrot-checklist-row");
+    const featureEnabled = isChecklistFeatureEnabled();
+    const enabled = isChecklistBarEnabled();
+    if (checklistRow) {
+      checklistRow.style.display = featureEnabled ? "" : "none";
+      checklistRow.classList.toggle("active", enabled);
+    }
+    if (!bar || !editorHost) return;
+    if (state.isShaded || !enabled) {
+      bar.style.display = "none";
+      return;
+    }
+    const items = editorHost.querySelectorAll('li[data-type="taskItem"]');
+    const total = items.length;
+    if (total === 0) {
+      bar.style.display = "none";
+      return;
+    }
+    let done = 0;
+    items.forEach((item) => {
+      if (item.getAttribute("data-checked") === "true") done += 1;
+    });
+    bar.style.display = "flex";
+    const pct = Math.round(done / total * 100);
+    if (fill) fill.style.width = `${pct}%`;
+    if (text) text.textContent = `${done}/${total} done`;
+    if (clearBtn) {
+      clearBtn.style.display = done > 0 && !isReadOnly() ? "inline-flex" : "none";
+    }
+  }
+  function clearCompletedChecklistItems() {
+    if (isReadOnly() || !state.noteEditor) return;
+    const { state: edState, view } = state.noteEditor;
+    const ranges = [];
+    edState.doc.descendants((node, pos) => {
+      if (node.type.name === "taskItem" && node.attrs?.checked) {
+        ranges.push({ from: pos, to: pos + node.nodeSize });
+        return false;
+      }
+      return true;
+    });
+    if (ranges.length === 0) return;
+    let tr = edState.tr;
+    for (let i = ranges.length - 1; i >= 0; i -= 1) {
+      tr = tr.delete(ranges[i].from, ranges[i].to);
+    }
+    view.dispatch(tr);
+    syncEditorContent();
+    updateChecklistBar();
+    showNoteToast(`Cleared ${ranges.length} completed item${ranges.length === 1 ? "" : "s"}`);
+  }
+  function extractUrlAtPoint(clientX, clientY) {
+    let node = null;
+    let offset = 0;
+    if (document.caretPositionFromPoint) {
+      const pos = document.caretPositionFromPoint(clientX, clientY);
+      if (pos) {
+        node = pos.offsetNode;
+        offset = pos.offset;
+      }
+    } else if (document.caretRangeFromPoint) {
+      const range = document.caretRangeFromPoint(clientX, clientY);
+      if (range) {
+        node = range.startContainer;
+        offset = range.startOffset;
+      }
+    }
+    if (!node || node.nodeType !== Node.TEXT_NODE) return null;
+    const text = node.textContent || "";
+    const urlRegex = /https?:\/\/[^\s<>()"']+/gi;
+    let match;
+    while ((match = urlRegex.exec(text)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      if (offset >= start && offset <= end) {
+        return match[0].replace(/[.,;:!?)\]]+$/, "");
+      }
+    }
+    return null;
+  }
+  function handleEditorLinkClick(e) {
+    const anchor = e.target?.closest?.("a[href]");
+    const modPressed = e.ctrlKey || e.metaKey;
+    const allowClick = modPressed || isReadOnly();
+    let url = null;
+    if (anchor) {
+      const href = anchor.getAttribute("href") || "";
+      if (/^https?:\/\//i.test(href)) {
+        if (allowClick) {
+          url = href;
+        } else {
+          e.preventDefault();
+          showNoteToast(getLinkHintText());
+          return;
+        }
+      }
+    } else if (allowClick) {
+      url = extractUrlAtPoint(e.clientX, e.clientY);
+    }
+    if (url && invoke) {
+      e.preventDefault();
+      e.stopPropagation();
+      invoke("open_external_url", { url }).catch((err) => {
+        console.error("open_external_url failed:", err);
+      });
+      showNoteToast("Opening link\u2026");
+    }
+  }
+  function handleEditorLinkHover(e) {
+    const hintEl = document.getElementById("link-hover-hint");
+    const editorHost = document.getElementById("editor-host");
+    if (!hintEl || !editorHost) return;
+    const anchor = e.target?.closest?.("a[href]");
+    let hoveredUrl = null;
+    if (anchor && /^https?:\/\//i.test(anchor.getAttribute("href") || "")) {
+      hoveredUrl = anchor.getAttribute("href");
+    } else {
+      hoveredUrl = extractUrlAtPoint(e.clientX, e.clientY);
+    }
+    if (hoveredUrl) {
+      editorHost.classList.add("url-hover");
+      hintEl.textContent = getLinkHintText();
+      hintEl.style.display = "block";
+    } else {
+      editorHost.classList.remove("url-hover");
+      hintEl.style.display = "none";
+    }
+  }
+  function hideLinkHoverHint() {
+    const hintEl = document.getElementById("link-hover-hint");
+    const editorHost = document.getElementById("editor-host");
+    if (hintEl) hintEl.style.display = "none";
+    if (editorHost) editorHost.classList.remove("url-hover");
   }
   function updateReadOnlyUI() {
-    const readOnlyActive = isReadOnly();
+    const readOnlyActive2 = isReadOnly();
     const noteTitleInput = document.getElementById("note-title-input");
     const lockBtn = document.getElementById("lock-btn");
-    if (readOnlyActive) {
+    if (readOnlyActive2) {
       setEditorEditable(false);
       if (noteTitleInput) noteTitleInput.disabled = true;
       lockBtn?.classList.add("active");
@@ -1858,11 +2094,16 @@
       `;
       }
     }
+    document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle("active", readOnlyActive2);
+    const lockHint = document.getElementById("carrot-lock-hint");
+    if (lockHint) lockHint.style.display = state.settings.readOnlyMode ? "" : "none";
     updateFormatStates();
+    updateChecklistBar();
   }
   function onEditorDocChanged() {
     if (isReadOnly() || !state.noteData) return;
     state.noteData.content = getEditorContent();
+    updateChecklistBar();
     if (state.settings.autosave) {
       scheduleAutosave();
     } else {
@@ -1957,6 +2198,20 @@
       applyEditorTypography();
       buildColorDropdownMenu();
       applyColor(state.noteData.theme || state.settings.defaultColor || "theme-orange");
+      if (!isShadeFeatureEnabled() && state.isShaded) {
+        state.isShaded = false;
+        state.noteData.shaded = false;
+        if (invoke) {
+          invoke("set_note_shaded", {
+            shaded: false,
+            expandedHeight: state.noteData.height || state.settings.defaultSize?.height || 300
+          }).catch(console.error);
+        }
+        persistNotes();
+      }
+      updateShadeUI();
+      updateChecklistBar();
+      updateArchiveMenuUI();
     }
   }
   window.applyColor = applyColor;
@@ -1974,10 +2229,16 @@
       const dragHeader = document.getElementById("drag-header");
       dragHeader?.addEventListener("mousedown", (e) => {
         if (!e.target.closest(".no-drag")) {
+          if (e.detail >= 2) return;
           state.isWindowDragging = true;
           const sel = window.getSelection();
           if (sel) sel.removeAllRanges();
           appWindow.startDragging();
+        }
+      });
+      dragHeader?.addEventListener("dblclick", (e) => {
+        if (!e.target.closest(".no-drag") && isShadeFeatureEnabled()) {
+          toggleShadeMode();
         }
       });
       document.addEventListener("mouseup", () => {
@@ -1985,6 +2246,66 @@
       });
       setupWindowResizeHandles(appWindow);
     }
+    async function toggleShadeMode() {
+      if (!state.noteData || !isShadeFeatureEnabled()) return;
+      const nextShaded = !state.isShaded;
+      if (nextShaded && appWindow) {
+        try {
+          const size = await appWindow.innerSize();
+          const scale = typeof appWindow.scaleFactor === "function" ? await appWindow.scaleFactor() || 1 : 1;
+          const currentH = Math.round(size.height / scale);
+          if (currentH >= 200) {
+            state.noteData.height = currentH;
+          }
+        } catch (_) {
+        }
+      }
+      state.isShaded = nextShaded;
+      state.noteData.shaded = nextShaded;
+      updateShadeUI();
+      if (invoke) {
+        invoke("set_note_shaded", {
+          shaded: nextShaded,
+          expandedHeight: state.noteData.height || state.settings.defaultSize?.height || 300
+        }).catch((err) => console.error("set_note_shaded failed:", err));
+      }
+      persistNotes();
+    }
+    window.__carrotToggleShade = toggleShadeMode;
+    window.__carrotToggleChecklistBar = () => {
+      if (!state.noteData || !isChecklistFeatureEnabled()) return;
+      state.noteData.showChecklistProgress = !isChecklistBarEnabled();
+      updateChecklistBar();
+      persistNotes();
+    };
+    window.__carrotToggleArchive = () => {
+      if (!state.noteData) return;
+      const nextArchived = !state.noteData.archived;
+      state.noteData.archived = nextArchived;
+      if (nextArchived) {
+        state.noteData.pinned = false;
+        if (state.settings.closeNoteOnArchive !== false) {
+          state.noteData.isOpen = false;
+        }
+      }
+      updateArchiveMenuUI();
+      persistNotes();
+      if (nextArchived && state.settings.closeNoteOnArchive !== false && appWindow) {
+        setTimeout(() => appWindow.close(), 60);
+      } else {
+        showNoteToast(nextArchived ? "Note archived" : "Note unarchived");
+      }
+    };
+    document.getElementById("shade-btn")?.addEventListener("click", () => {
+      toggleShadeMode();
+    });
+    document.getElementById("checklist-clear-btn")?.addEventListener("click", () => {
+      clearCompletedChecklistItems();
+    });
+    const editorHostEl = document.getElementById("editor-host");
+    editorHostEl?.addEventListener("click", handleEditorLinkClick);
+    editorHostEl?.addEventListener("mousemove", handleEditorLinkHover);
+    editorHostEl?.addEventListener("mouseleave", hideLinkHoverHint);
     document.getElementById("always-top-btn")?.addEventListener("click", () => {
       state.isAlwaysOnTop = !state.isAlwaysOnTop;
       if (state.noteData) state.noteData.alwaysOnTop = state.isAlwaysOnTop;
@@ -2131,6 +2452,9 @@
     updateReadOnlyUI();
     state.isAlwaysOnTop = state.noteData.alwaysOnTop || false;
     updateAlwaysOnTopUI();
+    state.isShaded = !!state.noteData.shaded;
+    updateShadeUI();
+    updateArchiveMenuUI();
     buildColorDropdownMenu();
     setupDropdowns();
     refreshTagsUI();
@@ -2164,6 +2488,10 @@
           if (updatedNote.isTemporary !== state.noteData.isTemporary) {
             state.noteData.isTemporary = updatedNote.isTemporary;
             updateTemporaryIndicator();
+          }
+          if (Boolean(updatedNote.archived) !== Boolean(state.noteData.archived)) {
+            state.noteData.archived = Boolean(updatedNote.archived);
+            updateArchiveMenuUI();
           }
           const incomingTags = Array.isArray(updatedNote.tags) ? updatedNote.tags : [];
           const currentTags = Array.isArray(state.noteData.tags) ? state.noteData.tags : [];
@@ -2226,7 +2554,9 @@
           state.noteData.x = Math.round(pos.x / scale);
           state.noteData.y = Math.round(pos.y / scale);
           state.noteData.width = Math.round(size.width / scale);
-          state.noteData.height = Math.round(size.height / scale);
+          if (!state.isShaded) {
+            state.noteData.height = Math.round(size.height / scale);
+          }
           persistNoteGeometry();
         }, 300);
       };
@@ -2237,7 +2567,11 @@
       state.noteEditor.view.dom.addEventListener("focus", updateFormatStates);
       state.noteEditor.view.dom.addEventListener("blur", updateFormatStates);
     }
+    document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle("active", readOnlyActive);
+    const lockHintInit = document.getElementById("carrot-lock-hint");
+    if (lockHintInit) lockHintInit.style.display = state.settings.readOnlyMode ? "" : "none";
     updateFormatStates();
+    updateChecklistBar();
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initNoteWindow);

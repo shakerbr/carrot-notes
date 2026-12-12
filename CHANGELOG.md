@@ -10,12 +10,26 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
-- **Start Minimized to Tray** toggle in Preferences — launch directly into the system tray while floating notes still restore
-- **Show Windows in Taskbar** toggle in Preferences — hide dashboard and note windows from the taskbar/pager for a tray-only workflow
+- **Roll-Up / Shade mode** on floating notes — double-click a note's header or use the Carrot (logo) menu (pinnable to the titlebar) to roll a note up into a compact header strip while preserving its expanded height, with a global enable/disable toggle in Preferences
+- **Clickable URLs inside notes** — `Ctrl+Click` / `⌘+Click` (or single-click in Read-Only mode) any link or plain-text URL to open it in your default browser, with a floating hover hint pill
+- **Checklist progress bar & Clear completed** — floating notes with checklists show a live completion bar (`done/total`) and a one-click **Clear completed** action, with global enable/disable, default-for-new-notes preference, and per-note Carrot menu toggle
+- **Dedicated Archive view & actions** — archive/unarchive notes from note cards, right-click menu, or the Carrot (logo) menu, with a dedicated **Archive** view toggle in the dashboard stats bar, plus **Show Archive in Note Menu** and conditional **Close Note When Archived** preferences
+- **Keyboard Shortcuts cheat sheet** — click the `?` header button or press `?` in the dashboard for a platform-aware shortcuts reference modal
+- **Start Minimized to Tray** with 3-way target selector (`Dashboard` | `Notes` | `Both`) — choose whether startup minimizes the dashboard, keeps previously open note windows closed, or starts completely silent in the tray
+- **Default Always on Top** preference — automatically pin newly created notes Always on Top
+- **Show Windows in Taskbar** toggle in Preferences — hide dashboard and note windows from the taskbar/pager, applied live to all already-open windows without restarting (including Linux GTK/XWayland live remap)
+
+### Changed
+
+- **Redesigned Preferences page** — organized into clean cards with a top quick-filter pill bar (`All | General | Notes | Defaults | Fonts | Colors`), sub-group separators under **Note Behavior & Features**, compact rows, and a refined **Global Hotkey** configuration panel
+- **Reorganized Carrot (logo) menu** — grouped into 4 clean sections (**Actions**, **Organize**, **View & Window**, **Lifecycle**) with accent-highlighted active icons, contextual hints (`Close`, `Strict`, `Dbl-Click`), and a scroll height guard for compact notes
+- **Synced note card & context menu icons** — replaced the Float Note checkbox icon with matching pop-out / close-window icons across cards and context menus
+- **UI polish & motion** — removed glow effects and button hover-raise jumps, fixed hover-in/hover-out symmetry and icon transition sync across dashboard tabs, buttons, and note menus
 
 ### Fixed
 
-- Note windows persist changes against the on-disk notes file instead of stale in-window copies
+- Note windows persist changes against the on-disk notes file instead of stale in-window copies (PR #3)
+- Live taskbar visibility toggle on Linux XWayland/GTK now updates already-mapped windows immediately while preserving window position and Always-on-Top state
 
 ---
 

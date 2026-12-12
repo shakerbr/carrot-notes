@@ -891,8 +891,40 @@ fn set_always_on_top(
     apply_always_on_top(&window, always_on_top, note_id.as_deref())
 }
 
+#[tauri::command]
+fn set_all_windows_skip_taskbar(
+    app_handle: tauri::AppHandle,
+    skip_taskbar: bool,
+) -> Result<(), String> {
+    let dashboard_aot = load_dashboard_always_on_top(&app_handle);
+    for (label, win) in app_handle.webview_windows() {
+        let win_clone = win.clone();
+        let note_id = label.strip_prefix("note_").map(|s| s.to_string());
+        let note_aot = note_id
+            .as_deref()
+            .and_then(|id| load_note_window_prefs(&app_handle, id))
+            .and_then(|p| p.always_on_top)
+            .unwrap_or(false);
+        let should_aot = if label == "main" {
+            dashboard_aot
+        } else {
+            note_aot
+        };
+        let _ = win.run_on_main_thread(move || {
+            let _ = win_clone.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::apply_taskbar_visibility_live(&win_clone, skip_taskbar);
+            if should_aot {
+                let _ = apply_always_on_top(&win_clone, true, note_id.as_deref());
+            }
+        });
+    }
+    Ok(())
+}
+
 const NOTE_MIN_WIDTH: f64 = 240.0;
 const NOTE_MIN_HEIGHT: f64 = 280.0;
+const NOTE_SHADED_HEIGHT: f64 = 48.0;
 
 fn app_window_icon() -> Option<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))
@@ -900,8 +932,38 @@ fn app_window_icon() -> Option<tauri::image::Image<'static>> {
         .ok()
 }
 
-fn note_min_size() -> tauri::Size {
-    tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT))
+fn note_min_size_for(shaded: bool) -> tauri::Size {
+    let min_h = if shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        NOTE_MIN_HEIGHT
+    };
+    tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, min_h))
+}
+
+#[tauri::command]
+fn set_note_shaded(
+    window: tauri::WebviewWindow,
+    shaded: bool,
+    expanded_height: Option<f64>,
+) -> Result<(), String> {
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let current_w = window
+        .inner_size()
+        .map(|s| (s.width as f64 / scale).max(NOTE_MIN_WIDTH))
+        .unwrap_or(280.0);
+    let target_h = if shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        expanded_height.unwrap_or(300.0).max(NOTE_MIN_HEIGHT)
+    };
+    let _ = window.set_min_size(Some(note_min_size_for(shaded)));
+    window
+        .set_size(tauri::Size::Logical(tauri::LogicalSize::new(
+            current_w, target_h,
+        )))
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Clone, Copy)]
@@ -911,6 +973,7 @@ struct NoteWindowPrefs {
     width: f64,
     height: f64,
     always_on_top: bool,
+    shaded: bool,
 }
 
 fn load_default_note_size(app_handle: &tauri::AppHandle) -> (f64, f64) {
@@ -942,6 +1005,7 @@ struct StoredNoteWindowPrefs {
     width: Option<f64>,
     height: Option<f64>,
     always_on_top: Option<bool>,
+    shaded: Option<bool>,
 }
 
 fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<StoredNoteWindowPrefs> {
@@ -960,6 +1024,7 @@ fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<Sto
             width: note.get("width").and_then(|v| v.as_f64()),
             height: note.get("height").and_then(|v| v.as_f64()),
             always_on_top: note.get("alwaysOnTop").and_then(|v| v.as_bool()),
+            shaded: note.get("shaded").and_then(|v| v.as_bool()),
         })
 }
 
@@ -981,10 +1046,15 @@ fn resolve_note_window_prefs(
         .or_else(|| stored.as_ref().and_then(|s| s.width))
         .unwrap_or(default_w)
         .max(NOTE_MIN_WIDTH);
-    let resolved_h = height
-        .or_else(|| stored.as_ref().and_then(|s| s.height))
-        .unwrap_or(default_h)
-        .max(NOTE_MIN_HEIGHT);
+    let resolved_shaded = stored.as_ref().and_then(|s| s.shaded).unwrap_or(false);
+    let resolved_h = if resolved_shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        height
+            .or_else(|| stored.as_ref().and_then(|s| s.height))
+            .unwrap_or(default_h)
+            .max(NOTE_MIN_HEIGHT)
+    };
     let resolved_aot = always_on_top
         .or_else(|| stored.as_ref().and_then(|s| s.always_on_top))
         .unwrap_or(false);
@@ -995,11 +1065,12 @@ fn resolve_note_window_prefs(
         width: resolved_w,
         height: resolved_h,
         always_on_top: resolved_aot,
+        shaded: resolved_shaded,
     }
 }
 
 fn apply_note_geometry(win: &tauri::WebviewWindow, prefs: NoteWindowPrefs) {
-    let _ = win.set_min_size(Some(note_min_size()));
+    let _ = win.set_min_size(Some(note_min_size_for(prefs.shaded)));
     let _ = win.set_size(tauri::Size::Logical(tauri::LogicalSize::new(
         prefs.width,
         prefs.height,
@@ -1045,6 +1116,15 @@ fn read_setting_bool(app: &tauri::AppHandle, key: &str, default: bool) -> bool {
         .unwrap_or(default)
 }
 
+fn read_setting_str(app: &tauri::AppHandle, key: &str, default: &str) -> String {
+    get_settings_path(app)
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|val| val.get(key).and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .unwrap_or_else(|| default.to_string())
+}
+
 fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
     read_setting_bool(app, "dashboardAlwaysOnTop", false)
 }
@@ -1052,9 +1132,13 @@ fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
 /// Show, unminimize, and raise the dashboard window cleanly on the current workspace.
 fn focus_main_window(app: &tauri::AppHandle) {
     let aot = load_dashboard_always_on_top(app);
+    let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
+            let _ = win.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
             present_window_on_top(&win, true, None);
             if aot {
                 let _ = apply_always_on_top(&win, true, None);
@@ -1102,7 +1186,7 @@ async fn open_note_window(
         let id_clone = id.clone();
         win.run_on_main_thread(move || {
             let was_visible = win_clone.is_visible().unwrap_or(false);
-            let _ = win_clone.set_min_size(Some(note_min_size()));
+            let _ = win_clone.set_min_size(Some(note_min_size_for(prefs.shaded)));
             let _ = win_clone.set_skip_taskbar(skip_taskbar);
             #[cfg(target_os = "linux")]
             linux_windowing::configure_taskbar_visibility(&win_clone, skip_taskbar);
@@ -1119,6 +1203,11 @@ async fn open_note_window(
 
     let window_title = format!("CarrotNote|{}", id);
     let reveal_id = id.clone();
+    let min_h = if prefs.shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        NOTE_MIN_HEIGHT
+    };
 
     let mut win_builder = tauri::WebviewWindowBuilder::new(
         &app_handle,
@@ -1127,7 +1216,7 @@ async fn open_note_window(
     )
     .title(&window_title)
     .inner_size(prefs.width, prefs.height)
-    .min_inner_size(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT)
+    .min_inner_size(NOTE_MIN_WIDTH, min_h)
     .decorations(false)
     .transparent(true)
     .shadow(cfg!(not(target_os = "windows")))
@@ -1324,6 +1413,14 @@ fn get_autostart_enabled(app_handle: tauri::AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 fn set_autostart_enabled(app_handle: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    #[cfg(debug_assertions)]
+    if enabled {
+        return Err(
+            "Start on Boot cannot be enabled from a debug/dev build; enable it from the installed app."
+                .to_string(),
+        );
+    }
+
     let autolaunch = app_handle.autolaunch();
     if enabled {
         autolaunch.enable().map_err(|e| e.to_string())?;
@@ -2237,8 +2334,10 @@ pub fn run() {
                 }
 
                 // The "main" window is created hidden (tauri.conf.json); show it unless
-                // the user opted to start minimized to the system tray
-                if !read_setting_bool(app.handle(), "startInTray", false) {
+                // the user opted to start minimized to the system tray (for dashboard or both)
+                let start_in_tray = read_setting_bool(app.handle(), "startInTray", false);
+                let tray_mode = read_setting_str(app.handle(), "startInTrayMode", "both");
+                if !(start_in_tray && tray_mode != "notes") {
                     let _ = window.show();
                     let _ = window.set_focus();
                     if load_dashboard_always_on_top(app.handle()) {
@@ -2276,6 +2375,8 @@ pub fn run() {
             check_for_updates,
             install_update,
             set_always_on_top,
+            set_all_windows_skip_taskbar,
+            set_note_shaded,
             open_note_window,
             reveal_note_window,
             close_note_window,

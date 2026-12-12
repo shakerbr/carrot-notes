@@ -68,6 +68,34 @@ pub fn configure_taskbar_visibility(window: &tauri::WebviewWindow, skip_taskbar:
     }
 }
 
+/// Apply taskbar visibility live to an already-mapped window. On GNOME/Mutter
+/// and KWin over X11/XWayland, dynamic `_NET_WM_STATE_SKIP_TASKBAR` changes are
+/// often ignored by the dock until the window is unmapped and remapped.
+pub fn apply_taskbar_visibility_live(window: &tauri::WebviewWindow, skip_taskbar: bool) {
+    let Ok(gtk_window) = window.gtk_window() else {
+        return;
+    };
+    let was_visible = gtk_window.is_visible();
+    let saved_pos = if was_visible {
+        current_logical_position(window)
+    } else {
+        None
+    };
+
+    gtk_window.set_skip_taskbar_hint(skip_taskbar);
+    gtk_window.set_skip_pager_hint(skip_taskbar);
+
+    if was_visible {
+        gtk_window.hide();
+        gtk_window.set_skip_taskbar_hint(skip_taskbar);
+        gtk_window.set_skip_pager_hint(skip_taskbar);
+        gtk_window.show();
+        if let Some((px, py)) = saved_pos {
+            gtk_window.move_(px.round() as i32, py.round() as i32);
+        }
+    }
+}
+
 fn x11_server_time(gdk_window: &gtk::gdk::Window) -> Option<u32> {
     if gdk_window.display().type_().name() != "GdkX11Display" {
         return None;
