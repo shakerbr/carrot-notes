@@ -87,7 +87,7 @@ carrot-notes/
 2. **Verify locally** — run `npm run build:vendor`, `npm run test:js`, `cargo clippy -- -D warnings`, and `cargo test`
 3. **Match existing style** — naming, formatting, and patterns in surrounding code
 4. **No unrelated changes** — avoid drive-by refactors in the same PR
-5. **Update docs (GitHub + Website)** — if features, shortcuts, preferences, or install steps change, update both the repo docs (`README.md`, `CHANGELOG.md`, `docs/`) and the matching website docs (`website/src/app/docs/`, `website/src/app/changelog/page.tsx`)
+5. **Update docs (GitHub + Website)** — if features, shortcuts, preferences, or install steps change, update both the repo docs (`README.md`, `CHANGELOG.md`, `docs/`) and the matching website docs (`website/src/app/docs/`, `website/src/app/changelog/page.tsx`). For releases, follow [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) and run `npm run check:release`.
 
 ### Commit messages
 

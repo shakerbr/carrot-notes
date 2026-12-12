@@ -35,5 +35,6 @@ The full interactive documentation hub lives at **[carrot-notes.spidrahub.com/do
 
 - [CLOUD-SYNC.md](CLOUD-SYNC.md) — Self-hosted Cloud Sync HTTP API specification & note schema
 - [WAYLAND.md](WAYLAND.md) — Linux Wayland & X11 windowing, transparency, and global hotkey notes
+- [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) — Living release delivery checklist (enforced in CI via `npm run check:release`)
 - [../CONTRIBUTING.md](../CONTRIBUTING.md) — Local development setup, tests, and PR guidelines
 - [../CHANGELOG.md](../CHANGELOG.md) — Full version release history
