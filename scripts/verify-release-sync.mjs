@@ -83,6 +83,13 @@ check(
   `website/src/app/changelog/page.tsx is missing "<h2>${version}</h2>"`
 );
 
+const flatpakMetainfo = readText("packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml");
+check(
+  flatpakMetainfo.includes(`version="${version}"`),
+  `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml has release ${version}`,
+  `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml is missing release version="${version}"`
+);
+
 // 4. Cloudflare CSS cache-buster includes SITE.version
 const layoutTsx = readText("website/src/app/layout.tsx");
 check(

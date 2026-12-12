@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.shakerbr.CarrotNotes</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Carrot Notes</name>
+  <summary>Fast, local-first floating desktop sticky notes with Markdown</summary>
+  <developer id="io.github.shakerbr">
+    <name>Shaker Br</name>
+  </developer>
+
+  <description>
+    <p>
+      Carrot Notes is a fast, local-first desktop sticky notes application built with Rust
+      and Tauri. Keep floating notes pinned on your desktop with a rich visual editor,
+      plain Markdown storage, inline images, tags, reminders, rollback snapshots, and
+      optional self-hosted sync.
+    </p>
+    <ul>
+      <li>Frameless floating sticky notes with Roll-Up/Shade mode, Always on Top, and custom themes</li>
+      <li>Rich visual Markdown editor with Floating Selection Toolbar, checklists, code blocks, and inline images</li>
+      <li>Dashboard with formatted preview cards, Global Command Palette, tags, and multi-reminders</li>
+      <li>Local Auto-Save Snapshots with 1-click rollback and symmetric .zip and Markdown import/export</li>
+      <li>Optional two-way sync via Local Folder, native Nextcloud/WebDAV, or self-hosted Docker server</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.shakerbr.CarrotNotes.desktop</launchable>
+
+  <url type="homepage">https://carrot-notes.spidrahub.com</url>
+  <url type="bugtracker">https://github.com/shakerbr/carrot-notes/issues</url>
+  <url type="vcs-browser">https://github.com/shakerbr/carrot-notes</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#fff2e6</color>
+    <color type="primary" scheme_preference="dark">#2d2d35</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Dashboard with formatted note cards, tags, search, and quick actions</caption>
+      <image>https://carrot-notes.spidrahub.com/assets/screenshots/dashboard-my-notes-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dark mode dashboard with rich note previews</caption>
+      <image>https://carrot-notes.spidrahub.com/assets/screenshots/dashboard-my-notes-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Global Command Palette with scoped search prefixes and quick actions</caption>
+      <image>https://carrot-notes.spidrahub.com/assets/screenshots/command-palette-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Floating sticky note with selection formatting toolbar and checklists</caption>
+      <image>https://carrot-notes.spidrahub.com/assets/screenshots/note-selection-toolbar-light.png</image>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Utility</category>
+    <category>TextEditor</category>
+  </categories>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.4.0" date="2026-12-12">
+      <url type="details">https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.0</url>
+      <description>
+        <p>Floating Selection Formatting Toolbar, rich formatted Dashboard cards, pinnable titlebar style controls, modular Rust backend, and expanded test suite.</p>
+      </description>
+    </release>
+    <release version="0.3.4" date="2026-12-12">
+      <url type="details">https://github.com/shakerbr/carrot-notes/releases/tag/v0.3.4</url>
+      <description>
+        <p>Inline images with per-note bundle folders and lightbox, Global Command Palette, Local Auto-Save Snapshots with 1-click rollback, and inline/fenced code blocks.</p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-12-11">
+      <description>
+        <p>Tags, multi-reminders, symmetric .zip and Markdown import/export, Nextcloud/WebDAV sync, conflict resolution UI, and cross-platform packaging.</p>
+      </description>
+    </release>
+    <release version="0.2.1" date="2026-06-20" />
+  </releases>
+</component>

@@ -1,6 +1,6 @@
 # CarrotNotes Flatpak Packaging
 
-This directory contains the Linux Flatpak manifest and AppStream metadata for `com.shakerbr.carrotnotes`.
+This directory contains the Linux Flatpak manifest and AppStream metadata for `io.github.shakerbr.CarrotNotes`.
 
 ## Local Build & Install
 
@@ -18,15 +18,15 @@ This directory contains the Linux Flatpak manifest and AppStream metadata for `c
 
    ```bash
    cd packaging/flatpak
-   flatpak-builder --user --install --force-clean build-dir com.shakerbr.carrotnotes.yml
+   flatpak-builder --user --install --force-clean build-dir io.github.shakerbr.CarrotNotes.yml
    ```
 
 3. Run:
 
    ```bash
-   flatpak run com.shakerbr.carrotnotes
+   flatpak run io.github.shakerbr.CarrotNotes
    ```
 
 ## Note on Flathub Submission
 
-For offline Flathub builds, generate `cargo-sources.json` using `flatpak-cargo-generator` and swap the `dir` source in `com.shakerbr.carrotnotes.yml` for a tagged release archive.
+For offline Flathub builds, generate `cargo-sources.json` using `flatpak-cargo-generator` and swap the `dir` source in `io.github.shakerbr.CarrotNotes.yml` for a tagged release archive.

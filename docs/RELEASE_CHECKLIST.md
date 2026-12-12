@@ -21,6 +21,7 @@
   - All 6 direct installer URLs (`deb`, `rpm`, `appImage`, `windowsExe`, `windowsMsi`, `macosDmg`)
 - [ ] Add dated release section to `CHANGELOG.md` (`## [X.Y.Z] - YYYY-MM-DD`).
 - [ ] Add matching release entry to `website/src/app/changelog/page.tsx` (`<h2>X.Y.Z</h2>` with `Latest` badge moved from previous release).
+- [ ] Add matching `<release version="X.Y.Z" date="YYYY-MM-DD">` entry to `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml` and validate with `appstreamcli validate --pedantic --no-net`.
 - [ ] Verify `website/src/app/layout.tsx` busts Cloudflare edge cache with `?v=${SITE.version}` on `main.css`.
 
 ## 3. Screenshots, GIFs & Documentation Sync
