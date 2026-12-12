@@ -30,7 +30,7 @@
     "@tiptap/markdown": "^3.27.1",
     "@tiptap/pm": "^3.27.1",
     "@tiptap/starter-kit": "^3.27.1",
-    "marked": "^15.0.12"
+    "marked": "^18.4.1"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.3",
