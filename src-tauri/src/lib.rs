@@ -7,7 +7,7 @@ use tauri::{
     webview::{Color, PageLoadEvent},
     Emitter, Manager,
 };
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use auto_launch::AutoLaunchBuilder;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -1403,12 +1403,73 @@ async fn sync_notes_to_cloud(
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
+fn normalize_windows_exe_path(path: &str) -> String {
+    if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{}", unc)
+    } else if let Some(stripped) = path.strip_prefix(r"\\?\") {
+        stripped.to_string()
+    } else {
+        path.to_string()
+    }
+}
+
+fn build_auto_launch(app_handle: &tauri::AppHandle) -> Result<auto_launch::AutoLaunch, String> {
+    let mut builder = AutoLaunchBuilder::new();
+    builder.set_app_name(&app_handle.package_info().name);
+
+    let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let exe_path = normalize_windows_exe_path(&current_exe.to_string_lossy());
+        builder.set_app_path(&exe_path);
+        // Always register under HKCU\Software\Microsoft\Windows\CurrentVersion\Run so
+        // enabling never requires elevation or gets stuck in HKLM after an installer launch.
+        builder.set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let exe_path = current_exe
+            .canonicalize()
+            .unwrap_or(current_exe)
+            .to_string_lossy()
+            .to_string();
+        builder.set_app_path(&exe_path);
+        builder.set_macos_launch_mode(auto_launch::MacOSLaunchMode::LaunchAgent);
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(appimage) = app_handle
+            .env()
+            .appimage
+            .and_then(|p| p.to_str().map(|s| s.to_string()))
+        {
+            builder.set_app_path(&appimage);
+        } else {
+            builder.set_app_path(&current_exe.to_string_lossy());
+        }
+        builder.set_linux_launch_mode(auto_launch::LinuxLaunchMode::XdgAutostart);
+    }
+
+    builder.build().map_err(|e| e.to_string())
+}
+
+#[cfg(not(debug_assertions))]
+fn refresh_autostart_if_enabled(app_handle: &tauri::AppHandle) {
+    if let Ok(autolaunch) = build_auto_launch(app_handle) {
+        if matches!(autolaunch.is_enabled(), Ok(true)) {
+            let _ = autolaunch.enable();
+        }
+    }
+}
+
 #[tauri::command]
 fn get_autostart_enabled(app_handle: tauri::AppHandle) -> Result<bool, String> {
-    app_handle
-        .autolaunch()
-        .is_enabled()
-        .map_err(|e| e.to_string())
+    let autolaunch = build_auto_launch(&app_handle)?;
+    autolaunch.is_enabled().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1421,11 +1482,15 @@ fn set_autostart_enabled(app_handle: tauri::AppHandle, enabled: bool) -> Result<
         );
     }
 
-    let autolaunch = app_handle.autolaunch();
+    let autolaunch = build_auto_launch(&app_handle)?;
     if enabled {
         autolaunch.enable().map_err(|e| e.to_string())?;
     } else {
-        autolaunch.disable().map_err(|e| e.to_string())?;
+        match autolaunch.disable() {
+            Err(auto_launch::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+            Ok(()) => {}
+        }
     }
     autolaunch.is_enabled().map_err(|e| e.to_string())
 }
@@ -2378,10 +2443,6 @@ pub fn run() {
             focus_main_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "linux")]
@@ -2521,6 +2582,12 @@ pub fn run() {
 
             // Restore saved global shortcut if enabled
             restore_saved_global_shortcut(app.handle());
+
+            // In release builds, refresh the OS autostart entry if already enabled so
+            // switching installers (e.g. MSI <-> NSIS on Windows, moved AppImage on Linux,
+            // or relocated .app on macOS) never leaves a stale boot path behind.
+            #[cfg(not(debug_assertions))]
+            refresh_autostart_if_enabled(app.handle());
 
             Ok(())
         })
@@ -2708,6 +2775,22 @@ mod tests {
         assert_eq!(
             select_release_asset(&assets, "dmg").map(|(n, _)| n),
             Some("carrotnotes_0.4.0_universal.dmg".to_string())
+        );
+    }
+
+    #[test]
+    fn normalize_windows_exe_path_strips_verbatim_prefixes() {
+        assert_eq!(
+            normalize_windows_exe_path(r"\\?\C:\Users\Shaker\AppData\Local\carrotnotes\carrotnotes.exe"),
+            r"C:\Users\Shaker\AppData\Local\carrotnotes\carrotnotes.exe"
+        );
+        assert_eq!(
+            normalize_windows_exe_path(r"\\?\UNC\server\share\carrotnotes.exe"),
+            r"\\server\share\carrotnotes.exe"
+        );
+        assert_eq!(
+            normalize_windows_exe_path(r"C:\Program Files\carrotnotes\carrotnotes.exe"),
+            r"C:\Program Files\carrotnotes\carrotnotes.exe"
         );
     }
 }

@@ -30,6 +30,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Fixed
 
+- **Start on Boot across Windows, Linux, and macOS** — switched Windows registration to `CurrentUser` (`HKCU\...\Run`, avoiding elevated-installer `HKLM` traps) with `\\?\` verbatim path stripping, added automatic startup path refresh in release builds so switching installers (MSI ↔ NSIS, moved AppImage, or relocated `.app`) never leaves a stale boot path, guarded debug/dev builds from overwriting OS autostart entries, and surfaced errors in Preferences instead of failing silently
 - Note windows persist changes against the on-disk notes file instead of stale in-window copies (PR #3)
 - Live taskbar visibility toggle on Linux XWayland/GTK now updates already-mapped windows immediately while preserving window position and Always-on-Top state
 
