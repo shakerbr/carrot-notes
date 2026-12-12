@@ -89,63 +89,78 @@ export function triggerSyncIfOnSave(notesJson) {
   }
 }
 
-export function persistNoteGeometry() {
-  let latestNotes = [];
-  try {
-    latestNotes = JSON.parse(localStorage.getItem('carrotnotes_notes') || '[]');
-  } catch (_) {
-    latestNotes = state.notes;
-  }
-
-  const idx = latestNotes.findIndex((n) => n.id === state.noteId);
-  if (idx === -1 || !state.noteData) return;
-
-  latestNotes[idx] = {
-    ...latestNotes[idx],
-    x: state.noteData.x,
-    y: state.noteData.y,
-    width: state.noteData.width,
-    height: state.noteData.height,
-  };
-
-  const notesJson = JSON.stringify(latestNotes);
-  localStorage.setItem('carrotnotes_notes', notesJson);
-
+// Read the latest notes from disk so saves never resurrect stale webview copies
+export async function loadLatestNotes() {
   if (invoke) {
-    invoke('save_notes', { notesJson }).catch(console.error);
+    try {
+      const notesJson = await invoke('load_notes');
+      return JSON.parse(notesJson || '[]');
+    } catch (e) {
+      console.error(e);
+    }
   }
+  try {
+    return JSON.parse(localStorage.getItem('carrotnotes_notes') || '[]');
+  } catch (_) {
+    return state.notes;
+  }
+}
+
+export function persistNoteGeometry() {
+  if (!state.noteData) return;
+  loadLatestNotes().then((latestNotes) => {
+    const idx = latestNotes.findIndex((n) => n.id === state.noteId);
+    if (idx === -1 || !state.noteData) return;
+
+    latestNotes[idx] = {
+      ...latestNotes[idx],
+      x: state.noteData.x,
+      y: state.noteData.y,
+      width: state.noteData.width,
+      height: state.noteData.height,
+    };
+
+    const notesJson = JSON.stringify(latestNotes);
+    localStorage.setItem('carrotnotes_notes', notesJson);
+
+    if (invoke) {
+      invoke('save_notes', { notesJson })
+        .then(() => {
+          if (emit) {
+            emit('notes-changed');
+          }
+        })
+        .catch(console.error);
+    }
+  });
 }
 
 export function persistNotes() {
   if (!state.noteData) return;
-  let latestNotes = [];
-  try {
-    latestNotes = JSON.parse(localStorage.getItem('carrotnotes_notes') || '[]');
-  } catch (_) {
-    latestNotes = state.notes;
-  }
+  loadLatestNotes().then((latestNotes) => {
+    if (!state.noteData) return;
+    const idx = latestNotes.findIndex((n) => n.id === state.noteId);
+    if (idx !== -1) {
+      latestNotes[idx] = state.noteData;
+    } else {
+      latestNotes.push(state.noteData);
+    }
 
-  const idx = latestNotes.findIndex((n) => n.id === state.noteId);
-  if (idx !== -1) {
-    latestNotes[idx] = state.noteData;
-  } else {
-    latestNotes.push(state.noteData);
-  }
+    const notesJson = JSON.stringify(latestNotes);
+    localStorage.setItem('carrotnotes_notes', notesJson);
 
-  const notesJson = JSON.stringify(latestNotes);
-  localStorage.setItem('carrotnotes_notes', notesJson);
+    triggerSyncIfOnSave(notesJson);
 
-  triggerSyncIfOnSave(notesJson);
-
-  if (invoke) {
-    invoke('save_notes', { notesJson })
-      .then(() => {
-        if (emit) {
-          emit('notes-changed');
-        }
-      })
-      .catch(console.error);
-  }
+    if (invoke) {
+      invoke('save_notes', { notesJson })
+        .then(() => {
+          if (emit) {
+            emit('notes-changed');
+          }
+        })
+        .catch(console.error);
+    }
+  });
 }
 
 export function saveNoteManual() {

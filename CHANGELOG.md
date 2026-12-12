@@ -8,6 +8,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Fixed
+
+- Note windows persist changes against the on-disk notes file instead of stale in-window copies
+
 ---
 
 ## [0.3.2] — 2026-12-12
