@@ -88,6 +88,31 @@ export default function EditorGuidePage() {
             <strong>Preferences → Note Behavior &amp; Features → Editor → Floating Selection Toolbar</strong>.
           </li>
         </ul>
+
+        <div className="docs-figure-grid">
+          <figure className="docs-figure">
+            <img
+              src="/assets/screenshots/note-selection-toolbar.png"
+              alt="Floating Selection Formatting Toolbar hovering over selected text in a dark floating note"
+              loading="lazy"
+            />
+            <figcaption>
+              Floating Selection Toolbar with Bold, Italic, Underline, Strikethrough, Highlight,
+              Inline Code, and Clear Formatting.
+            </figcaption>
+          </figure>
+          <figure className="docs-figure">
+            <img
+              src="/assets/screenshots/note-theme-carrot-orange.png"
+              alt="Floating sticky note with checklists, Caveat font, highlights, and pinned style controls"
+              loading="lazy"
+            />
+            <figcaption>
+              Interactive checklists, <code>==highlights==</code>, Caveat handwriting font, and
+              pinnable style controls.
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="section">

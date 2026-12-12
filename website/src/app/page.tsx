@@ -143,7 +143,7 @@ export default function HomePage() {
                   <rect x="2" y="3" width="20" height="14" rx="2" />
                   <path d="M8 21h8M12 17v4" />
                 </svg>
-                Linux-first
+                Linux · Windows · macOS
               </span>
             </div>
           </div>
@@ -341,9 +341,9 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Platform</span>
-            <h2 className="section-title">Linux-first, cross-platform ready</h2>
+            <h2 className="section-title">Verified on Linux, Windows &amp; macOS</h2>
             <p className="section-subtitle">
-              Built and verified on Linux with automated Windows and macOS installers on every release.
+              Built with Tauri and Rust — hardware-tested across all three desktop platforms with native installers on every release.
             </p>
           </div>
 
@@ -360,19 +360,23 @@ export default function HomePage() {
                 <tr>
                   <td><strong>Linux</strong></td>
                   <td className="status-primary">
-                    Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora
+                    Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland &amp; X11)
                   </td>
                   <td>.deb, .rpm, AppImage, Flatpak</td>
                 </tr>
                 <tr>
                   <td><strong>Windows</strong></td>
-                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
+                  <td className="status-primary">
+                    Verified — Windows 10 &amp; 11 (custom Update / Repair / Uninstall installer)
+                  </td>
                   <td>.exe (NSIS), .msi</td>
                 </tr>
                 <tr>
                   <td><strong>macOS</strong></td>
-                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
-                  <td>Universal .dmg (Apple Silicon + Intel)</td>
+                  <td className="status-primary">
+                    Verified — Apple Silicon &amp; Intel (Universal binary)
+                  </td>
+                  <td>Universal .dmg</td>
                 </tr>
               </tbody>
             </table>

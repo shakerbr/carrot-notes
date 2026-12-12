@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 export const metadata: Metadata = {
   title: "Quick Start & UI Tour",
@@ -38,6 +39,17 @@ export default function GettingStartedPage() {
             the tray icon to toggle the Dashboard.
           </li>
         </ul>
+
+        <figure className="docs-figure">
+          <img
+            src="/assets/screenshots/demo.gif"
+            alt="Carrot Notes interactive walkthrough showing Dashboard search, tag filtering, Carrot menu pinning, in-note find, and theme switching"
+          />
+          <figcaption>
+            Live walkthrough: Dashboard search, <code>#tag</code> filtering, Carrot logo menu &amp;
+            toolbar pinning, in-note find, and live theme switching.
+          </figcaption>
+        </figure>
       </section>
 
       <section className="section">
@@ -158,6 +170,29 @@ export default function GettingStartedPage() {
             due reminders trigger native desktop notifications.
           </li>
         </ul>
+
+        <div className="docs-figure-grid">
+          <figure className="docs-figure">
+            <ThemeScreenshot
+              lightSrc="/assets/screenshots/dashboard-my-notes-light.png"
+              darkSrc="/assets/screenshots/dashboard-my-notes-dark.png"
+              alt="Carrot Notes Dashboard showing rich formatted note cards, pinned notes, and #tag filters"
+            />
+            <figcaption>
+              Dashboard with rich Markdown preview cards, per-note fonts, and <code>#tag</code> filters.
+            </figcaption>
+          </figure>
+          <figure className="docs-figure">
+            <img
+              src="/assets/screenshots/note-reminders-tags.png"
+              alt="Floating sticky note with Tags bar and multiple Reminders picker open"
+              loading="lazy"
+            />
+            <figcaption>
+              Per-note Tags &amp; multi-Reminders picker with custom date/time scheduling.
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <section className="section">
@@ -196,6 +231,17 @@ export default function GettingStartedPage() {
             NSIS update), and macOS (<code>.dmg</code> download + Finder mount).
           </li>
         </ul>
+
+        <figure className="docs-figure">
+          <ThemeScreenshot
+            lightSrc="/assets/screenshots/dashboard-preferences-light.png"
+            darkSrc="/assets/screenshots/dashboard-preferences-dark.png"
+            alt="Carrot Notes Preferences tab with filter pills, appearance, global hotkey, and note defaults"
+          />
+          <figcaption>
+            Preferences tab with category filter pills for General, Notes, Defaults, Fonts, and Colors.
+          </figcaption>
+        </figure>
       </section>
 
       <nav className="docs-pager" aria-label="Pagination">
