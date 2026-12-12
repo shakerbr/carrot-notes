@@ -22,6 +22,8 @@
 <p align="center">
   <a href="https://carrot-notes.spidrahub.com"><strong>Website</strong></a>
   ·
+  <a href="https://carrot-notes.spidrahub.com/docs"><strong>Docs &amp; FAQ</strong></a>
+  ·
   <a href="https://github.com/shakerbr/carrot-notes/releases"><strong>Download</strong></a>
   ·
   <a href="#install"><strong>Install</strong></a>

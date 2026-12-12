@@ -990,6 +990,110 @@ a.btn-secondary:hover,
   font-size: 0.8125rem;
 }
 
+.docs-nav-group {
+  margin-bottom: 1.15rem;
+}
+
+.docs-nav-group:last-of-type {
+  margin-bottom: 0;
+}
+
+.docs-index-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.08rem;
+  color: var(--text);
+}
+
+.docs-kbd {
+  display: inline-block;
+  padding: 0.12rem 0.42rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg-subtle, rgba(0, 0, 0, 0.05));
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0 2rem;
+}
+
+.faq-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, var(--bg));
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.faq-item[open] {
+  border-color: var(--accent, #f06e10);
+}
+
+.faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.95rem 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: "+";
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--accent, #f06e10);
+  flex-shrink: 0;
+}
+
+.faq-item[open] summary::after {
+  content: "−";
+}
+
+.faq-answer {
+  padding: 0 1.15rem 1.05rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.faq-answer p {
+  margin: 0.5rem 0 0;
+}
+
+.faq-answer p:first-child {
+  margin-top: 0;
+}
+
+.docs-pager {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.docs-pager a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .footer-badge {
   display: inline-block;
   margin-top: 0.75rem;
