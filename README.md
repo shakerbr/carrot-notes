@@ -112,29 +112,27 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 ### Notes & editor
 
-- Independent floating note windows with custom right-click context menus
-- WYSIWYG editing — bold, italic, underline, strikethrough, **highlight**
+- Independent floating note windows with **Roll-Up / Shade mode** and custom right-click menus
+- WYSIWYG editing — bold, italic, underline, strikethrough, **highlight**, **inline code**, and **fenced code blocks**
+- **Floating Selection Formatting Toolbar** (`Ctrl+Shift+T`) for instant text styling
+- **Inline images & attachments** — paste, drag-and-drop, or pick (`Ctrl+Shift+I`) with in-note lightbox & OS viewer
 - **Tags & multi-reminders** per note with native desktop notifications
-- In-note find (`Ctrl+F`) with live match highlighting
-- Carrot note menu with customizable pin-to-toolbar actions
-- Bullets, numbered lists, and interactive checklists
-- Keyboard shortcuts (`Ctrl+B/I/U`, `Ctrl+Shift+X/H/L/O/C`, `Ctrl+F`, `Ctrl+S`)
-- Per-note themes (applied across menus & highlights), fonts, and sizes
-- Temporary notes, autosave/manual save, and read-only lock
+- Interactive checklists with live **completion progress bar**, bullets, numbered lists, and clickable URLs
+- In-note find (`Ctrl+F`), customizable pinnable toolbar buttons (`Change Color`, `Font Styles`, `Format Text` + shortcuts), and read-only lock
+- Per-note themes, custom fonts, saved geometry, and autosave/manual save
 
 </td>
 <td width="50%" valign="top">
 
 ### Dashboard & desktop
 
-- Instant full-text search & one-click `#tag` filtering
-- Always on Top toggle for both notes and the Dashboard
-- Custom global hotkey (create note or toggle dashboard)
-- In-app auto-updater with live download progress
-- Start on Boot & single-instance guard
-- System / Light / Dark appearance
-- System tray with pinned and recent notes
-- Saved window position and size per note
+- **Global Command Palette** (`Ctrl+K` or Global Hotkey) with Quick Actions and scope prefixes (`>`, `@`, `/`, `#`, `*`, `~`)
+- Rich note preview cards showing live formatting, inline images, checklists, and per-note fonts
+- Instant full-text search, one-click `#tag` filtering, pinned notes, and dedicated **Archive** view
+- Always on Top, **Start Minimized to Tray**, and live **Show Windows in Taskbar / Dock** toggle
+- Platform-aware Keyboard Shortcuts modal (`?`) & customizable Global Hotkey
+- Cross-platform in-app updater with live download progress (Linux, Windows, macOS)
+- Start on Boot, single-instance guard, and System / Light / Dark appearance
 
 </td>
 </tr>
@@ -143,20 +141,20 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 ### Sync & backup
 
-- **Local folder** — JSON backup + individual `.md` files
-- **Nextcloud / WebDAV** — native Rust WebDAV client with connection test
+- **Local Auto-Save Snapshots** — rolling backups with configurable intervals, retention cap, snapshot-aware image retention, and 1-click rollback
+- **Local folder sync** — JSON backup + per-note bundle folders (`<Title>__<id>/`) with images
+- **Nextcloud / WebDAV** — native Rust WebDAV client with attachment sync & cleanup
 - **Self-hosted Cloud** — REST API + optional Docker Compose server ([`sync-server/`](sync-server/))
 - **Conflict resolution modal** — side-by-side Keep Local / Keep Remote / Keep Both
-- **Import & Export** — `.zip` backup archives & plain Markdown (`.md`) folders
-- Manual, on-save, or scheduled sync + Restore from Sync + collapsible Danger Zone
+- **Import & Export** — `.zip` backup archives & plain Markdown (`.md`) folders with attachments
 
 </td>
 <td width="50%" valign="top">
 
 ### Data & privacy
 
-- Notes stored locally on your machine
-- Full-fidelity `.zip` and plain `.md` portability
+- Notes, snapshots, and attachments stored locally on your machine
+- Full-fidelity `.zip` and plain `.md` portability with zero lock-in
 - Strict Content Security Policy (`script-src 'self'`)
 - No telemetry, no accounts, no bundled cloud service
 - Temporary notes never leave your device until named
@@ -172,10 +170,10 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 | Platform | Status | Packages |
 |----------|--------|----------|
 | **Linux** | Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/) |
-| **Windows** | Automated CI builds via GitHub Releases | `.exe` (NSIS), `.msi` |
-| **macOS** | Automated CI builds via GitHub Releases | Universal `.dmg` (Apple Silicon + Intel) |
+| **Windows** | Verified on Windows 10/11 — automated CI builds via GitHub Releases | `.exe` (NSIS Update/Repair/Uninstall), `.msi` |
+| **macOS** | Verified on macOS — automated CI builds via GitHub Releases | Universal `.dmg` (Apple Silicon + Intel) |
 
-> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)) with automated Windows and macOS release builds.
+> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)) with verified Windows and macOS release builds.
 
 ---
 
