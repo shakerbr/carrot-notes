@@ -616,7 +616,9 @@
     italic: false,
     underline: false,
     strikeThrough: false,
-    highlight: false
+    highlight: false,
+    code: false,
+    codeBlock: false
   };
   var toastTimeout = null;
   var formatIcons = {
@@ -624,7 +626,9 @@
     italic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>',
     underline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M6 3v7a6 6 0 0 0 12 0V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>',
     strikeThrough: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a4 4 0 0 0 4 4h7"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>',
-    highlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>'
+    highlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>',
+    code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+    codeBlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><rect x="3" y="4" width="18" height="16" rx="2"></rect><polyline points="9 10 7 12 9 14"></polyline><polyline points="15 10 17 12 15 14"></polyline></svg>'
   };
   function showFormatToast(message) {
     const toast = document.getElementById("format-toast");
@@ -669,6 +673,12 @@
         case "highlight":
           chain.toggleHighlight().run();
           break;
+        case "code":
+          chain.toggleCode().run();
+          break;
+        case "codeBlock":
+          chain.toggleCodeBlock().run();
+          break;
         case "removeFormat":
           chain.unsetAllMarks().run();
           break;
@@ -681,14 +691,24 @@
   }
   function getFormatActiveState() {
     if (!state.noteEditor || !state.noteEditor.isFocused || state.isWindowDragging) {
-      return { bold: false, italic: false, underline: false, strikeThrough: false, highlight: false };
+      return {
+        bold: false,
+        italic: false,
+        underline: false,
+        strikeThrough: false,
+        highlight: false,
+        code: false,
+        codeBlock: false
+      };
     }
     return {
       bold: state.noteEditor.isActive("bold"),
       italic: state.noteEditor.isActive("italic"),
       underline: state.noteEditor.isActive("underline"),
       strikeThrough: state.noteEditor.isActive("strike"),
-      highlight: state.noteEditor.isActive("highlight")
+      highlight: state.noteEditor.isActive("highlight"),
+      code: state.noteEditor.isActive("code"),
+      codeBlock: state.noteEditor.isActive("codeBlock")
     };
   }
   function updateFormatStates() {
@@ -696,7 +716,7 @@
     if (!container) return;
     if (isReadOnly()) {
       container.innerHTML = "";
-      document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"], .format-option[data-cmd="highlight"]').forEach((el) => {
+      document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"], .format-option[data-cmd="highlight"], .format-option[data-cmd="code"], .format-option[data-cmd="codeBlock"]').forEach((el) => {
         el.classList.remove("active");
       });
       return;
@@ -706,7 +726,9 @@
       { name: "italic", label: "Italic" },
       { name: "underline", label: "Underline" },
       { name: "strikeThrough", label: "Strikethrough" },
-      { name: "highlight", label: "Highlight" }
+      { name: "highlight", label: "Highlight" },
+      { name: "code", label: "Code" },
+      { name: "codeBlock", label: "Code Block" }
     ];
     if (state.isWindowDragging || !isEditorFocused()) {
       container.innerHTML = "";
@@ -1855,9 +1877,10 @@
             formatDoc("strikeThrough");
             break;
           case "code":
-            state.noteEditor.chain().focus().toggleCode().run();
-            syncEditorContent();
-            updateFormatStates();
+            formatDoc("code");
+            break;
+          case "codeBlock":
+            formatDoc("codeBlock");
             break;
           case "taskList":
             formatDoc("insertChecklist");
@@ -2229,6 +2252,60 @@
       editorProps: {
         attributes: {
           class: "tiptap"
+        },
+        handlePaste(view, event, slice) {
+          if (isReadOnly()) return false;
+          try {
+            const sliceText = slice.content.textBetween(0, slice.content.size, "\n").trim();
+            const slicePaths = extractLocalImagePathsFromText(sliceText, true);
+            if (slicePaths.length > 0) {
+              (async () => {
+                for (const p of slicePaths) {
+                  await attachImagePathToEditor(p);
+                }
+              })();
+              return true;
+            }
+            const linkHrefs = [];
+            slice.content.descendants((node) => {
+              if (node.isText && node.marks?.length) {
+                for (const m of node.marks) {
+                  if (m.type?.name === "link" && m.attrs?.href) {
+                    linkHrefs.push(m.attrs.href);
+                  }
+                }
+              }
+            });
+            if (linkHrefs.length > 0) {
+              const hrefPaths = linkHrefs.map((h) => normalizePastedFilePath(h)).filter(Boolean);
+              if (hrefPaths.length === linkHrefs.length) {
+                (async () => {
+                  for (const p of hrefPaths) {
+                    await attachImagePathToEditor(p);
+                  }
+                })();
+                return true;
+              }
+            }
+          } catch (_) {
+          }
+          try {
+            const plain = (event?.clipboardData?.getData("text/plain") || slice.content.textBetween(0, slice.content.size, "\n") || "").trim();
+            const fenceMatch = plain.match(/^```([a-zA-Z0-9_+-]*)\r?\n([\s\S]*?)\r?\n```$/);
+            if (fenceMatch && state.noteEditor) {
+              const language = fenceMatch[1] || null;
+              const code = fenceMatch[2];
+              state.noteEditor.chain().focus().insertContent({
+                type: "codeBlock",
+                attrs: language ? { language } : {},
+                content: code ? [{ type: "text", text: code }] : []
+              }).run();
+              onEditorDocChanged();
+              return true;
+            }
+          } catch (_) {
+          }
+          return false;
         }
       },
       onUpdate: () => onEditorDocChanged(),

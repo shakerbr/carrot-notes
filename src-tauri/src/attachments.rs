@@ -271,6 +271,30 @@ pub fn read_attachment_data_url(
     Ok(format!("data:{};base64,{}", mime, base64_encode(&bytes)))
 }
 
+pub fn cleanup_preview_file(safe_note_id: &str, filename: &str) {
+    let preview_path = std::env::temp_dir()
+        .join("carrotnotes-preview")
+        .join(format!("{}_{}", safe_note_id, filename));
+    let _ = fs::remove_file(preview_path);
+}
+
+pub fn cleanup_preview_files_for_note(safe_note_id: &str) {
+    let preview_dir = std::env::temp_dir().join("carrotnotes-preview");
+    let prefix = format!("{}_", safe_note_id);
+    if let Ok(entries) = fs::read_dir(&preview_dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                    if name.starts_with(&prefix) {
+                        let _ = fs::remove_file(&p);
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn delete_attachment(
     config_dir: &Path,
     note_id: &str,
@@ -279,9 +303,18 @@ pub fn delete_attachment(
     if !is_valid_attachment_filename(filename) {
         return Err("Invalid attachment filename".to_string());
     }
-    let path = note_attachments_dir(config_dir, note_id)?.join(filename);
+    let safe_id = sanitize_note_id(note_id)?;
+    let dir = note_attachments_dir(config_dir, note_id)?;
+    let path = dir.join(filename);
     if path.exists() {
         fs::remove_file(&path).map_err(|e| format!("Failed to delete attachment: {}", e))?;
+    }
+    cleanup_preview_file(&safe_id, filename);
+    if fs::read_dir(&dir)
+        .map(|mut d| d.next().is_none())
+        .unwrap_or(false)
+    {
+        let _ = fs::remove_dir(&dir);
     }
     Ok(())
 }
@@ -377,6 +410,7 @@ pub fn prune_unused_attachments(config_dir: &Path, notes_json: &str) -> usize {
                     removed += files.flatten().count();
                 }
                 let _ = fs::remove_dir_all(&dir_path);
+                cleanup_preview_files_for_note(dir_name);
             }
             Some(referenced) => {
                 if let Ok(files) = fs::read_dir(&dir_path) {
@@ -389,6 +423,7 @@ pub fn prune_unused_attachments(config_dir: &Path, notes_json: &str) -> usize {
                             continue;
                         };
                         if !referenced.contains(fname) && fs::remove_file(&fpath).is_ok() {
+                            cleanup_preview_file(dir_name, fname);
                             removed += 1;
                         }
                     }

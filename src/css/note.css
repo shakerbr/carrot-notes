@@ -2175,6 +2175,44 @@ body.note-shaded .window-resize-handle.resize-se {
   transition: background-color var(--motion-duration) var(--motion-ease);
 }
 
+/* Inline code & fenced code blocks */
+.note-editor-host .ProseMirror code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+#note-card.theme-dark .note-editor-host .ProseMirror code {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.note-editor-host .ProseMirror pre {
+  margin: 8px 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.075);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em;
+  line-height: 1.48;
+  white-space: pre;
+}
+
+#note-card.theme-dark .note-editor-host .ProseMirror pre {
+  background: rgba(0, 0, 0, 0.34);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.note-editor-host .ProseMirror pre code {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  font-size: inherit;
+}
+
 /* Inline image attachments */
 .carrot-image-wrap {
   position: relative;

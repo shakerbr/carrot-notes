@@ -220,9 +220,10 @@ export function initNoteContextMenu() {
           formatDoc('strikeThrough');
           break;
         case 'code':
-          state.noteEditor.chain().focus().toggleCode().run();
-          syncEditorContent();
-          updateFormatStates();
+          formatDoc('code');
+          break;
+        case 'codeBlock':
+          formatDoc('codeBlock');
           break;
         case 'taskList':
           formatDoc('insertChecklist');

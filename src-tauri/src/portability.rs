@@ -94,8 +94,13 @@ pub fn write_notes_zip_with_attachments(
         let base = sanitize_zip_filename(raw_title);
         let md = format_note_markdown_for_export(note);
 
+        let content = note["content"].as_str().unwrap_or("");
+        let referenced = attachments::extract_referenced_attachments(content);
         let att_files: Vec<String> = match (config_dir, !note_id.is_empty()) {
-            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id),
+            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id)
+                .into_iter()
+                .filter(|f| referenced.contains(f))
+                .collect(),
             _ => Vec::new(),
         };
 
@@ -413,8 +418,13 @@ pub fn write_markdown_folder_with_attachments(
         let base = sanitize_zip_filename(raw_title);
         let md = format_note_markdown_for_export(note);
 
+        let content = note["content"].as_str().unwrap_or("");
+        let referenced = attachments::extract_referenced_attachments(content);
         let att_files: Vec<String> = match (config_dir, !note_id.is_empty()) {
-            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id),
+            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id)
+                .into_iter()
+                .filter(|f| referenced.contains(f))
+                .collect(),
             _ => Vec::new(),
         };
 
@@ -426,7 +436,12 @@ pub fn write_markdown_folder_with_attachments(
                 .map_err(|e| format!("Failed to write bundle note.md: {}", e))?;
             if let Some(cfg) = config_dir {
                 if let Ok(src_att_dir) = attachments::note_attachments_dir(cfg, note_id) {
-                    let _ = attachments::copy_dir_attachments(&src_att_dir, &bundle_dir);
+                    for att_name in &att_files {
+                        let src_file = src_att_dir.join(att_name);
+                        if src_file.is_file() {
+                            let _ = fs::copy(&src_file, bundle_dir.join(att_name));
+                        }
+                    }
                 }
             }
         } else {
