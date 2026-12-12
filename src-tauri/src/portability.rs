@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use crate::attachments;
 use serde_json::{json, Value};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -52,8 +53,18 @@ pub fn format_note_markdown_for_export(note: &Value) -> String {
     }
 }
 
-/// Write a `.zip` backup containing `carrotnotes_backup.json` and individual `.md` files.
+/// Write a `.zip` backup containing `carrotnotes_backup.json`, individual `.md` files
+/// (or per-note `<Title>__<id>/note.md` bundle folders when attachments exist), and
+/// `attachments/<id>/<filename>` copies.
 pub fn write_notes_zip(notes_json: &str, dest_path: &Path) -> Result<usize, String> {
+    write_notes_zip_with_attachments(notes_json, dest_path, None)
+}
+
+pub fn write_notes_zip_with_attachments(
+    notes_json: &str,
+    dest_path: &Path,
+    config_dir: Option<&Path>,
+) -> Result<usize, String> {
     let notes: Vec<Value> = serde_json::from_str(notes_json)
         .map_err(|e| format!("Invalid notes JSON: {}", e))?;
 
@@ -75,24 +86,60 @@ pub fn write_notes_zip(notes_json: &str, dest_path: &Path) -> Result<usize, Stri
     zip.write_all(backup_json.as_bytes())
         .map_err(|e| format!("Failed to write JSON to zip: {}", e))?;
 
-    // 2. Write individual Markdown files under notes/
+    // 2. Write individual Markdown files (or per-note bundle folders with attachments) under notes/
     let mut used_names: HashSet<String> = HashSet::new();
     for note in &exportable {
         let raw_title = note["title"].as_str().unwrap_or("Untitled Note");
+        let note_id = note["id"].as_str().unwrap_or("");
         let base = sanitize_zip_filename(raw_title);
-        let mut filename = format!("notes/{}.md", base);
-        let mut suffix = 2usize;
-        while used_names.contains(&filename.to_lowercase()) {
-            filename = format!("notes/{} ({}).md", base, suffix);
-            suffix += 1;
-        }
-        used_names.insert(filename.to_lowercase());
-
         let md = format_note_markdown_for_export(note);
-        zip.start_file(&filename, options)
-            .map_err(|e| format!("Failed to add {} to zip: {}", filename, e))?;
-        zip.write_all(md.as_bytes())
-            .map_err(|e| format!("Failed to write {} to zip: {}", filename, e))?;
+
+        let att_files: Vec<String> = match (config_dir, !note_id.is_empty()) {
+            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id),
+            _ => Vec::new(),
+        };
+
+        if !att_files.is_empty() {
+            let folder = format!("notes/{}__{}", base, note_id);
+            let md_entry = format!("{}/note.md", folder);
+            zip.start_file(&md_entry, options)
+                .map_err(|e| format!("Failed to add {} to zip: {}", md_entry, e))?;
+            zip.write_all(md.as_bytes())
+                .map_err(|e| format!("Failed to write {} to zip: {}", md_entry, e))?;
+
+            if let Some(cfg) = config_dir {
+                if let Ok(att_dir) = attachments::note_attachments_dir(cfg, note_id) {
+                    for att in &att_files {
+                        if let Ok(bytes) = fs::read(att_dir.join(att)) {
+                            let bundle_att = format!("{}/{}", folder, att);
+                            zip.start_file(&bundle_att, options)
+                                .map_err(|e| format!("Failed to add {} to zip: {}", bundle_att, e))?;
+                            zip.write_all(&bytes)
+                                .map_err(|e| format!("Failed to write {} to zip: {}", bundle_att, e))?;
+
+                            let canonical_att = format!("attachments/{}/{}", note_id, att);
+                            zip.start_file(&canonical_att, options)
+                                .map_err(|e| format!("Failed to add {} to zip: {}", canonical_att, e))?;
+                            zip.write_all(&bytes)
+                                .map_err(|e| format!("Failed to write {} to zip: {}", canonical_att, e))?;
+                        }
+                    }
+                }
+            }
+        } else {
+            let mut filename = format!("notes/{}.md", base);
+            let mut suffix = 2usize;
+            while used_names.contains(&filename.to_lowercase()) {
+                filename = format!("notes/{} ({}).md", base, suffix);
+                suffix += 1;
+            }
+            used_names.insert(filename.to_lowercase());
+
+            zip.start_file(&filename, options)
+                .map_err(|e| format!("Failed to add {} to zip: {}", filename, e))?;
+            zip.write_all(md.as_bytes())
+                .map_err(|e| format!("Failed to write {} to zip: {}", filename, e))?;
+        }
     }
 
     zip.finish()
@@ -213,12 +260,48 @@ fn collect_md_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Read notes from a `.zip` backup (`carrotnotes_backup.json` if present, otherwise `*.md` files).
+/// Read notes from a `.zip` backup (`carrotnotes_backup.json` if present, otherwise `*.md` files),
+/// also restoring any bundled `attachments/<note_id>/<filename>` entries when `config_dir` is provided.
 pub fn read_notes_zip(zip_path: &Path) -> Result<(String, Vec<Value>), String> {
+    read_notes_zip_with_attachments(zip_path, None)
+}
+
+pub fn read_notes_zip_with_attachments(
+    zip_path: &Path,
+    config_dir: Option<&Path>,
+) -> Result<(String, Vec<Value>), String> {
     let file = File::open(zip_path)
         .map_err(|e| format!("Failed to open zip file: {}", e))?;
     let mut archive = ZipArchive::new(file)
         .map_err(|e| format!("Invalid zip archive: {}", e))?;
+
+    // Restore any canonical attachments/<note_id>/<filename> entries
+    if let Some(cfg) = config_dir {
+        for i in 0..archive.len() {
+            let Ok(mut entry) = archive.by_index(i) else {
+                continue;
+            };
+            if entry.is_dir() || entry.size() > attachments::MAX_ATTACHMENT_BYTES as u64 {
+                continue;
+            }
+            let name = entry.name().to_string();
+            let Some(rest) = name.strip_prefix("attachments/") else {
+                continue;
+            };
+            let Some((raw_id, filename)) = rest.split_once('/') else {
+                continue;
+            };
+            if filename.contains('/') || !attachments::is_valid_attachment_filename(filename) {
+                continue;
+            }
+            if let Ok(att_dir) = attachments::note_attachments_dir(cfg, raw_id) {
+                let mut buf = Vec::new();
+                if entry.read_to_end(&mut buf).is_ok() && fs::create_dir_all(&att_dir).is_ok() {
+                    let _ = fs::write(att_dir.join(filename), &buf);
+                }
+            }
+        }
+    }
 
     // Prefer full-fidelity carrotnotes_backup.json when present
     if let Ok(mut entry) = archive.by_name("carrotnotes_backup.json") {
@@ -288,10 +371,19 @@ fn current_date_stamp() -> String {
     format!("{:04}-{:02}-{:02}", year, m, d)
 }
 
-/// Export all non-temporary notes as individual `.md` files inside a newly created
+/// Export all non-temporary notes as individual `.md` files (or `<Title>__<id>/note.md`
+/// bundle folders with sibling images when attachments exist) inside a newly created
 /// `CarrotNotes-Markdown-YYYY-MM-DD` subfolder under `parent_dir`.
 /// Returns `(count, created_folder_path)`.
 pub fn write_markdown_folder(notes_json: &str, parent_dir: &Path) -> Result<(usize, PathBuf), String> {
+    write_markdown_folder_with_attachments(notes_json, parent_dir, None)
+}
+
+pub fn write_markdown_folder_with_attachments(
+    notes_json: &str,
+    parent_dir: &Path,
+    config_dir: Option<&Path>,
+) -> Result<(usize, PathBuf), String> {
     if !parent_dir.is_dir() {
         return Err(format!("Not a directory: {}", parent_dir.display()));
     }
@@ -317,26 +409,54 @@ pub fn write_markdown_folder(notes_json: &str, parent_dir: &Path) -> Result<(usi
     let mut used_names: HashSet<String> = HashSet::new();
     for note in &exportable {
         let raw_title = note["title"].as_str().unwrap_or("Untitled Note");
+        let note_id = note["id"].as_str().unwrap_or("");
         let base = sanitize_zip_filename(raw_title);
-        let mut filename = format!("{}.md", base);
-        let mut suffix = 2usize;
-        while used_names.contains(&filename.to_lowercase()) {
-            filename = format!("{} ({}).md", base, suffix);
-            suffix += 1;
-        }
-        used_names.insert(filename.to_lowercase());
-
         let md = format_note_markdown_for_export(note);
-        let dest = target_dir.join(&filename);
-        fs::write(&dest, md)
-            .map_err(|e| format!("Failed to write {}: {}", dest.display(), e))?;
+
+        let att_files: Vec<String> = match (config_dir, !note_id.is_empty()) {
+            (Some(cfg), true) => attachments::list_note_attachments(cfg, note_id),
+            _ => Vec::new(),
+        };
+
+        if !att_files.is_empty() {
+            let bundle_dir = target_dir.join(format!("{}__{}", base, note_id));
+            fs::create_dir_all(&bundle_dir)
+                .map_err(|e| format!("Failed to create bundle dir {}: {}", bundle_dir.display(), e))?;
+            fs::write(bundle_dir.join("note.md"), &md)
+                .map_err(|e| format!("Failed to write bundle note.md: {}", e))?;
+            if let Some(cfg) = config_dir {
+                if let Ok(src_att_dir) = attachments::note_attachments_dir(cfg, note_id) {
+                    let _ = attachments::copy_dir_attachments(&src_att_dir, &bundle_dir);
+                }
+            }
+        } else {
+            let mut filename = format!("{}.md", base);
+            let mut suffix = 2usize;
+            while used_names.contains(&filename.to_lowercase()) {
+                filename = format!("{} ({}).md", base, suffix);
+                suffix += 1;
+            }
+            used_names.insert(filename.to_lowercase());
+
+            let dest = target_dir.join(&filename);
+            fs::write(&dest, md)
+                .map_err(|e| format!("Failed to write {}: {}", dest.display(), e))?;
+        }
     }
 
     Ok((exportable.len(), target_dir))
 }
 
-/// Scan a directory for `.md` files and return parsed note entries as JSON.
+/// Scan a directory for `.md` files (supporting both per-note `<Title>__<id>/note.md`
+/// bundle folders with sibling images and legacy flat `.md` files) and return parsed note entries.
 pub fn read_markdown_folder(dir: &Path) -> Result<Vec<Value>, String> {
+    read_markdown_folder_with_attachments(dir, None)
+}
+
+pub fn read_markdown_folder_with_attachments(
+    dir: &Path,
+    config_dir: Option<&Path>,
+) -> Result<Vec<Value>, String> {
     if !dir.is_dir() {
         return Err(format!("Not a directory: {}", dir.display()));
     }
@@ -348,16 +468,54 @@ pub fn read_markdown_folder(dir: &Path) -> Result<Vec<Value>, String> {
         let Ok(raw) = fs::read_to_string(&path) else {
             continue;
         };
-        let stem = path
-            .file_stem()
+        let file_name = path
+            .file_name()
             .and_then(|s| s.to_str())
-            .unwrap_or("Untitled Note");
-        let (title, content, tags) = parse_markdown_file(stem, &raw);
-        imported.push(json!({
+            .unwrap_or("");
+        let mut bundle_id: Option<String> = None;
+        let stem_owned: String = if file_name.eq_ignore_ascii_case("note.md") {
+            let parent_name = path
+                .parent()
+                .and_then(|p| p.file_name())
+                .and_then(|s| s.to_str())
+                .unwrap_or("Untitled Note");
+            if let Some((t_part, id_part)) = parent_name.rsplit_once("__") {
+                if !id_part.is_empty() && attachments::sanitize_note_id(id_part).is_ok() {
+                    bundle_id = Some(id_part.to_string());
+                }
+                t_part.to_string()
+            } else {
+                parent_name.to_string()
+            }
+        } else {
+            path.file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("Untitled Note")
+                .to_string()
+        };
+
+        let (title, content, tags) = parse_markdown_file(&stem_owned, &raw);
+
+        // If this was a bundle folder (`note.md` with sibling images), copy images into attachments/<id>/
+        if let (Some(cfg), Some(parent_dir)) = (config_dir, path.parent()) {
+            if file_name.eq_ignore_ascii_case("note.md") {
+                if let Some(ref bid) = bundle_id {
+                    if let Ok(dst) = attachments::note_attachments_dir(cfg, bid) {
+                        let _ = attachments::copy_dir_attachments(parent_dir, &dst);
+                    }
+                }
+            }
+        }
+
+        let mut note_obj = json!({
             "title": title,
             "content": content,
             "tags": tags,
-        }));
+        });
+        if let Some(bid) = bundle_id {
+            note_obj["id"] = json!(bid);
+        }
+        imported.push(note_obj);
     }
 
     Ok(imported)

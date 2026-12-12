@@ -371,7 +371,7 @@ function initWysiwygEditor(initialContent) {
 
   const {
     Editor, StarterKit, Underline, Highlight, TaskList, TaskItem, Placeholder, Markdown,
-    CarrotShortcuts, CarrotInputRules, CarrotSearchHighlight, BulletListNoInput, OrderedListNoInput,
+    CarrotImage, CarrotShortcuts, CarrotInputRules, CarrotSearchHighlight, BulletListNoInput, OrderedListNoInput,
   } = window.CarrotEditor;
 
   state.noteEditor = new Editor({
@@ -400,6 +400,7 @@ function initWysiwygEditor(initialContent) {
       Placeholder.configure({
         placeholder: 'Type thoughts here...',
       }),
+      CarrotImage,
       Markdown,
       CarrotInputRules,
       CarrotShortcuts,
@@ -417,6 +418,129 @@ function initWysiwygEditor(initialContent) {
   });
 
   applyEditorTypography();
+  setupImageAttachments(editorHostEl);
+}
+
+const attachmentDataUrlCache = new Map();
+
+window.__carrotResolveImage = async function resolveCarrotImage(filename) {
+  if (!filename) return '';
+  if (filename.startsWith('data:') || filename.startsWith('blob:')) return filename;
+  if (attachmentDataUrlCache.has(filename)) {
+    return attachmentDataUrlCache.get(filename);
+  }
+  if (!invoke || !state.noteData?.id) return '';
+  try {
+    const dataUrl = await invoke('read_note_attachment', {
+      noteId: state.noteData.id,
+      filename,
+    });
+    if (dataUrl) {
+      attachmentDataUrlCache.set(filename, dataUrl);
+      return dataUrl;
+    }
+  } catch (err) {
+    console.warn('Failed to resolve image attachment:', filename, err);
+  }
+  return '';
+};
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Failed to read image'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function attachImageFileToEditor(file) {
+  if (!file || !file.type?.startsWith('image/') || !state.noteEditor || isReadOnly()) return;
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    if (!dataUrl) return;
+
+    let src = dataUrl;
+    const alt = (file.name || 'image').replace(/\.[^.]+$/, '');
+    if (invoke && state.noteData?.id) {
+      const savedFilename = await invoke('save_note_attachment', {
+        noteId: state.noteData.id,
+        filename: file.name || 'clipboard.png',
+        base64Data: dataUrl,
+      });
+      if (savedFilename) {
+        attachmentDataUrlCache.set(savedFilename, dataUrl);
+        src = savedFilename;
+      }
+    }
+
+    state.noteEditor
+      .chain()
+      .focus()
+      .insertContent({ type: 'image', attrs: { src, alt } })
+      .run();
+    onEditorDocChanged();
+  } catch (err) {
+    console.error('Failed to attach image:', err);
+  }
+}
+
+function setupImageAttachments(editorHostEl) {
+  if (!editorHostEl) return;
+
+  editorHostEl.addEventListener('paste', (e) => {
+    if (isReadOnly()) return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageFiles = [];
+    for (const item of items) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) imageFiles.push(f);
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      imageFiles.forEach((f) => attachImageFileToEditor(f));
+    }
+  });
+
+  const noteCard = document.getElementById('note-card');
+  let dragDepth = 0;
+
+  editorHostEl.addEventListener('dragenter', (e) => {
+    if (isReadOnly()) return;
+    if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+      dragDepth++;
+      noteCard?.classList.add('note-drop-active');
+    }
+  });
+
+  editorHostEl.addEventListener('dragover', (e) => {
+    if (isReadOnly()) return;
+    if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+
+  editorHostEl.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) noteCard?.classList.remove('note-drop-active');
+  });
+
+  editorHostEl.addEventListener('drop', (e) => {
+    dragDepth = 0;
+    noteCard?.classList.remove('note-drop-active');
+    if (isReadOnly()) return;
+    const files = Array.from(e.dataTransfer?.files || []).filter((f) =>
+      f.type?.startsWith('image/')
+    );
+    if (files.length > 0) {
+      e.preventDefault();
+      files.forEach((f) => attachImageFileToEditor(f));
+    }
+  });
 }
 
 async function loadSettings() {

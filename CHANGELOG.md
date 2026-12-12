@@ -8,6 +8,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- **Inline images & attachments (Per-Note Bundle Folders)** — paste (`Ctrl+V` / `⌘+V`) or drag-and-drop images directly into floating notes; stored cleanly per-note (`attachments/<noteId>/img-*.png`) with standard relative Markdown `![alt](img-*.png)`, click-to-expand preview, hover remove button, and per-note `<Title>__<id>/note.md` + sibling image bundle folders across local directory sync, `.zip` backup export/import, and Markdown folder export/import (with backwards-compatible legacy flat `.md` import)
+- **Global Quick-Search / Command Palette** — press `Ctrl+K` / `⌘+K` in the dashboard (or assign **Open Command Palette (Quick Search)** to your Global Hotkey in Preferences) for instant fuzzy jumping across active/archived notes, `#tags`, and quick actions
+- **Local Auto-Save Backup Snapshots** — rolling local backups of `notes.json` (up to 25 snapshots, auto-throttled every 5 minutes plus immediate pre-deletion safety captures) with a **Local Snapshots** history card in **Sync & Data** for 1-click rollback (saving a pre-restore safety snapshot first)
+
 ### Changed
 
 - **Custom Windows NSIS installer maintenance flow** — added a custom NSIS template (`src-tauri/nsis/installer.nsi`) showing clear **Update / Repair / Uninstall** options when Carrot Notes is already installed (and exiting cleanly when Uninstall is chosen), plus `/P /UPDATE` passive in-place updates when triggered from the in-app updater

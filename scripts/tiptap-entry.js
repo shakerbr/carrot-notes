@@ -1,4 +1,4 @@
-import { Editor, Extension, wrappingInputRule } from '@tiptap/core';
+import { Editor, Extension, Node, wrappingInputRule } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
@@ -211,6 +211,132 @@ const CarrotSearchHighlight = Extension.create({
   },
 });
 
+const CarrotImage = Node.create({
+  name: 'image',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  selectable: true,
+  markdownTokenName: 'image',
+
+  addAttributes() {
+    return {
+      src: { default: '' },
+      alt: { default: '' },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+        getAttrs: (el) => ({
+          src: el.getAttribute('data-carrot-src') || el.getAttribute('src') || '',
+          alt: el.getAttribute('alt') || '',
+        }),
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'img',
+      {
+        src: HTMLAttributes.src || '',
+        'data-carrot-src': HTMLAttributes.src || '',
+        alt: HTMLAttributes.alt || '',
+        class: 'carrot-inline-img',
+      },
+    ];
+  },
+
+  renderMarkdown: (node) => {
+    const src = node?.attrs?.src || '';
+    const alt = (node?.attrs?.alt || '').replace(/[\[\]]/g, '');
+    return `![${alt}](${src})`;
+  },
+
+  parseMarkdown: (token) => ({
+    type: 'image',
+    attrs: {
+      src: token?.href || '',
+      alt: token?.text || '',
+    },
+  }),
+
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const wrap = document.createElement('figure');
+      wrap.className = 'carrot-image-wrap';
+      wrap.contentEditable = 'false';
+
+      const img = document.createElement('img');
+      img.className = 'carrot-inline-img';
+      img.alt = node.attrs.alt || 'Image';
+      img.draggable = false;
+
+      const rawSrc = node.attrs.src || '';
+      img.setAttribute('data-carrot-src', rawSrc);
+
+      const applySrc = (srcVal) => {
+        if (!srcVal) return;
+        if (srcVal.startsWith('data:') || srcVal.startsWith('blob:')) {
+          img.src = srcVal;
+          return;
+        }
+        if (typeof window.__carrotResolveImage === 'function') {
+          window.__carrotResolveImage(srcVal).then((resolved) => {
+            if (resolved) img.src = resolved;
+          });
+        } else {
+          img.src = srcVal;
+        }
+      };
+      applySrc(rawSrc);
+
+      img.addEventListener('click', () => {
+        wrap.classList.toggle('is-expanded');
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'carrot-image-remove';
+      removeBtn.title = 'Remove image';
+      removeBtn.setAttribute('aria-label', 'Remove image');
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!editor.isEditable) return;
+        if (typeof getPos === 'function') {
+          const pos = getPos();
+          if (typeof pos === 'number') {
+            const tr = editor.state.tr.delete(pos, pos + node.nodeSize);
+            editor.view.dispatch(tr);
+          }
+        }
+      });
+
+      wrap.appendChild(img);
+      wrap.appendChild(removeBtn);
+
+      return {
+        dom: wrap,
+        update(updatedNode) {
+          if (updatedNode.type.name !== 'image') return false;
+          const nextSrc = updatedNode.attrs.src || '';
+          if (nextSrc !== img.getAttribute('data-carrot-src')) {
+            img.setAttribute('data-carrot-src', nextSrc);
+            applySrc(nextSrc);
+          }
+          img.alt = updatedNode.attrs.alt || 'Image';
+          return true;
+        },
+      };
+    };
+  },
+});
+
 export {
   Editor,
   Extension,
@@ -221,6 +347,7 @@ export {
   TaskItem,
   Placeholder,
   Markdown,
+  CarrotImage,
   CarrotShortcuts,
   CarrotInputRules,
   CarrotSearchHighlight,
