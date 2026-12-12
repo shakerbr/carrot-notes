@@ -7,19 +7,19 @@ export const SITE = {
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.3.4",
-  versionTag: "v0.3.4",
+  version: "0.4.0",
+  versionTag: "v0.4.0",
   releaseHighlight:
-    "Inline images & attachments, Global Command Palette, Local Snapshots, and code blocks",
+    "Floating Selection Toolbar, rich Dashboard note cards, pinnable style shortcuts, and cross-platform polish",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_amd64.deb",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.deb",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.AppImage",
     windowsExe:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_x64-setup.exe",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_x64-setup.exe",
     macosDmg:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_universal.dmg",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_universal.dmg",
   },
 } as const;

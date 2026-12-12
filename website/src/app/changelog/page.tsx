@@ -31,8 +31,72 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.3.4</h2>
+          <h2>0.4.0</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 12, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Floating Selection Formatting Toolbar</strong> — highlight text in any sticky
+              note to get a glass pill toolbar (Bold, Italic, Underline, Strikethrough, Highlight,
+              Inline Code, Clear Formatting), toggleable via <code>Ctrl+Shift+T</code> /{" "}
+              <code>⌘⇧T</code>, the Carrot menu, or{" "}
+              <strong>Preferences → Editor</strong>
+            </li>
+            <li>
+              <strong>Rich Dashboard Note Cards</strong> — preview cards now render formatted
+              Markdown, inline image thumbnails, <code>Shift/Ctrl+Enter</code> line breaks,
+              editor-matched checklists, theme-matched highlights, and per-note/custom fonts
+            </li>
+            <li>
+              <strong>Pinnable Style Toolbar Controls &amp; Shortcuts</strong> —{" "}
+              <strong>Change Color</strong> (<code>Ctrl+Shift+P</code>),{" "}
+              <strong>Font Styles</strong> (<code>Ctrl+Shift+F</code>), and{" "}
+              <strong>Format Text</strong> (<code>Ctrl+Shift+M</code>) can be unpinned via
+              right-click, moving seamlessly between the titlebar and Carrot menu
+            </li>
+            <li>
+              <strong>Visual Documentation Hub &amp; Expanded Tests</strong> — complete visual
+              guides with fresh HiDPI screenshots and walkthrough GIF, plus 27 Rust + 9 Node.js
+              automated tests running in CI
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Changed &amp; Fixed</h3>
+          <ul>
+            <li>
+              <strong>Modularized Rust Backend</strong> — split <code>lib.rs</code> (3,194 → 241
+              lines) into dedicated storage, sync, windows, updater, and system modules
+            </li>
+            <li>
+              <strong>macOS Dock &amp; Windows Touchpad Fixes</strong> — live{" "}
+              <code>ActivationPolicy</code> Dock toggle on macOS, hover-focused Win32
+              DirectManipulation scrolling on Windows, and first-launch SmartScreen/Gatekeeper
+              install guides
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.4.0`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.4.0
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.3.4</h2>
           <span className="changelog-date">December 12, 2026</span>
         </div>
 
