@@ -58,7 +58,48 @@ const CarrotShortcuts = Extension.create({
       return true;
     };
 
+    const insertHardBreakAndScroll = () => {
+      if (this.editor.commands.exitCode()) {
+        return true;
+      }
+      const { state, view } = this.editor;
+      const { selection, storedMarks, schema } = state;
+      const hardBreakType = schema.nodes.hardBreak;
+      if (!hardBreakType || selection.$from.parent.type.spec.isolating) {
+        return false;
+      }
+      const splittableMarks = this.editor.extensionManager.splittableMarks || [];
+      const marks =
+        storedMarks ||
+        (selection.$to.parentOffset ? selection.$from.marks() : null);
+
+      const tr = state.tr.replaceSelectionWith(hardBreakType.create(), false);
+      if (marks && marks.length) {
+        const filteredMarks = marks.filter((m) => splittableMarks.includes(m.type.name));
+        tr.ensureMarks(filteredMarks);
+      }
+      tr.scrollIntoView();
+      view.dispatch(tr);
+
+      requestAnimationFrame(() => {
+        try {
+          const coords = view.coordsAtPos(view.state.selection.head);
+          const scroller = view.dom;
+          const rect = scroller.getBoundingClientRect();
+          const pad = 16;
+          if (coords.bottom > rect.bottom - pad) {
+            scroller.scrollTop += coords.bottom - (rect.bottom - pad);
+          } else if (coords.top < rect.top + pad) {
+            scroller.scrollTop -= rect.top + pad - coords.top;
+          }
+        } catch (_) {}
+      });
+      return true;
+    };
+
     return {
+      'Shift-Enter': () => insertHardBreakAndScroll(),
+      'Mod-Enter': () => insertHardBreakAndScroll(),
       'Mod-b': () => {
         this.editor.commands.toggleBold();
         return afterFormat();

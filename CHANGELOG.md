@@ -6,6 +6,16 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Windows touchpad two-finger scroll following pointer position** — added a pointer-aware wheel router so two-finger scrolling always scrolls the scrollable container under the cursor (Preferences, Archive, Keyboard Shortcuts modal, Carrot logo menu, dropdowns) even when WebView2 dispatches wheel events to the last-clicked header/tab button
+- **Keyboard Shortcuts modal scrollbar** — removed `scrollbar-width`/`scrollbar-color` override and matched the custom 14px inset pill scrollbar with accent hover used across the rest of the app
+- **`Shift+Enter` / `Ctrl+Enter` line break cursor & auto-scroll** — replaced TipTap's nested `setHardBreak()` chain with a single atomic ProseMirror transaction + `scrollIntoView` and viewport check so the caret moves immediately and scrolls into view just like `Enter`
+
+---
+
 ## [0.3.3] — 2026-12-12
 
 ### Added

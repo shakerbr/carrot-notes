@@ -1,5 +1,6 @@
 import { invoke, listen, appWindow, state } from './dashboard/state.js';
 import { setupWindowResizeHandles } from './shared/window-resize.js';
+import { initPointerScroll } from './shared/pointer-scroll.js';
 import {
   applyPlatformLabelsToDOM,
   formatInAppShortcut,
@@ -217,6 +218,7 @@ function initDashboard() {
     });
     setupWindowResizeHandles(appWindow);
   }
+  initPointerScroll();
 
   loadSettings().then(() => {
     loadAllNotes(true);
