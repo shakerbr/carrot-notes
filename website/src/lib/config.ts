@@ -1,7 +1,7 @@
 export const SITE = {
   name: "Carrot Notes",
-  tagline: "Local-first floating sticky notes for Linux, Windows, and macOS.",
-  subtitle: "Rich Markdown editor · Command Palette · Local-first & WebDAV sync",
+  tagline: "Lightweight floating sticky notes for Linux, Windows, and macOS.",
+  subtitle: "Rich editing · Tags & reminders · Local-first & WebDAV sync",
   url: "https://carrot-notes.spidrahub.com",
   github: "https://github.com/shakerbr/carrot-notes",
   releases: "https://github.com/shakerbr/carrot-notes/releases",
@@ -10,7 +10,7 @@ export const SITE = {
   version: "0.4.0",
   versionTag: "v0.4.0",
   releaseHighlight:
-    "Floating formatting toolbar, rich Dashboard note cards & cross-platform polish",
+    "Floating Selection Toolbar, rich Dashboard note cards, pinnable style shortcuts, and cross-platform polish",
   author: "Shaker Br",
   license: "MIT",
   downloads: {

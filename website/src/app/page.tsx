@@ -4,10 +4,10 @@ import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 const BENTO_FEATURES = [
   {
-    title: "Frameless Floating Windows",
+    title: "Independent Floating Windows",
     description:
-      "Pin notes anywhere on your desktop with saved geometry, opacity, Always on Top, and double-click Roll-Up shade mode.",
-    tag: "Double-click to shade",
+      "Every note is a frameless desktop window with saved position, size, opacity, Always on Top, Roll-Up / Shade mode, and live Taskbar or Dock visibility toggle.",
+    tag: "Double-click header",
     href: "/docs/getting-started",
     linkLabel: "UI Tour →",
     icon: (
@@ -18,9 +18,9 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "Rich Editor, Plain Markdown",
+    title: "WYSIWYG Editor, Markdown on Disk",
     description:
-      "Format with bold, highlights, code blocks, checklists, and a Floating Selection Toolbar — saved cleanly as portable Markdown.",
+      "Write with bold, highlights, inline code, fenced code blocks, interactive checklists with progress bars, and a Floating Selection Toolbar — stored as plain Markdown.",
     tag: "Ctrl+Shift+T",
     href: "/docs/editor",
     linkLabel: "Editor Guide →",
@@ -32,9 +32,9 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "Inline Images & Note Bundles",
+    title: "Inline Images & Bundle Folders",
     description:
-      "Paste screenshots or drag-and-drop images straight into notes, view them in a built-in lightbox, and sync cleanly in bundle folders.",
+      "Paste screenshots, drag-and-drop images, or pick files right inside notes. View in the built-in lightbox, sync attachments cleanly, and keep clean per-note bundle folders.",
     tag: "Ctrl+Shift+I",
     href: "/docs/editor",
     linkLabel: "Images & Media →",
@@ -47,9 +47,9 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "Instant Command Palette",
+    title: "Global Command Palette",
     description:
-      "Jump to any note or action in milliseconds with scoped search across titles (@), content (/), tags (#), pinned (*), and archived (~).",
+      "Summon instant Quick Actions and scoped search across titles (@), content (/), tags (#), pinned (*), and archived (~) notes from the Dashboard or a Global Hotkey.",
     tag: "Ctrl+K",
     href: "/docs/command-palette",
     linkLabel: "Shortcuts →",
@@ -61,10 +61,10 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "Automatic Local Snapshots",
+    title: "Local Snapshots & 1-Click Rollback",
     description:
-      "Never lose an edit. Rolling local backups on disk with configurable intervals, pre-delete safety copies, and 1-click restore.",
-    tag: "1-click rollback",
+      "Automatic rolling local snapshots with configurable intervals, pre-delete safety backups, snapshot-aware image retention, and symmetric .zip / .md import & export.",
+    tag: "Auto-save history",
     href: "/docs/backups-and-snapshots",
     linkLabel: "Backups →",
     icon: (
@@ -76,9 +76,9 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "Sync on Your Own Terms",
+    title: "Optional Sync on Your Terms",
     description:
-      "Stay 100% local, sync via a folder or native Rust Nextcloud / WebDAV, or run the included zero-dependency Docker server.",
+      "Sync via a local folder (Syncthing-friendly), native Rust Nextcloud / WebDAV, or the included zero-dependency Docker server — with side-by-side conflict resolution.",
     tag: "WebDAV · Docker",
     href: "/docs/cloud-sync",
     linkLabel: "Sync & API →",
@@ -127,96 +127,63 @@ export default function HomePage() {
     <>
       <section className="hero">
         <div className="container">
-          <div className="hero-top">
-            <div className="hero-floating-notes" aria-hidden="true">
-              <img
-                src="/assets/screenshots/note-theme-carrot-orange.png"
-                alt=""
-                className="hero-float-note hero-float-left-top"
-                width={178}
-                height={199}
-              />
-              <img
-                src="/assets/screenshots/note-theme-lavender-purple.png"
-                alt=""
-                className="hero-float-note hero-float-left-bottom"
-                width={162}
-                height={181}
-              />
-              <img
-                src="/assets/screenshots/note-theme-clean-dark-gray.png"
-                alt=""
-                className="hero-float-note hero-float-right-top"
-                width={178}
-                height={199}
-              />
-              <img
-                src="/assets/screenshots/note-selection-toolbar.png"
-                alt=""
-                className="hero-float-note hero-float-right-bottom"
-                width={172}
-                height={180}
-              />
+          <div className="hero-centered">
+            <Link href="/changelog" className="hero-badge">
+              <span className="hero-badge-dot" aria-hidden="true" />
+              <span>{SITE.versionTag} — {SITE.releaseHighlight}</span>
+            </Link>
+
+            <h1 className="hero-title">
+              Sticky notes that actually{" "}
+              <span className="hero-title-accent">respect your desktop.</span>
+            </h1>
+
+            <p className="hero-description">
+              A fast, local-first floating sticky-notes app built with Rust and Tauri 2.
+              Write in a clean WYSIWYG editor backed by plain Markdown on disk — with inline
+              images, a global Command Palette, local snapshots, and optional WebDAV or self-hosted sync.
+            </p>
+
+            <div className="hero-actions">
+              <a
+                href={SITE.releasesLatest}
+                className="btn btn-primary btn-lg"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download {SITE.versionTag}
+              </a>
+              <Link href="/docs" className="btn btn-secondary btn-lg">
+                Read the docs
+              </Link>
             </div>
 
-            <div className="hero-centered">
-              <Link href="/changelog" className="hero-badge">
-                <span className="hero-badge-dot" aria-hidden="true" />
-                <span>{SITE.versionTag} — {SITE.releaseHighlight}</span>
-              </Link>
-
-              <h1 className="hero-title">
-                Sticky notes that actually{" "}
-                <span className="hero-title-accent">respect your desktop.</span>
-              </h1>
-
-              <p className="hero-description">
-                Fast, local-first floating sticky notes built with Rust and Tauri 2.
-                Write in a calm WYSIWYG editor backed by plain Markdown on disk — with
-                inline images, a global Command Palette, and optional sync.
-              </p>
-
-              <div className="hero-actions">
-                <a
-                  href={SITE.releasesLatest}
-                  className="btn btn-primary btn-lg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                  Download {SITE.versionTag}
-                </a>
-                <Link href="/docs" className="btn btn-secondary btn-lg">
-                  Read the docs
-                </Link>
-              </div>
-
-              <div className="hero-meta">
-                <span>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                  No account · Zero telemetry
-                </span>
-                <span>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <path d="M14 2v6h6" />
-                  </svg>
-                  Plain Markdown on disk
-                </span>
-                <span>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="3" width="20" height="14" rx="2" />
-                    <path d="M8 21h8M12 17v4" />
-                  </svg>
-                  Linux · Windows · macOS
-                </span>
-              </div>
+            <div className="hero-meta">
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                No account · Zero telemetry
+              </span>
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                </svg>
+                Plain Markdown on disk
+              </span>
+              <span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+                Linux · Windows · macOS
+              </span>
             </div>
           </div>
 
@@ -227,7 +194,7 @@ export default function HomePage() {
                 <span />
                 <span />
               </div>
-              <span>Carrot Notes — Dashboard &amp; Floating Sticky Notes</span>
+              <span>Dashboard &amp; Floating Sticky Note — Live Walkthrough</span>
               <span>{SITE.versionTag}</span>
             </div>
             <div className="hero-stage-media">
@@ -274,7 +241,7 @@ export default function HomePage() {
             <span className="section-badge">Interface</span>
             <h2 className="section-title">Built for calm, focused work</h2>
             <p className="section-subtitle">
-              Adaptive light and dark themes, per-note color palettes, and focused tools that stay out of your way.
+              Light and dark themes that adapt automatically, crisp typography, and zero visual clutter.
             </p>
           </div>
 
@@ -430,10 +397,10 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <div className="section-header">
-            <span className="section-badge">Under the Hood</span>
-            <h2 className="section-title">Native speed, zero Electron bloat</h2>
+            <span className="section-badge">Architecture</span>
+            <h2 className="section-title">Lightweight, transparent stack</h2>
             <p className="section-subtitle">
-              A tiny Rust and Tauri 2 binary with a strict Content Security Policy and plain files you can open in any editor.
+              Strict Content Security Policy, modular Rust backend, and open formats you can inspect anytime.
             </p>
           </div>
 
@@ -466,10 +433,10 @@ export default function HomePage() {
               height={44}
               className="cta-carrot"
             />
-            <h2>Take back your desktop notes.</h2>
+            <h2>Ready to stick some notes?</h2>
             <p>
-              Free and open source under the MIT license. No accounts, no subscriptions,
-              no telemetry — just fast sticky notes that belong to you.
+              Download Carrot Notes for free. Open source under MIT — no accounts, no tracking,
+              just fast floating sticky notes on your desktop.
             </p>
             <div className="cta-actions">
               <a

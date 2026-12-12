@@ -33,9 +33,6 @@ export default function Footer() {
                 <Link href="/#features">Features</Link>
               </li>
               <li>
-                <Link href="/#screenshots">Screenshots</Link>
-              </li>
-              <li>
                 <Link href="/changelog">Changelog</Link>
               </li>
               <li>
