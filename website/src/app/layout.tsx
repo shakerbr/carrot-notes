@@ -36,7 +36,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <ThemeScript />
-        <link rel="stylesheet" href={`/assets/css/main.css?v=${SITE.version}-ui6`} />
+        <link rel="stylesheet" href={`/assets/css/main.css?v=${SITE.version}-ui7`} />
       </head>
       <body>
         <Header />

@@ -121,6 +121,7 @@ html {
 
 ::-webkit-scrollbar-track {
   background: var(--scrollbar-track);
+  margin-top: var(--header-height);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -154,6 +155,7 @@ pre::-webkit-scrollbar {
 .docs-sidebar::-webkit-scrollbar-track,
 pre::-webkit-scrollbar-track {
   background: transparent;
+  margin-top: 0;
 }
 
 .docs-sidebar::-webkit-scrollbar-thumb,
@@ -161,30 +163,49 @@ pre::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
 }
 
-/* Small bare carrot companion centered alongside the scrollbar thumb while scrolling */
+/* Small bare carrot companion centered alongside the scrollbar thumb (hover + draggable) */
 .scroll-carrot {
   position: fixed;
   top: 0;
-  right: 14px;
+  right: 13px;
   z-index: 95;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.24s ease, transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.22s ease, transform 0.08s linear;
   will-change: transform, opacity;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 0;
+  padding: 3px;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.scroll-carrot.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-carrot.is-dragging {
+  cursor: grabbing;
+  transition: opacity 0.22s ease;
 }
 
 .scroll-carrot img {
   width: 26px;
   height: 26px;
   display: block;
+  transition: transform 0.14s ease;
 }
 
-.scroll-carrot.is-visible {
-  opacity: 1;
+.scroll-carrot:hover img {
+  transform: scale(1.14);
+}
+
+.scroll-carrot.is-dragging img {
+  transform: scale(1.2);
 }
 
 @media (max-width: 760px) {
