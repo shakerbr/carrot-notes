@@ -494,7 +494,7 @@
               <span class="slider"></span>
             </label>
           </div>
-          <div class="snapshot-auto-grid">
+          <div class="snapshot-auto-grid" id="snapshots-auto-options">
             <div class="form-group" style="margin-bottom: 0;">
               <label for="snapshots-interval-select">INTERVAL</label>
               <select id="snapshots-interval-select">
@@ -1217,8 +1217,18 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input id="command-palette-input" class="cp-input" type="text" placeholder="Jump to a note, #tag, or action..." autocomplete="off" spellcheck="false" />
+          <span id="cp-mode-badge" class="cp-mode-badge" style="display: none;"></span>
+          <input id="command-palette-input" class="cp-input" type="text" placeholder="Type to search or use > actions, @ titles, / content, # tags..." autocomplete="off" spellcheck="false" />
           <kbd class="cp-esc-hint">Esc</kbd>
+        </div>
+        <div class="cp-scope-bar" id="cp-scope-bar">
+          <button type="button" class="cp-scope-chip" data-cp-prefix="">All</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix=">"><code>&gt;</code> Actions</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="@"><code>@</code> Titles</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="/"><code>/</code> Content</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="#"><code>#</code> Tags</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="*"><code>*</code> Pinned</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="~"><code>~</code> Archived</button>
         </div>
         <div id="command-palette-list" class="cp-list"></div>
         <div class="cp-footer">

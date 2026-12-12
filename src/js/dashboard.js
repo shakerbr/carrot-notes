@@ -196,7 +196,16 @@ function wireDashboardEvents() {
   document.getElementById('create-snapshot-btn')?.addEventListener('click', () => createLocalSnapshotNow());
   document.getElementById('refresh-snapshots-btn')?.addEventListener('click', () => loadLocalSnapshots());
   ['snapshots-auto-toggle', 'snapshots-interval-select', 'snapshots-max-select', 'snapshots-on-delete-toggle'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('change', () => saveSettings());
+    document.getElementById(id)?.addEventListener('change', () => {
+      if (id === 'snapshots-auto-toggle') {
+        const autoOptionsEl = document.getElementById('snapshots-auto-options');
+        const toggleEl = document.getElementById('snapshots-auto-toggle');
+        if (autoOptionsEl && toggleEl) {
+          autoOptionsEl.style.display = toggleEl.checked ? '' : 'none';
+        }
+      }
+      saveSettings();
+    });
   });
   initSnapshotsListDelegation();
   initRestoreListDelegation();

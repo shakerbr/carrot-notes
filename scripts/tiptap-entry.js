@@ -332,6 +332,7 @@ const CarrotImage = Node.create({
           if (typeof pos === 'number') {
             const tr = editor.state.tr.delete(pos, pos + node.nodeSize);
             editor.view.dispatch(tr);
+            window.__carrotOnImageRemoved?.(rawSrc);
           }
         }
       });

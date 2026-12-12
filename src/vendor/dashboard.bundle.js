@@ -2705,10 +2705,15 @@ ${tagsText}`.toLowerCase();
     };
     const snapAutoEl = document.getElementById("snapshots-auto-toggle");
     if (snapAutoEl) {
-      snapAutoEl.checked = s.localSnapshots.enabled !== false;
+      const autoEnabled = s.localSnapshots.enabled !== false;
+      snapAutoEl.checked = autoEnabled;
       document.getElementById("snapshots-interval-select").value = String(s.localSnapshots.intervalMinutes || 5);
       document.getElementById("snapshots-max-select").value = String(s.localSnapshots.maxCount || 25);
       document.getElementById("snapshots-on-delete-toggle").checked = s.localSnapshots.onDelete !== false;
+      const autoOptionsEl = document.getElementById("snapshots-auto-options");
+      if (autoOptionsEl) {
+        autoOptionsEl.style.display = autoEnabled ? "" : "none";
+      }
     }
     document.getElementById("local-sync-toggle").checked = s.localSync.enabled;
     document.getElementById("local-sync-dir").value = s.localSync.dir || "";
@@ -3790,10 +3795,45 @@ ${tagsText}`.toLowerCase();
     const overlay = document.getElementById("command-palette-overlay");
     const input = document.getElementById("command-palette-input");
     const listEl = document.getElementById("command-palette-list");
+    const modeBadge = document.getElementById("cp-mode-badge");
+    const scopeBar = document.getElementById("cp-scope-bar");
     if (!overlay || !input || !listEl) {
       return { open: () => {
       }, close: () => {
       }, isOpen: () => false };
+    }
+    const SCOPE_MODES = {
+      ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
+      "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
+      "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
+      "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
+      "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
+      "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
+    };
+    function parsePaletteQuery(raw) {
+      const trimmed = (raw || "").trimStart();
+      const first = trimmed[0];
+      if (first && SCOPE_MODES[first]) {
+        return {
+          prefix: first,
+          mode: SCOPE_MODES[first],
+          term: trimmed.slice(1).trim()
+        };
+      }
+      return {
+        prefix: "",
+        mode: null,
+        term: trimmed.trim()
+      };
+    }
+    function makeContentSnippet(plain, term) {
+      if (!plain) return "Empty note";
+      if (!term) return plain.slice(0, 76);
+      const idx = plain.toLowerCase().indexOf(term.toLowerCase());
+      if (idx === -1) return plain.slice(0, 76);
+      const start = Math.max(0, idx - 24);
+      const end = Math.min(plain.length, idx + term.length + 44);
+      return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
     }
     let activeIndex = 0;
     let currentItems = [];
@@ -4094,26 +4134,53 @@ ${tagsText}`.toLowerCase();
       return actions;
     }
     function buildResults(rawQuery) {
-      const q = (rawQuery || "").trim();
-      const isTagQuery = q.startsWith("#");
-      const cleanQuery = isTagQuery ? q.slice(1).trim() : q;
+      const { prefix, mode, term } = parsePaletteQuery(rawQuery);
+      const modeId = mode ? mode.id : "all";
+      if (modeBadge) {
+        if (mode) {
+          modeBadge.textContent = mode.label;
+          modeBadge.style.display = "inline-block";
+        } else {
+          modeBadge.style.display = "none";
+        }
+      }
+      if (scopeBar) {
+        scopeBar.querySelectorAll(".cp-scope-chip").forEach((chip) => {
+          chip.classList.toggle("is-active", (chip.getAttribute("data-cp-prefix") || "") === prefix);
+        });
+      }
+      const wantNotes = modeId === "all" || modeId === "titles" || modeId === "content" || modeId === "pinned" || modeId === "archived";
+      const wantTags = modeId === "all" || modeId === "tags";
+      const wantActions = modeId === "all" || modeId === "actions";
       const noteItems = [];
-      if (!isTagQuery) {
+      if (wantNotes) {
         for (const note of state.notes || []) {
+          if (modeId === "pinned" && !note.pinned) continue;
+          if (modeId === "archived" && !note.archived) continue;
           const title = (note.title || "Untitled Note").trim();
           const plain = (window.CarrotMarkdown ? window.CarrotMarkdown.plainTextPreview(note.content || "") : note.content || "").replace(/\s+/g, " ").trim();
           const tagsStr = Array.isArray(note.tags) ? note.tags.join(" ") : "";
-          const score = q ? Math.max(
-            scoreFuzzyMatch(q, title) * 1.35,
-            scoreFuzzyMatch(q, tagsStr) * 1.1,
-            scoreFuzzyMatch(q, plain) * 0.75
-          ) : (note.pinned ? 50 : 10) + (note.archived ? -5 : 0);
+          let score = 0;
+          if (!term) {
+            score = (note.pinned ? 50 : 10) + (note.archived ? -5 : 0);
+            if (modeId === "content" && !plain) score = 0;
+          } else if (modeId === "titles") {
+            score = scoreFuzzyMatch(term, title);
+          } else if (modeId === "content") {
+            score = scoreFuzzyMatch(term, plain);
+          } else {
+            score = Math.max(
+              scoreFuzzyMatch(term, title) * 1.35,
+              scoreFuzzyMatch(term, tagsStr) * 1.1,
+              scoreFuzzyMatch(term, plain) * 0.75
+            );
+          }
           if (score > 0) {
             noteItems.push({
               id: `note:${note.id}`,
               group: note.archived ? "Archived Notes" : "Notes",
               title,
-              subtitle: plain.slice(0, 72) || (note.archived ? "Archived note" : "Empty note"),
+              subtitle: modeId === "content" ? makeContentSnippet(plain, term) : plain.slice(0, 72) || (note.archived ? "Archived note" : "Empty note"),
               color: note.color || "#FF7A00",
               badge: note.archived ? "Archived" : note.pinned ? "Pinned" : "",
               score,
@@ -4123,39 +4190,41 @@ ${tagsText}`.toLowerCase();
         }
         noteItems.sort((a, b) => b.score - a.score);
       }
-      const tagSet = /* @__PURE__ */ new Set();
-      for (const note of state.notes || []) {
-        for (const t of note.tags || []) {
-          if (t && typeof t === "string") tagSet.add(t);
-        }
-      }
       const tagItems = [];
-      for (const tag of tagSet) {
-        const score = cleanQuery ? scoreFuzzyMatch(cleanQuery, tag) : isTagQuery ? 100 : 0;
-        if (score > 0) {
-          tagItems.push({
-            id: `tag:${tag}`,
-            group: "Tags",
-            title: `#${tag}`,
-            subtitle: `Filter dashboard by #${tag}`,
-            score: isTagQuery ? score * 1.5 : score,
-            run: () => {
-              callbacks.switchTab?.("notes");
-              state.selectedTag = tag;
-              state.showArchived = false;
-              renderNotesList();
-            }
-          });
+      if (wantTags) {
+        const tagSet = /* @__PURE__ */ new Set();
+        for (const note of state.notes || []) {
+          for (const t of note.tags || []) {
+            if (t && typeof t === "string") tagSet.add(t);
+          }
         }
+        for (const tag of tagSet) {
+          const score = term ? scoreFuzzyMatch(term, tag) : modeId === "tags" ? 100 : 0;
+          if (score > 0) {
+            tagItems.push({
+              id: `tag:${tag}`,
+              group: "Tags",
+              title: `#${tag}`,
+              subtitle: `Filter dashboard by #${tag}`,
+              score: modeId === "tags" ? score * 1.5 : score,
+              run: () => {
+                callbacks.switchTab?.("notes");
+                state.selectedTag = tag;
+                state.showArchived = false;
+                renderNotesList();
+              }
+            });
+          }
+        }
+        tagItems.sort((a, b) => b.score - a.score);
       }
-      tagItems.sort((a, b) => b.score - a.score);
       const actionItems = [];
-      if (!isTagQuery) {
+      if (wantActions) {
         for (const act of buildActions()) {
-          const score = q ? Math.max(
-            scoreFuzzyMatch(q, act.title) * 1.25,
-            scoreFuzzyMatch(q, act.keywords) * 0.9,
-            scoreFuzzyMatch(q, act.subtitle) * 0.7
+          const score = term ? Math.max(
+            scoreFuzzyMatch(term, act.title) * 1.25,
+            scoreFuzzyMatch(term, act.keywords) * 0.9,
+            scoreFuzzyMatch(term, act.subtitle) * 0.7
           ) : act.priority ?? 10;
           if (score > 0) {
             actionItems.push({ ...act, score });
@@ -4163,18 +4232,23 @@ ${tagsText}`.toLowerCase();
         }
         actionItems.sort((a, b) => b.score - a.score);
       }
-      if (!q) {
+      if (modeId === "actions") return actionItems.slice(0, 24);
+      if (modeId === "tags") return tagItems.slice(0, 20);
+      if (modeId !== "all") return noteItems.slice(0, 20);
+      if (!term) {
         return [...actionItems.slice(0, 9), ...noteItems.slice(0, 5)];
       }
       return [...noteItems.slice(0, 10), ...tagItems.slice(0, 6), ...actionItems.slice(0, 8)].sort((a, b) => b.score - a.score).slice(0, 18);
     }
     function render() {
+      const parsed = parsePaletteQuery(input.value);
       currentItems = buildResults(input.value);
       if (activeIndex >= currentItems.length) {
         activeIndex = Math.max(0, currentItems.length - 1);
       }
       if (!currentItems.length) {
-        listEl.innerHTML = '<div class="cp-empty">No matching notes, tags, or actions.</div>';
+        const msg = parsed.mode ? parsed.mode.emptyMsg : "No matching notes, tags, or actions.";
+        listEl.innerHTML = `<div class="cp-empty">${escapeHtml(msg)}</div>`;
         return;
       }
       listEl.innerHTML = currentItems.map((item, idx) => {
@@ -4256,6 +4330,19 @@ ${tagsText}`.toLowerCase();
         btn.classList.add("is-selected");
       }
     });
+    if (scopeBar) {
+      scopeBar.addEventListener("click", (e) => {
+        const chip = e.target.closest(".cp-scope-chip");
+        if (!chip) return;
+        const nextPrefix = chip.getAttribute("data-cp-prefix") || "";
+        const { term } = parsePaletteQuery(input.value);
+        input.value = nextPrefix ? `${nextPrefix}${term ? " " + term : ""}` : term;
+        activeIndex = 0;
+        render();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      });
+    }
     overlay.addEventListener("click", (e) => {
       if (e.target === overlay) close();
     });
@@ -4388,7 +4475,16 @@ ${tagsText}`.toLowerCase();
     document.getElementById("create-snapshot-btn")?.addEventListener("click", () => createLocalSnapshotNow());
     document.getElementById("refresh-snapshots-btn")?.addEventListener("click", () => loadLocalSnapshots());
     ["snapshots-auto-toggle", "snapshots-interval-select", "snapshots-max-select", "snapshots-on-delete-toggle"].forEach((id) => {
-      document.getElementById(id)?.addEventListener("change", () => saveSettings());
+      document.getElementById(id)?.addEventListener("change", () => {
+        if (id === "snapshots-auto-toggle") {
+          const autoOptionsEl = document.getElementById("snapshots-auto-options");
+          const toggleEl = document.getElementById("snapshots-auto-toggle");
+          if (autoOptionsEl && toggleEl) {
+            autoOptionsEl.style.display = toggleEl.checked ? "" : "none";
+          }
+        }
+        saveSettings();
+      });
     });
     initSnapshotsListDelegation();
     initRestoreListDelegation();
