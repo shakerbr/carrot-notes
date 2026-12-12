@@ -52,18 +52,113 @@ export function initCommandPalette(callbacks = {}) {
   }
 
   function buildActions() {
-    return [
+    const isDark = document.body.classList.contains('dark-mode');
+    const isReadOnly = !!state.settings.readOnlyMode;
+    const actions = [
       {
         id: 'act:new-note',
-        group: 'Actions',
+        group: 'Quick Actions',
+        priority: 100,
         title: 'Create New Note',
         subtitle: 'Open a new floating sticky note',
         keywords: 'new create sticky add note',
         run: () => callbacks.createNewNote?.(),
       },
       {
+        id: 'act:focus-open-notes',
+        group: 'Window & App',
+        priority: 95,
+        title: 'Bring Open Notes to Front',
+        subtitle: 'Unminimize and focus all currently open sticky notes',
+        keywords: 'show focus raise bring front open notes windows',
+        run: () => {
+          if (invoke) invoke('focus_open_note_windows').catch(() => {});
+        },
+      },
+      {
+        id: 'act:open-all-notes',
+        group: 'Window & App',
+        priority: 92,
+        title: 'Open All Active Notes',
+        subtitle: 'Launch floating windows for every active (non-archived) note',
+        keywords: 'open all active notes show windows restore desktop',
+        run: () => {
+          for (const note of state.notes || []) {
+            if (!note.archived) openStickyWindow(note.id);
+          }
+        },
+      },
+      {
+        id: 'act:close-all-notes',
+        group: 'Window & App',
+        priority: 90,
+        title: 'Close All Open Notes',
+        subtitle: 'Close every floating sticky note window at once',
+        keywords: 'close all notes windows hide clear desktop',
+        run: () => {
+          if (invoke) invoke('close_all_note_windows').catch(() => {});
+        },
+      },
+      {
+        id: 'act:sync-all',
+        group: 'Quick Actions',
+        priority: 86,
+        title: 'Sync All Enabled Targets Now',
+        subtitle: 'Run Local Folder, WebDAV, and Cloud sync if enabled',
+        keywords: 'sync all now local cloud webdav backup push pull',
+        run: () => {
+          callbacks.switchTab?.('sync');
+          callbacks.syncAllNow?.();
+        },
+      },
+      {
+        id: 'act:snapshot',
+        group: 'Quick Actions',
+        priority: 84,
+        title: 'Create Local Snapshot Now',
+        subtitle: 'Save an instant local backup point of all notes',
+        keywords: 'snapshot backup history save version',
+        run: () => {
+          callbacks.switchTab?.('sync');
+          callbacks.createLocalSnapshotNow?.();
+        },
+      },
+      {
+        id: 'act:toggle-theme',
+        group: 'Quick Actions',
+        priority: 82,
+        title: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
+        subtitle: 'Toggle dashboard appearance between Light and Dark mode',
+        keywords: 'theme dark light mode appearance color',
+        run: () => callbacks.toggleTheme?.(),
+      },
+      {
+        id: 'act:hide-dashboard',
+        group: 'Window & App',
+        priority: 78,
+        title: 'Close / Hide Dashboard to Tray',
+        subtitle: 'Minimize the dashboard window into the system tray',
+        keywords: 'close hide minimize dashboard tray',
+        run: () => {
+          if (invoke) invoke('hide_dashboard').catch(() => {});
+        },
+      },
+      {
+        id: 'act:open-dashboard',
+        group: 'Window & App',
+        priority: 76,
+        title: 'Open / Focus Dashboard',
+        subtitle: 'Bring the main Carrot Notes window to front',
+        keywords: 'open show focus dashboard main window',
+        run: () => {
+          callbacks.switchTab?.('notes');
+          if (invoke) invoke('open_dashboard').catch(() => {});
+        },
+      },
+      {
         id: 'act:toggle-archive',
-        group: 'Actions',
+        group: 'Quick Actions',
+        priority: 72,
         title: state.showArchived ? 'Show Active Notes' : 'Show Archived Notes',
         subtitle: 'Toggle between active notes and Archive view',
         keywords: 'archive unarchive view filter',
@@ -74,40 +169,18 @@ export function initCommandPalette(callbacks = {}) {
         },
       },
       {
-        id: 'act:tab-notes',
-        group: 'Actions',
-        title: 'Go to Notes',
-        subtitle: 'Switch to the Notes dashboard tab',
-        keywords: 'notes tab home dashboard',
-        run: () => callbacks.switchTab?.('notes'),
-      },
-      {
-        id: 'act:tab-sync',
-        group: 'Actions',
-        title: 'Go to Sync & Data',
-        subtitle: 'Manage Local, Cloud, WebDAV sync, Export & Snapshots',
-        keywords: 'sync backup cloud webdav export import snapshots',
-        run: () => callbacks.switchTab?.('sync'),
-      },
-      {
-        id: 'act:tab-settings',
-        group: 'Actions',
-        title: 'Go to Preferences',
-        subtitle: 'Theme, fonts, colors, shortcuts, tray & startup',
-        keywords: 'preferences settings theme colors fonts hotkey boot',
-        run: () => callbacks.switchTab?.('settings'),
-      },
-      {
-        id: 'act:tab-about',
-        group: 'Actions',
-        title: 'Go to About & Updates',
-        subtitle: 'Version info and check for updates',
-        keywords: 'about version updates',
-        run: () => callbacks.switchTab?.('about'),
+        id: 'act:toggle-readonly',
+        group: 'Quick Actions',
+        priority: 68,
+        title: isReadOnly ? 'Disable Global Read-Only Mode' : 'Enable Global Read-Only Mode',
+        subtitle: 'Lock or unlock editing across all notes',
+        keywords: 'read only readonly lock unlock protect notes',
+        run: () => callbacks.toggleReadOnlyMode?.(),
       },
       {
         id: 'act:toggle-aot',
-        group: 'Actions',
+        group: 'Window & App',
+        priority: 64,
         title: state.settings.dashboardAlwaysOnTop
           ? 'Disable Dashboard Always on Top'
           : 'Enable Dashboard Always on Top',
@@ -116,19 +189,54 @@ export function initCommandPalette(callbacks = {}) {
         run: () => callbacks.toggleDashboardAlwaysOnTop?.(),
       },
       {
-        id: 'act:snapshot',
-        group: 'Actions',
-        title: 'Create Local Snapshot Now',
-        subtitle: 'Save an instant local backup point of all notes',
-        keywords: 'snapshot backup history save version',
-        run: () => {
-          callbacks.switchTab?.('sync');
-          callbacks.createLocalSnapshotNow?.();
-        },
+        id: 'act:tab-notes',
+        group: 'Navigation',
+        priority: 60,
+        title: 'Go to Notes',
+        subtitle: 'Switch to the Notes dashboard tab',
+        keywords: 'notes tab home dashboard',
+        run: () => callbacks.switchTab?.('notes'),
+      },
+      {
+        id: 'act:tab-sync',
+        group: 'Navigation',
+        priority: 58,
+        title: 'Go to Sync & Data',
+        subtitle: 'Manage Local, Cloud, WebDAV sync, Export & Snapshots',
+        keywords: 'sync backup cloud webdav export import snapshots',
+        run: () => callbacks.switchTab?.('sync'),
+      },
+      {
+        id: 'act:tab-settings',
+        group: 'Navigation',
+        priority: 56,
+        title: 'Go to Preferences',
+        subtitle: 'Theme, fonts, colors, shortcuts, tray & startup',
+        keywords: 'preferences settings theme colors fonts hotkey boot',
+        run: () => callbacks.switchTab?.('settings'),
+      },
+      {
+        id: 'act:tab-about',
+        group: 'Navigation',
+        priority: 54,
+        title: 'Go to About & Updates',
+        subtitle: 'Version info and check for updates',
+        keywords: 'about version updates',
+        run: () => callbacks.switchTab?.('about'),
+      },
+      {
+        id: 'act:shortcuts',
+        group: 'Navigation',
+        priority: 52,
+        title: 'Keyboard Shortcuts',
+        subtitle: 'View all dashboard, editor, and window shortcuts',
+        keywords: 'shortcuts keys help cheatsheet ?',
+        run: () => callbacks.openShortcutsModal?.(),
       },
       {
         id: 'act:sync-local',
-        group: 'Actions',
+        group: 'Data & Sync',
+        priority: 48,
         title: 'Sync Local Folder Now',
         subtitle: 'Run local directory sync immediately',
         keywords: 'sync local folder directory',
@@ -139,54 +247,56 @@ export function initCommandPalette(callbacks = {}) {
       },
       {
         id: 'act:export-zip',
-        group: 'Actions',
+        group: 'Data & Sync',
+        priority: 46,
         title: 'Export Notes Backup (.zip)',
         subtitle: 'Save a full-fidelity .zip backup archive',
         keywords: 'export zip backup archive',
         run: () => callbacks.exportNotesZip?.(),
       },
       {
-        id: 'act:shortcuts',
-        group: 'Actions',
-        title: 'Keyboard Shortcuts',
-        subtitle: 'View all dashboard, editor, and window shortcuts',
-        keywords: 'shortcuts keys help cheatsheet ?',
-        run: () => callbacks.openShortcutsModal?.(),
+        id: 'act:import-zip',
+        group: 'Data & Sync',
+        priority: 44,
+        title: 'Import Notes Backup (.zip)',
+        subtitle: 'Restore or merge notes from a .zip backup archive',
+        keywords: 'import zip restore backup archive',
+        run: () => callbacks.importNotesZip?.(),
       },
       {
-        id: 'act:open-dashboard',
-        group: 'Window & App',
-        title: 'Open / Focus Dashboard',
-        subtitle: 'Bring the main Carrot Notes window to front',
-        keywords: 'open show focus dashboard main window',
-        run: () => {
-          callbacks.switchTab?.('notes');
-          if (invoke) invoke('open_dashboard').catch(() => {});
-        },
+        id: 'act:export-md',
+        group: 'Data & Sync',
+        priority: 42,
+        title: 'Export Markdown Folder (.md)',
+        subtitle: 'Export notes and images as plain Markdown files',
+        keywords: 'export markdown md folder obsidian',
+        run: () => callbacks.exportMarkdownFolder?.(),
       },
       {
-        id: 'act:hide-dashboard',
-        group: 'Window & App',
-        title: 'Close / Hide Dashboard to Tray',
-        subtitle: 'Minimize the dashboard window into the system tray',
-        keywords: 'close hide minimize dashboard tray',
-        run: () => {
-          if (invoke) invoke('hide_dashboard').catch(() => {});
-        },
+        id: 'act:import-md',
+        group: 'Data & Sync',
+        priority: 40,
+        title: 'Import Markdown Folder (.md)',
+        subtitle: 'Import .md files from a folder into Carrot Notes',
+        keywords: 'import markdown md folder obsidian',
+        run: () => callbacks.importMarkdownFolder?.(),
       },
       {
-        id: 'act:close-all-notes',
+        id: 'act:check-updates',
         group: 'Window & App',
-        title: 'Close All Open Notes',
-        subtitle: 'Close every floating sticky note window at once',
-        keywords: 'close all notes windows hide clear desktop',
+        priority: 36,
+        title: 'Check for Updates',
+        subtitle: 'Check GitHub Releases for a newer version',
+        keywords: 'update upgrade release version',
         run: () => {
-          if (invoke) invoke('close_all_note_windows').catch(() => {});
+          callbacks.switchTab?.('about');
+          callbacks.checkForUpdates?.();
         },
       },
       {
         id: 'act:restart-app',
         group: 'Window & App',
+        priority: 30,
         title: 'Restart Carrot Notes',
         subtitle: 'Relaunch the application cleanly',
         keywords: 'restart relaunch reboot reload app',
@@ -197,6 +307,7 @@ export function initCommandPalette(callbacks = {}) {
       {
         id: 'act:quit-app',
         group: 'Window & App',
+        priority: 28,
         title: 'Quit Carrot Notes',
         subtitle: 'Exit the app completely (including system tray)',
         keywords: 'quit exit close shutdown app',
@@ -204,18 +315,26 @@ export function initCommandPalette(callbacks = {}) {
           if (invoke) invoke('quit_app').catch(() => {});
         },
       },
-      {
-        id: 'act:check-updates',
-        group: 'Actions',
-        title: 'Check for Updates',
-        subtitle: 'Check GitHub Releases for a newer version',
-        keywords: 'update upgrade release version',
-        run: () => {
-          callbacks.switchTab?.('about');
-          callbacks.checkForUpdates?.();
-        },
-      },
     ];
+
+    if (state.selectedTag || state.showArchived) {
+      actions.unshift({
+        id: 'act:clear-filters',
+        group: 'Quick Actions',
+        priority: 105,
+        title: 'Clear Active Note Filters',
+        subtitle: 'Reset tag filter and return to active notes',
+        keywords: 'clear reset filter tag archive show all',
+        run: () => {
+          callbacks.switchTab?.('notes');
+          state.selectedTag = null;
+          state.showArchived = false;
+          renderNotesList();
+        },
+      });
+    }
+
+    return actions;
   }
 
   function buildResults(rawQuery) {
@@ -291,7 +410,7 @@ export function initCommandPalette(callbacks = {}) {
               scoreFuzzyMatch(q, act.keywords) * 0.9,
               scoreFuzzyMatch(q, act.subtitle) * 0.7
             )
-          : 5;
+          : act.priority ?? 10;
         if (score > 0) {
           actionItems.push({ ...act, score });
         }
@@ -300,7 +419,8 @@ export function initCommandPalette(callbacks = {}) {
     }
 
     if (!q) {
-      return [...noteItems.slice(0, 6), ...actionItems.slice(0, 8)];
+      // Show top Quick & Window actions first, followed by pinned/recent notes
+      return [...actionItems.slice(0, 9), ...noteItems.slice(0, 5)];
     }
 
     return [...noteItems.slice(0, 10), ...tagItems.slice(0, 6), ...actionItems.slice(0, 8)]
