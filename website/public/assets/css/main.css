@@ -161,36 +161,54 @@ pre::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
 }
 
-/* Small carrot companion beside scrollbar while scrolling */
+/* Small bare carrot companion centered alongside the scrollbar thumb while scrolling */
 .scroll-carrot {
   position: fixed;
   top: 0;
-  right: 15px;
+  right: 14px;
   z-index: 95;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.24s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.24s ease, transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  line-height: 0;
 }
 
-[data-theme="dark"] .scroll-carrot {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+.scroll-carrot img {
+  width: 26px;
+  height: 26px;
+  display: block;
 }
 
 .scroll-carrot.is-visible {
   opacity: 1;
 }
 
-@media (max-width: 760px), (prefers-reduced-motion: reduce) {
+@media (max-width: 760px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 1px solid var(--scrollbar-track);
+    min-height: 36px;
+  }
+
+  .scroll-carrot {
+    right: 9px;
+  }
+
+  .scroll-carrot img {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .scroll-carrot {
     display: none;
   }
