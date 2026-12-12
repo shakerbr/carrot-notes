@@ -346,7 +346,6 @@ fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), St
     let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
     if let Ok(config_dir) = app_handle.path().app_config_dir() {
-        let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
         let cfg = read_snapshot_config(&app_handle);
         let _ = snapshots::maybe_auto_snapshot_with_config(
             &config_dir,
@@ -354,6 +353,8 @@ fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), St
             &notes_json,
             cfg,
         );
+        // Prune after snapshot creation so pre-delete safety snapshots retain their images
+        let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
     }
     let _ = update_tray_menu(&app_handle, &notes_json);
     Ok(())
@@ -486,7 +487,13 @@ async fn pick_and_save_note_attachment(
 #[tauri::command]
 fn delete_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<(), String> {
     let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
-    snapshots::delete_snapshot(&config_dir, &filename)
+    snapshots::delete_snapshot(&config_dir, &filename)?;
+    if let Ok(notes_path) = get_notes_path(&app_handle) {
+        if let Ok(notes_json) = fs::read_to_string(&notes_path) {
+            let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
+        }
+    }
+    Ok(())
 }
 
 // Dynamically updates the system tray menu with lists of Pinned and Recent notes

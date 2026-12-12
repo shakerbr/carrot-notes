@@ -392,6 +392,53 @@ pub fn cleanup_preview_files_for_note(safe_note_id: &str) {
     }
 }
 
+fn collect_referenced_from_notes_json(
+    notes_json: &str,
+    out: &mut HashMap<String, HashSet<String>>,
+) -> bool {
+    let Ok(notes) = serde_json::from_str::<Vec<serde_json::Value>>(notes_json) else {
+        return false;
+    };
+    for note in &notes {
+        let Some(raw_id) = note.get("id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Ok(safe_id) = sanitize_note_id(raw_id) else {
+            continue;
+        };
+        let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
+        let refs = extract_referenced_attachments(content);
+        let entry = out.entry(safe_id).or_default();
+        entry.extend(refs);
+    }
+    true
+}
+
+fn collect_snapshot_referenced_attachments(
+    config_dir: &Path,
+    out: &mut HashMap<String, HashSet<String>>,
+) {
+    let snaps_dir = config_dir.join("snapshots");
+    let Ok(entries) = fs::read_dir(&snaps_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !name.starts_with("snap-") || !name.ends_with(".json") {
+            continue;
+        }
+        if let Ok(raw) = fs::read_to_string(&path) {
+            let _ = collect_referenced_from_notes_json(&raw, out);
+        }
+    }
+}
+
 pub fn delete_attachment(
     config_dir: &Path,
     note_id: &str,
@@ -401,12 +448,24 @@ pub fn delete_attachment(
         return Err("Invalid attachment filename".to_string());
     }
     let safe_id = sanitize_note_id(note_id)?;
+    cleanup_preview_file(&safe_id, filename);
+
+    // Keep the local file if any saved snapshot still references it so snapshot rollback stays intact
+    let mut snap_refs: HashMap<String, HashSet<String>> = HashMap::new();
+    collect_snapshot_referenced_attachments(config_dir, &mut snap_refs);
+    if snap_refs
+        .get(&safe_id)
+        .map(|s| s.contains(filename))
+        .unwrap_or(false)
+    {
+        return Ok(());
+    }
+
     let dir = note_attachments_dir(config_dir, note_id)?;
     let path = dir.join(filename);
     if path.exists() {
         fs::remove_file(&path).map_err(|e| format!("Failed to delete attachment: {}", e))?;
     }
-    cleanup_preview_file(&safe_id, filename);
     if fs::read_dir(&dir)
         .map(|mut d| d.next().is_none())
         .unwrap_or(false)
@@ -468,24 +527,15 @@ pub fn extract_referenced_attachments(content: &str) -> HashSet<String> {
     refs
 }
 
-/// Deletes attachment files no longer referenced by any note in `notes_json`,
-/// and removes empty note attachment directories (including deleted notes).
+/// Deletes attachment files no longer referenced by any active note in `notes_json`
+/// OR any saved local snapshot in `config_dir/snapshots/`, and removes empty note
+/// attachment directories.
 pub fn prune_unused_attachments(config_dir: &Path, notes_json: &str) -> usize {
-    let Ok(notes) = serde_json::from_str::<Vec<serde_json::Value>>(notes_json) else {
+    let mut retained_refs: HashMap<String, HashSet<String>> = HashMap::new();
+    if !collect_referenced_from_notes_json(notes_json, &mut retained_refs) {
         return 0;
-    };
-
-    let mut active_refs: HashMap<String, HashSet<String>> = HashMap::new();
-    for note in &notes {
-        let Some(raw_id) = note.get("id").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let Ok(safe_id) = sanitize_note_id(raw_id) else {
-            continue;
-        };
-        let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
-        active_refs.insert(safe_id, extract_referenced_attachments(content));
     }
+    collect_snapshot_referenced_attachments(config_dir, &mut retained_refs);
 
     let root = attachments_root(config_dir);
     let Ok(note_dirs) = fs::read_dir(&root) else {
@@ -501,7 +551,7 @@ pub fn prune_unused_attachments(config_dir: &Path, notes_json: &str) -> usize {
         let Some(dir_name) = dir_path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        match active_refs.get(dir_name) {
+        match retained_refs.get(dir_name) {
             None => {
                 if let Ok(files) = fs::read_dir(&dir_path) {
                     removed += files.flatten().count();
@@ -614,6 +664,47 @@ mod tests {
         assert!(!list_note_attachments(&dir, "note_1").contains(&drop_file));
         assert!(list_note_attachments(&dir, "note_deleted").is_empty());
         assert!(!note_attachments_dir(&dir, "note_deleted").unwrap().exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prune_retains_attachments_referenced_by_snapshots_until_snapshot_deleted() {
+        let dir = temp_dir("snap_retain");
+        let fake_png = b"\x89PNG\r\n\x1a\nhello";
+        let data_url = format!("data:image/png;base64,{}", base64_encode(fake_png));
+        let snap_img = save_attachment(&dir, "note_1", "history.png", &data_url).unwrap();
+
+        // Save a snapshot that references snap_img
+        let snaps_dir = dir.join("snapshots");
+        fs::create_dir_all(&snaps_dir).unwrap();
+        let snap_path = snaps_dir.join("snap-1700000000000.json");
+        let snap_json = serde_json::json!([
+            {
+                "id": "note_1",
+                "title": "Test",
+                "content": format!("![old]({})", snap_img)
+            }
+        ])
+        .to_string();
+        fs::write(&snap_path, &snap_json).unwrap();
+
+        // Active note no longer references snap_img
+        let active_json = serde_json::json!([
+            { "id": "note_1", "title": "Test", "content": "Image removed" }
+        ])
+        .to_string();
+
+        // Both delete_attachment and prune_unused_attachments must retain snap_img while snapshot exists
+        delete_attachment(&dir, "note_1", &snap_img).unwrap();
+        assert_eq!(list_note_attachments(&dir, "note_1"), vec![snap_img.clone()]);
+        assert_eq!(prune_unused_attachments(&dir, &active_json), 0);
+        assert_eq!(list_note_attachments(&dir, "note_1"), vec![snap_img.clone()]);
+
+        // Once the snapshot is deleted, prune garbage-collects snap_img
+        fs::remove_file(&snap_path).unwrap();
+        assert_eq!(prune_unused_attachments(&dir, &active_json), 1);
+        assert!(list_note_attachments(&dir, "note_1").is_empty());
 
         let _ = fs::remove_dir_all(&dir);
     }
