@@ -131,6 +131,24 @@ export default function EditorGuidePage() {
       </section>
 
       <section className="section">
+        <h2>In-Note Find &amp; Right-Click Context Menu</h2>
+        <ul className="docs-list">
+          <li>
+            <strong>In-Note Find</strong> — press <kbd className="docs-kbd">Ctrl+F</kbd> (
+            <kbd className="docs-kbd">⌘F</kbd> on macOS) to open the Find bar inside any note with
+            live match highlighting, match counter, <kbd className="docs-kbd">Enter</kbd> /{" "}
+            <kbd className="docs-kbd">Shift+Enter</kbd> navigation, and{" "}
+            <kbd className="docs-kbd">Esc</kbd> to close.
+          </li>
+          <li>
+            <strong>Custom Right-Click Menu</strong> — right-click anywhere in the note body for
+            Cut, Copy, Paste, Paste as Plain Text, Select All, a compact inline formatting bar
+            (Bold, Italic, Underline, Strikethrough, Highlight, Inline Code), and Clear Formatting.
+          </li>
+        </ul>
+      </section>
+
+      <section className="section">
         <h2>Rich Dashboard Preview Cards</h2>
         <p>
           Dashboard note cards render live Markdown formatting, inline image thumbnails, custom

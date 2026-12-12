@@ -103,6 +103,29 @@ export default function BackupsAndSnapshotsPage() {
       </section>
 
       <section className="section">
+        <h2>Restore from Sync, Trigger Modes &amp; Danger Zone</h2>
+        <ul className="docs-list">
+          <li>
+            <strong>Sync Trigger Modes</strong> — each sync provider (Local Folder, WebDAV, Cloud
+            Server) supports <strong>Manual Only</strong>, <strong>On Note Save</strong>, or{" "}
+            <strong>Scheduled / Interval</strong> (configurable in seconds), with live health
+            status indicators and a <strong>Test Connection</strong> button.
+          </li>
+          <li>
+            <strong>Restore from Sync</strong> — scan your Local Folder, WebDAV, or Cloud Server
+            backup to list notes that were deleted locally or modified since your last backup, and
+            restore individual notes on demand.
+          </li>
+          <li>
+            <strong>Danger Zone (Collapsible)</strong> — includes{" "}
+            <strong>Clean Sync Trash</strong> (permanently empties the remote/local{" "}
+            <code>deleted/</code> folder) and <strong>Remove All Synced Data</strong> (wipes the
+            selected sync destination without touching your local notes).
+          </li>
+        </ul>
+      </section>
+
+      <section className="section">
         <h2>Where Your Data Lives on Disk</h2>
         <p>All app data is stored inside your OS user configuration directory:</p>
 
