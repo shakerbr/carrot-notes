@@ -1571,9 +1571,47 @@
     find: false,
     save: true,
     lock: true,
+    color: true,
+    font: true,
+    format: true,
     aot: true,
     shade: false
   };
+  var TOOL_DROPDOWN_MAP = {
+    color: { btnId: "color-dropdown-btn", menuId: "color-dropdown-menu" },
+    font: { btnId: "font-dropdown-btn", menuId: "font-dropdown-menu" },
+    format: { btnId: "format-dropdown-btn", menuId: "format-dropdown-menu" }
+  };
+  var unpinPopoverEl = null;
+  function hideUnpinPopover() {
+    if (unpinPopoverEl) {
+      unpinPopoverEl.remove();
+      unpinPopoverEl = null;
+    }
+  }
+  function showUnpinPopover(toolId, anchorBtn) {
+    hideUnpinPopover();
+    if (!anchorBtn || !toolId) return;
+    const pop = document.createElement("button");
+    pop.type = "button";
+    const isDark = document.getElementById("note-card")?.classList.contains("theme-dark");
+    pop.className = `toolbar-unpin-popover no-drag${isDark ? " dark" : ""}`;
+    pop.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><line x1="12" y1="17" x2="12" y2="22"></line><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h12"></path><path d="M15 9.34V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1"></path></svg><span>Unpin from toolbar</span>';
+    pop.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      togglePinnedTool(toolId);
+      hideUnpinPopover();
+    });
+    document.body.appendChild(pop);
+    const rect = anchorBtn.getBoundingClientRect();
+    const popWidth = pop.offsetWidth || 136;
+    const left = Math.max(8, Math.min(window.innerWidth - popWidth - 8, rect.right - popWidth));
+    const top = Math.min(window.innerHeight - 40, rect.bottom + 4);
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    unpinPopoverEl = pop;
+  }
   function loadPinnedTools() {
     try {
       const raw = localStorage.getItem("carrotnotes_pinned_tools");
@@ -1590,6 +1628,14 @@
       const barBtn = document.querySelector(`[data-tool-id="${toolId}"]`);
       if (barBtn) {
         barBtn.style.display = isPinned ? "" : "none";
+        const parentDropdown = barBtn.closest(".dropdown");
+        if (parentDropdown && !parentDropdown.classList.contains("carrot-menu-wrap")) {
+          parentDropdown.classList.toggle("dropdown-unpinned", !isPinned);
+        }
+      }
+      const hideRow = document.querySelector(`[data-hide-when-pinned="${toolId}"]`);
+      if (hideRow) {
+        hideRow.style.display = isPinned ? "none" : "";
       }
       const pinBtn = document.querySelector(`[data-pin-tool="${toolId}"]`);
       if (pinBtn) {
@@ -1597,6 +1643,29 @@
         pinBtn.title = isPinned ? "Unpin from toolbar" : "Pin to toolbar";
       }
     });
+    const styleSep = document.getElementById("carrot-style-sep");
+    if (styleSep) {
+      const anyStyleInMenu = !pinned.color || !pinned.font || !pinned.format;
+      styleSep.style.display = anyStyleInMenu ? "" : "none";
+    }
+  }
+  function openToolDropdown(toolId) {
+    if (isReadOnly()) return;
+    const entry = TOOL_DROPDOWN_MAP[toolId];
+    if (!entry) return;
+    const menu = document.getElementById(entry.menuId);
+    const btn = document.getElementById(entry.btnId);
+    if (!menu) return;
+    const wasOpen = menu.classList.contains("show");
+    closeAllDropdowns();
+    if (!wasOpen) {
+      const isDetached = !btn || btn.style.display === "none";
+      menu.classList.toggle("detached-anchor", isDetached);
+      menu.classList.add("show");
+      if (toolId === "format") {
+        updateFormatStates();
+      }
+    }
   }
   function togglePinnedTool(toolId) {
     const pinned = loadPinnedTools();
@@ -1609,6 +1678,8 @@
       if (invoke) invoke("open_dashboard").catch(console.error);
     } else if (action === "find") {
       openNoteFindBar();
+    } else if (action === "color" || action === "font" || action === "format") {
+      openToolDropdown(action);
     } else if (action === "tags") {
       toggleNoteTagsBar();
     } else if (action === "reminder") {
@@ -1640,34 +1711,24 @@
     }
   }
   function setupDropdowns() {
-    const toggleDropdown = (btnId, menuId) => {
-      const btn = document.getElementById(btnId);
-      const menu = document.getElementById(menuId);
+    const toggleDropdown = (toolId) => {
+      const entry = TOOL_DROPDOWN_MAP[toolId];
+      if (!entry) return;
+      const btn = document.getElementById(entry.btnId);
       btn?.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (isReadOnly()) return;
-        const isShow = menu.classList.contains("show");
-        closeAllDropdowns();
-        if (!isShow) {
-          menu.classList.add("show");
-        }
+        hideUnpinPopover();
+        openToolDropdown(toolId);
       });
     };
     const fmtBtn = document.getElementById("format-dropdown-btn");
     fmtBtn?.addEventListener("mousedown", (e) => e.preventDefault());
-    toggleDropdown("color-dropdown-btn", "color-dropdown-menu");
-    toggleDropdown("font-dropdown-btn", "font-dropdown-menu");
-    toggleDropdown("format-dropdown-btn", "format-dropdown-menu");
-    const formatMenu = document.getElementById("format-dropdown-menu");
-    if (fmtBtn && formatMenu) {
-      fmtBtn.addEventListener("click", () => {
-        if (formatMenu.classList.contains("show")) {
-          updateFormatStates();
-        }
-      });
-    }
+    toggleDropdown("color");
+    toggleDropdown("font");
+    toggleDropdown("format");
     document.addEventListener("click", () => {
       closeAllDropdowns();
+      hideUnpinPopover();
     });
     document.querySelectorAll(".format-option").forEach((el) => {
       el.addEventListener("mousedown", (e) => e.preventDefault());
@@ -1681,10 +1742,13 @@
   function initCarrotMenu() {
     applyPinnedToolsUI();
     const isMac = !!(navigator.platform && /mac/i.test(navigator.platform));
-    const modPrefix = isMac ? "\u2318" : "Ctrl+";
+    const formatMod = (key) => {
+      if (!isMac) return `Ctrl+${key}`;
+      return `\u2318${key.replace(/^Shift\+/, "\u21E7")}`;
+    };
     document.querySelectorAll("#carrot-menu .carrot-menu-shortcut").forEach((el) => {
       const key = el.getAttribute("data-shortcut-key");
-      if (key) el.textContent = `${modPrefix}${key}`;
+      if (key) el.textContent = formatMod(key);
     });
     if (isMac) {
       document.querySelectorAll("#format-dropdown-menu .shortcut").forEach((el) => {
@@ -1694,9 +1758,24 @@
       });
     }
     const findBtnEl = document.getElementById("find-btn");
-    if (findBtnEl) findBtnEl.title = `Find in Note (${modPrefix}F)`;
+    if (findBtnEl) findBtnEl.title = `Find in Note (${formatMod("F")}) \u2014 Right-click to unpin`;
     const saveBtnEl = document.getElementById("save-btn");
-    if (saveBtnEl) saveBtnEl.title = `Save changes (${modPrefix}S)`;
+    if (saveBtnEl) saveBtnEl.title = `Save changes (${formatMod("S")}) \u2014 Right-click to unpin`;
+    const colorBtnEl = document.getElementById("color-dropdown-btn");
+    if (colorBtnEl) colorBtnEl.title = `Change Color (${formatMod("Shift+P")}) \u2014 Right-click to unpin`;
+    const fontBtnEl = document.getElementById("font-dropdown-btn");
+    if (fontBtnEl) fontBtnEl.title = `Font Styles (${formatMod("Shift+F")}) \u2014 Right-click to unpin`;
+    const formatBtnEl = document.getElementById("format-dropdown-btn");
+    if (formatBtnEl) formatBtnEl.title = `Format Text (${formatMod("Shift+M")}) \u2014 Right-click to unpin`;
+    document.querySelectorAll("#actions-list [data-tool-id], #always-top-btn[data-tool-id], #shade-btn[data-tool-id]").forEach((btn) => {
+      btn.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAllDropdowns();
+        const toolId = btn.getAttribute("data-tool-id");
+        if (toolId) showUnpinPopover(toolId, btn);
+      });
+    });
     window.addEventListener("storage", (e) => {
       if (e.key === "carrotnotes_pinned_tools") {
         applyPinnedToolsUI();
@@ -1707,6 +1786,7 @@
     carrotBtn?.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
+      hideUnpinPopover();
       const isOpen = carrotMenu?.classList.contains("show");
       document.querySelectorAll(".dropdown-menu.show").forEach((m) => m.classList.remove("show"));
       if (!isOpen && carrotMenu) {
@@ -3020,20 +3100,44 @@
       if (appWindow) appWindow.close();
     });
     document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "f") {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && !e.shiftKey && !e.altKey && key === "f") {
         e.preventDefault();
         openNoteFindBar();
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "w") {
+      if (mod && !e.shiftKey && !e.altKey && key === "w") {
         e.preventDefault();
         if (appWindow) appWindow.close();
         return;
       }
+      if (mod && e.shiftKey && !e.altKey && key === "t") {
+        e.preventDefault();
+        if (typeof window.__carrotToggleSelectionToolbar === "function") {
+          window.__carrotToggleSelectionToolbar();
+        }
+        return;
+      }
       if (isReadOnly()) return;
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
+      if (mod && !e.shiftKey && !e.altKey && key === "s") {
         e.preventDefault();
         saveNoteManual();
+        return;
+      }
+      if (mod && e.shiftKey && !e.altKey && key === "p") {
+        e.preventDefault();
+        openToolDropdown("color");
+        return;
+      }
+      if (mod && e.shiftKey && !e.altKey && key === "f") {
+        e.preventDefault();
+        openToolDropdown("font");
+        return;
+      }
+      if (mod && e.shiftKey && !e.altKey && key === "m") {
+        e.preventDefault();
+        openToolDropdown("format");
       }
     });
     initCarrotMenu();
