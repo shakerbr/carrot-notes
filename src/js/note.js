@@ -409,6 +409,72 @@ function initWysiwygEditor(initialContent) {
       attributes: {
         class: 'tiptap',
       },
+      handlePaste(view, event, slice) {
+        if (isReadOnly()) return false;
+        // 1. Intercept WebKitGTK/native pastes where clipboardData was hidden from JS
+        //    and the file manager's file path / file:// URI was injected into the slice.
+        try {
+          const sliceText = slice.content.textBetween(0, slice.content.size, '\n').trim();
+          const slicePaths = extractLocalImagePathsFromText(sliceText, true);
+          if (slicePaths.length > 0) {
+            (async () => {
+              for (const p of slicePaths) {
+                await attachImagePathToEditor(p);
+              }
+            })();
+            return true;
+          }
+          // Check link marks on pasted slice (e.g. file:///... anchor pasted by OS)
+          const linkHrefs = [];
+          slice.content.descendants((node) => {
+            if (node.isText && node.marks?.length) {
+              for (const m of node.marks) {
+                if (m.type?.name === 'link' && m.attrs?.href) {
+                  linkHrefs.push(m.attrs.href);
+                }
+              }
+            }
+          });
+          if (linkHrefs.length > 0) {
+            const hrefPaths = linkHrefs.map((h) => normalizePastedFilePath(h)).filter(Boolean);
+            if (hrefPaths.length === linkHrefs.length) {
+              (async () => {
+                for (const p of hrefPaths) {
+                  await attachImagePathToEditor(p);
+                }
+              })();
+              return true;
+            }
+          }
+        } catch (_) {}
+
+        // 2. Intercept pasted fenced markdown code blocks (```lang\n...\n```)
+        try {
+          const plain = (
+            event?.clipboardData?.getData('text/plain') ||
+            slice.content.textBetween(0, slice.content.size, '\n') ||
+            ''
+          ).trim();
+          const fenceMatch = plain.match(/^```([a-zA-Z0-9_+-]*)\r?\n([\s\S]*?)\r?\n```$/);
+          if (fenceMatch && state.noteEditor) {
+            const language = fenceMatch[1] || null;
+            const code = fenceMatch[2];
+            state.noteEditor
+              .chain()
+              .focus()
+              .insertContent({
+                type: 'codeBlock',
+                attrs: language ? { language } : {},
+                content: code ? [{ type: 'text', text: code }] : [],
+              })
+              .run();
+            onEditorDocChanged();
+            return true;
+          }
+        } catch (_) {}
+
+        return false;
+      },
     },
     onUpdate: () => onEditorDocChanged(),
     onSelectionUpdate: () => updateFormatStates(),

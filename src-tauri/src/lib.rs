@@ -176,7 +176,8 @@ fn remove_root_md_files_for_id(target_dir: &Path, id: &str) -> Result<(), String
         Err(_) => return Ok(()),
     };
 
-    let bundle_suffix = format!("[{}]", id);
+    let bundle_suffix_double = format!("__{}", id);
+    let bundle_suffix_bracket = format!("[{}]", id);
     for entry in entries.flatten() {
         let path = entry.path();
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
@@ -186,7 +187,9 @@ fn remove_root_md_files_for_id(target_dir: &Path, id: &str) -> Result<(), String
             if extract_note_id_from_md_filename(name).as_deref() == Some(id) {
                 fs::remove_file(&path).ok();
             }
-        } else if path.is_dir() && name.ends_with(&bundle_suffix) {
+        } else if path.is_dir()
+            && (name.ends_with(&bundle_suffix_double) || name.ends_with(&bundle_suffix_bracket))
+        {
             fs::remove_dir_all(&path).ok();
         }
     }
@@ -649,9 +652,15 @@ fn sync_to_local_directory(
             .unwrap_or("Untitled Note");
         let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
 
-        let att_files = config_dir
+        let referenced = attachments::extract_referenced_attachments(content);
+        let att_files: Vec<String> = config_dir
             .as_deref()
-            .map(|cfg| attachments::list_note_attachments(cfg, id))
+            .map(|cfg| {
+                attachments::list_note_attachments(cfg, id)
+                    .into_iter()
+                    .filter(|f| referenced.contains(f))
+                    .collect()
+            })
             .unwrap_or_default();
 
         remove_root_md_files_for_id(&target_dir, id)?;
@@ -666,15 +675,15 @@ fn sync_to_local_directory(
                 .map_err(|e| format!("Failed to create note bundle folder: {}", e))?;
             fs::write(bundle_dir.join("note.md"), content)
                 .map_err(|e| format!("Failed to write bundled markdown note: {}", e))?;
-            if let (Some(cfg), Ok(src_att)) = (
-                config_dir.as_deref(),
-                config_dir
-                    .as_deref()
-                    .map(|c| attachments::note_attachments_dir(c, id))
-                    .unwrap_or_else(|| Err(String::new())),
-            ) {
-                let _ = cfg;
-                let _ = attachments::copy_dir_attachments(&src_att, &bundle_dir);
+            if let Some(cfg) = config_dir.as_deref() {
+                if let Ok(src_att) = attachments::note_attachments_dir(cfg, id) {
+                    for att_name in &att_files {
+                        let src_file = src_att.join(att_name);
+                        if src_file.is_file() {
+                            let _ = fs::copy(&src_file, bundle_dir.join(att_name));
+                        }
+                    }
+                }
             }
         } else {
             let filename = note_md_filename(title, id);
@@ -988,6 +997,9 @@ fn remove_all_local_sync(dir_path: String) -> Result<String, String> {
             let path = entry.path();
             if path.is_file() && path.extension().and_then(|ext| ext.to_str()) == Some("md") {
                 fs::remove_file(&path).map_err(|e| e.to_string())?;
+                removed += 1;
+            } else if path.is_dir() && path.join("note.md").is_file() {
+                fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
                 removed += 1;
             }
         }

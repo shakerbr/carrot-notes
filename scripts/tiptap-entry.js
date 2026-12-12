@@ -131,6 +131,14 @@ const CarrotShortcuts = Extension.create({
         this.editor.commands.toggleHighlight();
         return afterFormat();
       },
+      'Mod-e': () => {
+        this.editor.commands.toggleCode();
+        return afterFormat();
+      },
+      'Mod-Alt-c': () => {
+        this.editor.commands.toggleCodeBlock();
+        return afterFormat();
+      },
       'Mod-s': () => {
         if (typeof window.__carrotSave === 'function') {
           window.__carrotSave();
