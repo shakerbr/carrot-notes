@@ -484,7 +484,39 @@
           <span id="snapshots-count-badge" class="sync-health-badge" style="margin-left: auto;">0 saved</span>
         </div>
 
-        <p class="restore-hint">Rolling local backups of your notes are captured automatically (and before deletions). Roll back to any point in time — your current notes are safely snapshotted first.</p>
+        <p class="restore-hint">Rolling local backups of your notes for 1-click rollback. Your current notes are always saved first before restoring.</p>
+
+        <div class="snapshot-auto-settings">
+          <label class="snapshot-toggle-row">
+            <span>Auto-save snapshots</span>
+            <input type="checkbox" id="snapshots-auto-toggle" checked />
+          </label>
+          <div class="snapshot-auto-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="snapshots-interval-select">INTERVAL</label>
+              <select id="snapshots-interval-select">
+                <option value="5">Every 5 min</option>
+                <option value="15">Every 15 min</option>
+                <option value="30">Every 30 min</option>
+                <option value="60">Every 1 hour</option>
+                <option value="360">Every 6 hours</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="snapshots-max-select">KEEP MAX</label>
+              <select id="snapshots-max-select">
+                <option value="10">10 snapshots</option>
+                <option value="25" selected>25 snapshots</option>
+                <option value="50">50 snapshots</option>
+                <option value="100">100 snapshots</option>
+              </select>
+            </div>
+          </div>
+          <label class="snapshot-toggle-row">
+            <span>Snapshot before deleting a note</span>
+            <input type="checkbox" id="snapshots-on-delete-toggle" checked />
+          </label>
+        </div>
 
         <div class="portability-grid" style="margin-bottom: 10px;">
           <button type="button" id="create-snapshot-btn" class="btn-action-primary">
@@ -1161,7 +1193,8 @@
             <div class="shortcuts-group-title">Formatting</div>
             <div class="shortcut-row"><span>Bold / Italic / Underline</span><kbd data-platform-shortcut="Ctrl+B / I / U">Ctrl+B / I / U</kbd></div>
             <div class="shortcut-row"><span>Strikethrough / Highlight</span><kbd data-platform-shortcut="Ctrl+Shift+X / H">Ctrl+Shift+X / H</kbd></div>
-            <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+9 / 8 / 7">Ctrl+Shift+9 / 8 / 7</kbd></div>
+            <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+C / L / O">Ctrl+Shift+C / L / O</kbd></div>
+            <div class="shortcut-row"><span>Insert image</span><kbd data-platform-shortcut="Ctrl+Shift+I">Ctrl+Shift+I</kbd></div>
           </div>
         </div>
       </div>

@@ -207,6 +207,52 @@ pub fn save_attachment(
     Ok(filename)
 }
 
+pub fn save_attachment_from_path(
+    config_dir: &Path,
+    note_id: &str,
+    source_path: &Path,
+) -> Result<(String, String, String), String> {
+    if !source_path.is_file() {
+        return Err("Selected file does not exist".to_string());
+    }
+    let ext = source_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .filter(|e| ALLOWED_EXTENSIONS.contains(&e.as_str()))
+        .ok_or_else(|| "Unsupported image format".to_string())?;
+
+    let bytes = fs::read(source_path).map_err(|e| format!("Failed to read image file: {}", e))?;
+    if bytes.is_empty() {
+        return Err("Image file is empty".to_string());
+    }
+    if bytes.len() > MAX_ATTACHMENT_BYTES {
+        return Err("Image exceeds 15 MB limit".to_string());
+    }
+
+    let dir = note_attachments_dir(config_dir, note_id)?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create attachments dir: {}", e))?;
+
+    let mut ts = now_epoch_ms();
+    let mut filename = format!("img-{}.{}", ts, ext);
+    let mut dest = dir.join(&filename);
+    while dest.exists() {
+        ts = ts.saturating_add(1);
+        filename = format!("img-{}.{}", ts, ext);
+        dest = dir.join(&filename);
+    }
+
+    fs::write(&dest, &bytes).map_err(|e| format!("Failed to save attachment: {}", e))?;
+    let mime = mime_for_filename(&filename);
+    let data_url = format!("data:{};base64,{}", mime, base64_encode(&bytes));
+    let alt = source_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("image")
+        .to_string();
+    Ok((filename, data_url, alt))
+}
+
 pub fn read_attachment_data_url(
     config_dir: &Path,
     note_id: &str,

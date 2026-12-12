@@ -306,6 +306,34 @@ fn load_notes(app_handle: tauri::AppHandle) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| e.to_string())
 }
 
+fn read_snapshot_config(app_handle: &tauri::AppHandle) -> snapshots::SnapshotConfig {
+    let mut cfg = snapshots::SnapshotConfig::default();
+    let Ok(path) = get_settings_path(app_handle) else {
+        return cfg;
+    };
+    let Ok(raw) = fs::read_to_string(path) else {
+        return cfg;
+    };
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return cfg;
+    };
+    if let Some(obj) = parsed.get("localSnapshots").and_then(|v| v.as_object()) {
+        if let Some(enabled) = obj.get("enabled").and_then(|v| v.as_bool()) {
+            cfg.enabled = enabled;
+        }
+        if let Some(mins) = obj.get("intervalMinutes").and_then(|v| v.as_u64()) {
+            cfg.interval_secs = mins.clamp(1, 1440) * 60;
+        }
+        if let Some(max_c) = obj.get("maxCount").and_then(|v| v.as_u64()) {
+            cfg.max_count = (max_c as usize).clamp(1, 200);
+        }
+        if let Some(on_del) = obj.get("onDelete").and_then(|v| v.as_bool()) {
+            cfg.on_delete = on_del;
+        }
+    }
+    cfg
+}
+
 // Save notes to notes.json
 #[tauri::command]
 fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), String> {
@@ -313,7 +341,13 @@ fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), St
     let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
     if let Ok(config_dir) = app_handle.path().app_config_dir() {
-        let _ = snapshots::maybe_auto_snapshot(&config_dir, previous_json.as_deref(), &notes_json);
+        let cfg = read_snapshot_config(&app_handle);
+        let _ = snapshots::maybe_auto_snapshot_with_config(
+            &config_dir,
+            previous_json.as_deref(),
+            &notes_json,
+            cfg,
+        );
     }
     let _ = update_tray_menu(&app_handle, &notes_json);
     Ok(())
@@ -389,6 +423,58 @@ fn delete_note_attachment(
 ) -> Result<(), String> {
     let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
     attachments::delete_attachment(&config_dir, &note_id, &filename)
+}
+
+#[tauri::command]
+fn save_note_attachment_from_path(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    file_path: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let (filename, data_url, alt) =
+        attachments::save_attachment_from_path(&config_dir, &note_id, Path::new(&file_path))?;
+    Ok(serde_json::json!({
+        "filename": filename,
+        "dataUrl": data_url,
+        "alt": alt,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn pick_and_save_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+) -> Result<String, String> {
+    let app_clone = app_handle.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Insert Image")
+            .add_filter("Images", &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let src = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid image path: {}", e))?;
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let (filename, data_url, alt) =
+        attachments::save_attachment_from_path(&config_dir, &note_id, &src)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "filename": filename,
+        "dataUrl": data_url,
+        "alt": alt,
+    })
+    .to_string())
 }
 
 #[tauri::command]
@@ -2392,6 +2478,51 @@ fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn hide_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app_handle.get_webview_window("main") {
+        let _ = window.hide();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn close_all_note_windows(app_handle: tauri::AppHandle) -> Result<usize, String> {
+    let mut closed = 0usize;
+    for (label, window) in app_handle.webview_windows() {
+        if label.starts_with("note_") {
+            let _ = window.close();
+            closed += 1;
+        }
+    }
+    if let Ok(path) = get_notes_path(&app_handle) {
+        if let Ok(raw) = fs::read_to_string(&path) {
+            if let Ok(mut notes) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) {
+                for note in &mut notes {
+                    if let Some(obj) = note.as_object_mut() {
+                        obj.insert("isOpen".to_string(), serde_json::Value::Bool(false));
+                    }
+                }
+                if let Ok(updated) = serde_json::to_string(&notes) {
+                    let _ = fs::write(&path, &updated);
+                }
+            }
+        }
+    }
+    let _ = app_handle.emit("notes-changed", ());
+    Ok(closed)
+}
+
+#[tauri::command]
+fn quit_app(app_handle: tauri::AppHandle) {
+    app_handle.exit(0);
+}
+
+#[tauri::command]
+fn restart_app(app_handle: tauri::AppHandle) {
+    app_handle.restart();
+}
+
+#[tauri::command]
 fn apply_global_shortcut(
     app_handle: tauri::AppHandle,
     enabled: bool,
@@ -2736,6 +2867,10 @@ pub fn run() {
             get_autostart_enabled,
             set_autostart_enabled,
             open_dashboard,
+            hide_dashboard,
+            close_all_note_windows,
+            quit_app,
+            restart_app,
             apply_global_shortcut,
             get_app_info,
             get_platform_info,
@@ -2779,6 +2914,8 @@ pub fn run() {
             save_note_attachment,
             read_note_attachment,
             delete_note_attachment,
+            save_note_attachment_from_path,
+            pick_and_save_note_attachment,
             send_reminder_notification
         ])
         .run(tauri::generate_context!())

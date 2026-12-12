@@ -1,4 +1,4 @@
-import { state, escapeHtml } from './state.js';
+import { invoke, state, escapeHtml } from './state.js';
 import { openStickyWindow, renderNotesList } from './notes.js';
 
 function scoreFuzzyMatch(query, target) {
@@ -154,6 +154,57 @@ export function initCommandPalette(callbacks = {}) {
         run: () => callbacks.openShortcutsModal?.(),
       },
       {
+        id: 'act:open-dashboard',
+        group: 'Window & App',
+        title: 'Open / Focus Dashboard',
+        subtitle: 'Bring the main Carrot Notes window to front',
+        keywords: 'open show focus dashboard main window',
+        run: () => {
+          callbacks.switchTab?.('notes');
+          if (invoke) invoke('open_dashboard').catch(() => {});
+        },
+      },
+      {
+        id: 'act:hide-dashboard',
+        group: 'Window & App',
+        title: 'Close / Hide Dashboard to Tray',
+        subtitle: 'Minimize the dashboard window into the system tray',
+        keywords: 'close hide minimize dashboard tray',
+        run: () => {
+          if (invoke) invoke('hide_dashboard').catch(() => {});
+        },
+      },
+      {
+        id: 'act:close-all-notes',
+        group: 'Window & App',
+        title: 'Close All Open Notes',
+        subtitle: 'Close every floating sticky note window at once',
+        keywords: 'close all notes windows hide clear desktop',
+        run: () => {
+          if (invoke) invoke('close_all_note_windows').catch(() => {});
+        },
+      },
+      {
+        id: 'act:restart-app',
+        group: 'Window & App',
+        title: 'Restart Carrot Notes',
+        subtitle: 'Relaunch the application cleanly',
+        keywords: 'restart relaunch reboot reload app',
+        run: () => {
+          if (invoke) invoke('restart_app').catch(() => {});
+        },
+      },
+      {
+        id: 'act:quit-app',
+        group: 'Window & App',
+        title: 'Quit Carrot Notes',
+        subtitle: 'Exit the app completely (including system tray)',
+        keywords: 'quit exit close shutdown app',
+        run: () => {
+          if (invoke) invoke('quit_app').catch(() => {});
+        },
+      },
+      {
         id: 'act:check-updates',
         group: 'Actions',
         title: 'Check for Updates',
@@ -174,7 +225,7 @@ export function initCommandPalette(callbacks = {}) {
 
     const noteItems = [];
     if (!isTagQuery) {
-      for (const note of state.allNotes || []) {
+      for (const note of state.notes || []) {
         const title = (note.title || 'Untitled Note').trim();
         const plain = (window.CarrotMarkdown
           ? window.CarrotMarkdown.plainTextPreview(note.content || '')
@@ -205,7 +256,7 @@ export function initCommandPalette(callbacks = {}) {
     }
 
     const tagSet = new Set();
-    for (const note of state.allNotes || []) {
+    for (const note of state.notes || []) {
       for (const t of note.tags || []) {
         if (t && typeof t === 'string') tagSet.add(t);
       }

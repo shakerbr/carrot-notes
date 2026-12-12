@@ -638,6 +638,10 @@
   }
   function formatDoc(cmd) {
     if (isReadOnly() || !state.noteEditor) return;
+    if (cmd === "insertImage") {
+      window.__carrotInsertImage?.();
+      return;
+    }
     const lineFormats = {
       insertUnorderedList: "bullet",
       insertOrderedList: "number",
@@ -2266,8 +2270,23 @@
       reader.readAsDataURL(file);
     });
   }
+  var IMAGE_FILE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+  function isImageFileLike(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith("image/")) return true;
+    if (file.name && IMAGE_FILE_EXT_RE.test(file.name)) return true;
+    return false;
+  }
+  function isImagePath(filePath) {
+    return typeof filePath === "string" && IMAGE_FILE_EXT_RE.test(filePath.trim());
+  }
+  function insertImageIntoEditor(src, alt = "image") {
+    if (!src || !state.noteEditor || isReadOnly()) return;
+    state.noteEditor.chain().focus().insertContent({ type: "image", attrs: { src, alt } }).run();
+    onEditorDocChanged();
+  }
   async function attachImageFileToEditor(file) {
-    if (!file || !file.type?.startsWith("image/") || !state.noteEditor || isReadOnly()) return;
+    if (!isImageFileLike(file) || !state.noteEditor || isReadOnly()) return;
     try {
       const dataUrl = await readFileAsDataUrl(file);
       if (!dataUrl) return;
@@ -2284,31 +2303,122 @@
           src = savedFilename;
         }
       }
-      state.noteEditor.chain().focus().insertContent({ type: "image", attrs: { src, alt } }).run();
-      onEditorDocChanged();
+      insertImageIntoEditor(src, alt);
     } catch (err) {
       console.error("Failed to attach image:", err);
     }
   }
-  function setupImageAttachments(editorHostEl) {
-    if (!editorHostEl) return;
-    editorHostEl.addEventListener("paste", (e) => {
-      if (isReadOnly()) return;
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      const imageFiles = [];
-      for (const item of items) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const f = item.getAsFile();
-          if (f) imageFiles.push(f);
+  async function attachImagePathToEditor(filePath) {
+    if (!isImagePath(filePath) || !invoke || !state.noteData?.id || !state.noteEditor || isReadOnly()) {
+      return;
+    }
+    try {
+      const resJson = await invoke("save_note_attachment_from_path", {
+        noteId: state.noteData.id,
+        filePath
+      });
+      const res = JSON.parse(resJson || "{}");
+      if (res.filename && res.dataUrl) {
+        attachmentDataUrlCache.set(res.filename, res.dataUrl);
+        insertImageIntoEditor(res.filename, res.alt || "image");
+      }
+    } catch (err) {
+      console.error("Failed to attach dropped image:", filePath, err);
+    }
+  }
+  window.__carrotInsertImage = async function pickAndInsertCarrotImage() {
+    if (isReadOnly() || !state.noteEditor) return;
+    if (invoke && state.noteData?.id) {
+      try {
+        const resJson = await invoke("pick_and_save_note_attachment", {
+          noteId: state.noteData.id
+        });
+        const res = JSON.parse(resJson || "{}");
+        if (res.cancelled) return;
+        if (res.filename && res.dataUrl) {
+          attachmentDataUrlCache.set(res.filename, res.dataUrl);
+          insertImageIntoEditor(res.filename, res.alt || "image");
         }
+        return;
+      } catch (err) {
+        console.error("Failed to pick and insert image:", err);
+        return;
       }
-      if (imageFiles.length > 0) {
-        e.preventDefault();
-        imageFiles.forEach((f) => attachImageFileToEditor(f));
-      }
-    });
+    }
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = () => {
+      const f = input.files?.[0];
+      if (f) attachImageFileToEditor(f);
+    };
+    input.click();
+  };
+  var imageAttachmentListenersBound = false;
+  function setupImageAttachments(editorHostEl) {
+    if (!editorHostEl || imageAttachmentListenersBound) return;
+    imageAttachmentListenersBound = true;
     const noteCard = document.getElementById("note-card");
+    document.addEventListener(
+      "paste",
+      (e) => {
+        if (isReadOnly() || !state.noteEditor) return;
+        const target = e.target;
+        if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA") && !editorHostEl.contains(target)) {
+          return;
+        }
+        const dt = e.clipboardData;
+        if (!dt) return;
+        const imageFiles = [];
+        if (dt.items && dt.items.length > 0) {
+          for (const item of dt.items) {
+            if (item.kind === "file") {
+              const f = item.getAsFile();
+              if (isImageFileLike(f)) imageFiles.push(f);
+            }
+          }
+        }
+        if (imageFiles.length === 0 && dt.files && dt.files.length > 0) {
+          for (const f of dt.files) {
+            if (isImageFileLike(f)) imageFiles.push(f);
+          }
+        }
+        if (imageFiles.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          imageFiles.forEach((f) => attachImageFileToEditor(f));
+        }
+      },
+      true
+    );
+    const webview = window.__TAURI__?.webview?.getCurrentWebview?.() || window.__TAURI__?.webviewWindow?.getCurrentWebviewWindow?.() || appWindow;
+    if (webview && typeof webview.onDragDropEvent === "function") {
+      webview.onDragDropEvent((event) => {
+        const payload = event?.payload;
+        if (!payload) return;
+        if (payload.type === "enter" || payload.type === "over") {
+          if (!isReadOnly()) {
+            const paths = Array.isArray(payload.paths) ? payload.paths : [];
+            if (paths.length === 0 || paths.some(isImagePath)) {
+              noteCard?.classList.add("note-drop-active");
+            }
+          }
+        } else if (payload.type === "leave" || payload.type === "cancel") {
+          noteCard?.classList.remove("note-drop-active");
+        } else if (payload.type === "drop") {
+          noteCard?.classList.remove("note-drop-active");
+          if (isReadOnly()) return;
+          const paths = (payload.paths || []).filter(isImagePath);
+          if (paths.length > 0) {
+            (async () => {
+              for (const p of paths) {
+                await attachImagePathToEditor(p);
+              }
+            })();
+          }
+        }
+      }).catch((err) => console.warn("Failed to bind Tauri drag-drop listener:", err));
+    }
     let dragDepth = 0;
     editorHostEl.addEventListener("dragenter", (e) => {
       if (isReadOnly()) return;
@@ -2332,9 +2442,7 @@
       dragDepth = 0;
       noteCard?.classList.remove("note-drop-active");
       if (isReadOnly()) return;
-      const files = Array.from(e.dataTransfer?.files || []).filter(
-        (f) => f.type?.startsWith("image/")
-      );
+      const files = Array.from(e.dataTransfer?.files || []).filter(isImageFileLike);
       if (files.length > 0) {
         e.preventDefault();
         files.forEach((f) => attachImageFileToEditor(f));

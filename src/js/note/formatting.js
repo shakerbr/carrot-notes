@@ -32,6 +32,11 @@ export function showFormatToast(message) {
 export function formatDoc(cmd) {
   if (isReadOnly() || !state.noteEditor) return;
 
+  if (cmd === 'insertImage') {
+    window.__carrotInsertImage?.();
+    return;
+  }
+
   const lineFormats = {
     insertUnorderedList: 'bullet',
     insertOrderedList: 'number',

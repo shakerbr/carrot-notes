@@ -63,6 +63,12 @@ export const state = {
       mode: 'manual',
       interval: 60,
     },
+    localSnapshots: {
+      enabled: true,
+      intervalMinutes: 5,
+      maxCount: 25,
+      onDelete: true,
+    },
     cloudSync: {
       enabled: false,
       endpoint: '',
