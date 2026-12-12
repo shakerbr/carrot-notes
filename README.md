@@ -171,11 +171,11 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 | Platform | Status | Packages |
 |----------|--------|----------|
-| **Linux** | Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/) |
-| **Windows** | Verified on Windows 10/11 — automated CI builds via GitHub Releases | `.exe` (NSIS Update/Repair/Uninstall), `.msi` |
-| **macOS** | Verified on macOS — automated CI builds via GitHub Releases | Universal `.dmg` (Apple Silicon + Intel) |
+| **Linux** | Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland & X11) | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/) |
+| **Windows** | Verified — Windows 10 & 11 (custom Update / Repair / Uninstall installer) | `.exe` (NSIS), `.msi` |
+| **macOS** | Verified — Apple Silicon & Intel (Universal binary) | Universal `.dmg` |
 
-> Carrot Notes is **Linux-first** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md)) with verified Windows and macOS release builds.
+> Hardware-verified across **Linux, Windows, and macOS** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md) and [**Install & First Launch**](https://carrot-notes.spidrahub.com/docs/install)).
 
 ---
 

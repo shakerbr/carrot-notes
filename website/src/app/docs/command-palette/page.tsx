@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 export const metadata: Metadata = {
   title: "Command Palette & Shortcuts",
@@ -83,6 +84,18 @@ export default function CommandPalettePage() {
           bring open notes to the front, open/close all notes, trigger Sync All, toggle Dark Mode
           or Read-Only mode, restart, or quit.
         </p>
+
+        <figure className="docs-figure">
+          <ThemeScreenshot
+            lightSrc="/assets/screenshots/command-palette-light.png"
+            darkSrc="/assets/screenshots/command-palette-dark.png"
+            alt="Global Command Palette open over the Dashboard with scope prefix chips and Quick Actions"
+          />
+          <figcaption>
+            Global Command Palette (<code>Ctrl+K</code> / <code>⌘K</code>) with scope filter chips
+            and instant Quick Actions.
+          </figcaption>
+        </figure>
 
         <h3>Scope Prefixes &amp; Filter Chips</h3>
         <p>

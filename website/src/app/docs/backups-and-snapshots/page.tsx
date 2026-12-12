@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 export const metadata: Metadata = {
   title: "Snapshots, Backups & Data",
@@ -61,6 +62,18 @@ export default function BackupsAndSnapshotsPage() {
             automatically.
           </li>
         </ul>
+
+        <figure className="docs-figure">
+          <ThemeScreenshot
+            lightSrc="/assets/screenshots/dashboard-backups-light.png"
+            darkSrc="/assets/screenshots/dashboard-backups-dark.png"
+            alt="Local Auto-Save Snapshots panel showing interval, retention cap, pre-delete toggle, and 1-click Restore history"
+          />
+          <figcaption>
+            Local Auto-Save Snapshots with interval controls, retention limits, pre-delete safety
+            snapshots, and 1-click rollback.
+          </figcaption>
+        </figure>
       </section>
 
       <section className="section">
