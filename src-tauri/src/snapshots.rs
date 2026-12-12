@@ -6,6 +6,25 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const MAX_LOCAL_SNAPSHOTS: usize = 25;
 pub const AUTO_SNAPSHOT_MIN_INTERVAL_SECS: u64 = 300; // 5 minutes
 
+#[derive(Debug, Clone, Copy)]
+pub struct SnapshotConfig {
+    pub enabled: bool,
+    pub interval_secs: u64,
+    pub max_count: usize,
+    pub on_delete: bool,
+}
+
+impl Default for SnapshotConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_secs: AUTO_SNAPSHOT_MIN_INTERVAL_SECS,
+            max_count: MAX_LOCAL_SNAPSHOTS,
+            on_delete: true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotMeta {
@@ -102,7 +121,12 @@ fn prune_old_snapshots(dir: &Path, max_keep: usize) {
     }
 }
 
-fn write_snapshot_file(dir: &Path, notes_json: &str, ts_ms: u64) -> Result<SnapshotMeta, String> {
+fn write_snapshot_file_with_limit(
+    dir: &Path,
+    notes_json: &str,
+    ts_ms: u64,
+    max_keep: usize,
+) -> Result<SnapshotMeta, String> {
     let mut candidate_ts = ts_ms;
     let mut filename = format!("notes_{:013}.json", candidate_ts);
     let mut path = dir.join(&filename);
@@ -112,7 +136,7 @@ fn write_snapshot_file(dir: &Path, notes_json: &str, ts_ms: u64) -> Result<Snaps
         path = dir.join(&filename);
     }
     fs::write(&path, notes_json).map_err(|e| format!("Failed to write snapshot: {}", e))?;
-    prune_old_snapshots(dir, MAX_LOCAL_SNAPSHOTS);
+    prune_old_snapshots(dir, max_keep.clamp(1, 200));
     let (note_count, preview_titles) = count_and_preview_notes(notes_json);
     Ok(SnapshotMeta {
         filename,
@@ -123,22 +147,48 @@ fn write_snapshot_file(dir: &Path, notes_json: &str, ts_ms: u64) -> Result<Snaps
     })
 }
 
+fn write_snapshot_file(dir: &Path, notes_json: &str, ts_ms: u64) -> Result<SnapshotMeta, String> {
+    write_snapshot_file_with_limit(dir, notes_json, ts_ms, MAX_LOCAL_SNAPSHOTS)
+}
+
 /// Automatically saves a rolling snapshot when `save_notes` runs, throttled to
 /// avoid disk spam while still capturing pre-deletion safety snapshots immediately.
-pub fn maybe_auto_snapshot(
+pub fn maybe_auto_snapshot_with_config(
     config_dir: &Path,
     previous_json: Option<&str>,
     new_json: &str,
+    cfg: SnapshotConfig,
 ) -> Result<bool, String> {
-    maybe_auto_snapshot_at(config_dir, previous_json, new_json, now_epoch_ms())
+    maybe_auto_snapshot_at_with_config(config_dir, previous_json, new_json, now_epoch_ms(), cfg)
 }
 
+#[cfg(test)]
 pub fn maybe_auto_snapshot_at(
     config_dir: &Path,
     previous_json: Option<&str>,
     new_json: &str,
     now_ms: u64,
 ) -> Result<bool, String> {
+    maybe_auto_snapshot_at_with_config(
+        config_dir,
+        previous_json,
+        new_json,
+        now_ms,
+        SnapshotConfig::default(),
+    )
+}
+
+pub fn maybe_auto_snapshot_at_with_config(
+    config_dir: &Path,
+    previous_json: Option<&str>,
+    new_json: &str,
+    now_ms: u64,
+    cfg: SnapshotConfig,
+) -> Result<bool, String> {
+    if !cfg.enabled && !cfg.on_delete {
+        return Ok(false);
+    }
+
     let dir = snapshots_dir(config_dir)?;
     let existing = list_snapshot_files_sorted_desc(&dir);
     let latest_bytes = existing
@@ -150,12 +200,18 @@ pub fn maybe_auto_snapshot_at(
 
     // If a note was just deleted, preserve the pre-deletion state immediately
     // if it isn't already identical to the latest snapshot.
-    if let Some(prev) = previous_json {
-        let (prev_count, _) = count_and_preview_notes(prev);
-        if prev_count > new_count && latest_bytes.as_deref() != Some(prev) {
-            write_snapshot_file(&dir, prev, now_ms)?;
-            return Ok(true);
+    if cfg.on_delete {
+        if let Some(prev) = previous_json {
+            let (prev_count, _) = count_and_preview_notes(prev);
+            if prev_count > new_count && latest_bytes.as_deref() != Some(prev) {
+                write_snapshot_file_with_limit(&dir, prev, now_ms, cfg.max_count)?;
+                return Ok(true);
+            }
         }
+    }
+
+    if !cfg.enabled {
+        return Ok(false);
     }
 
     // Skip if identical to the latest snapshot or if notes list is completely empty
@@ -171,8 +227,8 @@ pub fn maybe_auto_snapshot_at(
         .map(|ts| now_ms.saturating_sub(ts) / 1000)
         .unwrap_or(u64::MAX);
 
-    if elapsed_secs >= AUTO_SNAPSHOT_MIN_INTERVAL_SECS {
-        write_snapshot_file(&dir, new_json, now_ms)?;
+    if elapsed_secs >= cfg.interval_secs {
+        write_snapshot_file_with_limit(&dir, new_json, now_ms, cfg.max_count)?;
         return Ok(true);
     }
 

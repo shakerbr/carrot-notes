@@ -62,6 +62,12 @@
         mode: "manual",
         interval: 60
       },
+      localSnapshots: {
+        enabled: true,
+        intervalMinutes: 5,
+        maxCount: 25,
+        onDelete: true
+      },
       cloudSync: {
         enabled: false,
         endpoint: "",
@@ -2690,6 +2696,20 @@ ${tagsText}`.toLowerCase();
     document.getElementById("default-width").value = s.defaultSize.width;
     document.getElementById("default-height").value = s.defaultSize.height;
     rebuildUIFontSelects();
+    s.localSnapshots = {
+      enabled: true,
+      intervalMinutes: 5,
+      maxCount: 25,
+      onDelete: true,
+      ...s.localSnapshots || {}
+    };
+    const snapAutoEl = document.getElementById("snapshots-auto-toggle");
+    if (snapAutoEl) {
+      snapAutoEl.checked = s.localSnapshots.enabled !== false;
+      document.getElementById("snapshots-interval-select").value = String(s.localSnapshots.intervalMinutes || 5);
+      document.getElementById("snapshots-max-select").value = String(s.localSnapshots.maxCount || 25);
+      document.getElementById("snapshots-on-delete-toggle").checked = s.localSnapshots.onDelete !== false;
+    }
     document.getElementById("local-sync-toggle").checked = s.localSync.enabled;
     document.getElementById("local-sync-dir").value = s.localSync.dir || "";
     document.getElementById("local-sync-mode").value = s.localSync.mode;
@@ -2833,6 +2853,15 @@ ${tagsText}`.toLowerCase();
       s.webdavSync.password = document.getElementById("webdav-sync-password").value;
       s.webdavSync.mode = document.getElementById("webdav-sync-mode").value;
       s.webdavSync.interval = parseInt(document.getElementById("webdav-sync-interval").value, 10) || 60;
+    }
+    const snapAutoEl = document.getElementById("snapshots-auto-toggle");
+    if (snapAutoEl) {
+      s.localSnapshots = {
+        enabled: snapAutoEl.checked,
+        intervalMinutes: parseInt(document.getElementById("snapshots-interval-select").value, 10) || 5,
+        maxCount: parseInt(document.getElementById("snapshots-max-select").value, 10) || 25,
+        onDelete: document.getElementById("snapshots-on-delete-toggle").checked
+      };
     }
   }
   function setThemeMode(mode) {
@@ -3878,6 +3907,62 @@ ${tagsText}`.toLowerCase();
           run: () => callbacks.openShortcutsModal?.()
         },
         {
+          id: "act:open-dashboard",
+          group: "Window & App",
+          title: "Open / Focus Dashboard",
+          subtitle: "Bring the main Carrot Notes window to front",
+          keywords: "open show focus dashboard main window",
+          run: () => {
+            callbacks.switchTab?.("notes");
+            if (invoke) invoke("open_dashboard").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:hide-dashboard",
+          group: "Window & App",
+          title: "Close / Hide Dashboard to Tray",
+          subtitle: "Minimize the dashboard window into the system tray",
+          keywords: "close hide minimize dashboard tray",
+          run: () => {
+            if (invoke) invoke("hide_dashboard").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:close-all-notes",
+          group: "Window & App",
+          title: "Close All Open Notes",
+          subtitle: "Close every floating sticky note window at once",
+          keywords: "close all notes windows hide clear desktop",
+          run: () => {
+            if (invoke) invoke("close_all_note_windows").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:restart-app",
+          group: "Window & App",
+          title: "Restart Carrot Notes",
+          subtitle: "Relaunch the application cleanly",
+          keywords: "restart relaunch reboot reload app",
+          run: () => {
+            if (invoke) invoke("restart_app").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:quit-app",
+          group: "Window & App",
+          title: "Quit Carrot Notes",
+          subtitle: "Exit the app completely (including system tray)",
+          keywords: "quit exit close shutdown app",
+          run: () => {
+            if (invoke) invoke("quit_app").catch(() => {
+            });
+          }
+        },
+        {
           id: "act:check-updates",
           group: "Actions",
           title: "Check for Updates",
@@ -3896,7 +3981,7 @@ ${tagsText}`.toLowerCase();
       const cleanQuery = isTagQuery ? q.slice(1).trim() : q;
       const noteItems = [];
       if (!isTagQuery) {
-        for (const note of state.allNotes || []) {
+        for (const note of state.notes || []) {
           const title = (note.title || "Untitled Note").trim();
           const plain = (window.CarrotMarkdown ? window.CarrotMarkdown.plainTextPreview(note.content || "") : note.content || "").replace(/\s+/g, " ").trim();
           const tagsStr = Array.isArray(note.tags) ? note.tags.join(" ") : "";
@@ -3921,7 +4006,7 @@ ${tagsText}`.toLowerCase();
         noteItems.sort((a, b) => b.score - a.score);
       }
       const tagSet = /* @__PURE__ */ new Set();
-      for (const note of state.allNotes || []) {
+      for (const note of state.notes || []) {
         for (const t of note.tags || []) {
           if (t && typeof t === "string") tagSet.add(t);
         }
@@ -4184,6 +4269,9 @@ ${tagsText}`.toLowerCase();
     document.getElementById("import-md-folder-btn")?.addEventListener("click", () => importMarkdownFolder());
     document.getElementById("create-snapshot-btn")?.addEventListener("click", () => createLocalSnapshotNow());
     document.getElementById("refresh-snapshots-btn")?.addEventListener("click", () => loadLocalSnapshots());
+    ["snapshots-auto-toggle", "snapshots-interval-select", "snapshots-max-select", "snapshots-on-delete-toggle"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", () => saveSettings());
+    });
     initSnapshotsListDelegation();
     initRestoreListDelegation();
     document.getElementById("add-custom-font-btn")?.addEventListener("click", () => addCustomFont());

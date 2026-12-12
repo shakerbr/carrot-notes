@@ -195,6 +195,9 @@ function wireDashboardEvents() {
   document.getElementById('import-md-folder-btn')?.addEventListener('click', () => importMarkdownFolder());
   document.getElementById('create-snapshot-btn')?.addEventListener('click', () => createLocalSnapshotNow());
   document.getElementById('refresh-snapshots-btn')?.addEventListener('click', () => loadLocalSnapshots());
+  ['snapshots-auto-toggle', 'snapshots-interval-select', 'snapshots-max-select', 'snapshots-on-delete-toggle'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', () => saveSettings());
+  });
   initSnapshotsListDelegation();
   initRestoreListDelegation();
 

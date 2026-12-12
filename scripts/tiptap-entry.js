@@ -150,6 +150,10 @@ const CarrotShortcuts = Extension.create({
         window.__carrotApplyLineFormat?.('checklist');
         return true;
       },
+      'Mod-Shift-i': () => {
+        window.__carrotInsertImage?.();
+        return true;
+      },
     };
   },
 });
