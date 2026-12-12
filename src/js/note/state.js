@@ -30,6 +30,7 @@ export const state = {
     readOnlyMode: false,
     defaultReadOnly: false,
     enableShadeMode: true,
+    enableSelectionToolbar: true,
     enableChecklistProgress: true,
     defaultChecklistProgress: true,
     showArchiveInNoteMenu: true,

@@ -38,6 +38,7 @@ export const state = {
     notesInTaskbar: true,
     defaultAlwaysOnTop: false,
     enableShadeMode: true,
+    enableSelectionToolbar: true,
     enableChecklistProgress: true,
     defaultChecklistProgress: true,
     showArchiveInNoteMenu: true,

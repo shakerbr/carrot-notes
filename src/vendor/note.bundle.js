@@ -261,6 +261,7 @@
       readOnlyMode: false,
       defaultReadOnly: false,
       enableShadeMode: true,
+      enableSelectionToolbar: true,
       enableChecklistProgress: true,
       defaultChecklistProgress: true,
       showArchiveInNoteMenu: true,
@@ -560,8 +561,8 @@
     fontMenu.appendChild(sizesDiv);
   }
   function applyColor(color) {
-    const noteCardEl = document.getElementById("note-card");
-    if (!noteCardEl) return;
+    const noteCardEl2 = document.getElementById("note-card");
+    if (!noteCardEl2) return;
     const colorId = typeof color === "string" ? color : color.id;
     const colorObj = state.settings.colors.find((c) => c.id === colorId) || { id: colorId, isBuiltIn: true };
     const customVars = [
@@ -579,39 +580,39 @@
       "--note-find-active-bg",
       "--note-find-active-text"
     ];
-    noteCardEl.className = "";
+    noteCardEl2.className = "";
     const colorBtnDot = document.getElementById("color-btn-dot");
     if (colorObj.isBuiltIn) {
-      noteCardEl.classList.add(colorObj.id);
-      noteCardEl.style.backgroundColor = "";
-      noteCardEl.style.color = "";
-      customVars.forEach((v) => noteCardEl.style.setProperty(v, ""));
+      noteCardEl2.classList.add(colorObj.id);
+      noteCardEl2.style.backgroundColor = "";
+      noteCardEl2.style.color = "";
+      customVars.forEach((v) => noteCardEl2.style.setProperty(v, ""));
       if (colorBtnDot) {
         colorBtnDot.style.backgroundColor = colorObj.dot || "#FF9E42";
         colorBtnDot.style.border = "";
       }
     } else {
-      noteCardEl.style.backgroundColor = colorObj.bg;
-      noteCardEl.style.color = colorObj.text;
+      noteCardEl2.style.backgroundColor = colorObj.bg;
+      noteCardEl2.style.color = colorObj.text;
       const bgRgb = parseHexRgb(colorObj.bg) || { r: 255, g: 242, b: 230 };
       const txtRgb = parseHexRgb(colorObj.text) || { r: 40, g: 40, b: 40 };
       const isDarkBg = relativeLuminance(bgRgb) < 0.35;
       const isDarkTxt = relativeLuminance(txtRgb) < 0.45;
-      if (isDarkBg) noteCardEl.classList.add("theme-dark-surface");
+      if (isDarkBg) noteCardEl2.classList.add("theme-dark-surface");
       const menuRgb = isDarkBg ? mixRgb(bgRgb, { r: 0, g: 0, b: 0 }, 0.14) : mixRgb(bgRgb, { r: 255, g: 255, b: 255 }, 0.35);
-      noteCardEl.style.setProperty("--note-bg", colorObj.bg);
-      noteCardEl.style.setProperty("--note-text", colorObj.text);
-      noteCardEl.style.setProperty("--note-accent", colorObj.text);
-      noteCardEl.style.setProperty("--note-accent-light", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.15)`);
-      noteCardEl.style.setProperty("--note-menu-bg", `rgb(${menuRgb.r}, ${menuRgb.g}, ${menuRgb.b})`);
-      noteCardEl.style.setProperty("--note-menu-border", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.16)`);
-      noteCardEl.style.setProperty("--note-hover", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.09)`);
-      noteCardEl.style.setProperty("--note-input-bg", isDarkBg ? "rgba(0, 0, 0, 0.28)" : "rgba(255, 255, 255, 0.72)");
-      noteCardEl.style.setProperty("--note-input-border", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
-      noteCardEl.style.setProperty("--note-highlight-bg", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
-      noteCardEl.style.setProperty("--note-find-match-bg", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.28)`);
-      noteCardEl.style.setProperty("--note-find-active-bg", colorObj.text);
-      noteCardEl.style.setProperty("--note-find-active-text", isDarkTxt ? "#FFFFFF" : "#18181F");
+      noteCardEl2.style.setProperty("--note-bg", colorObj.bg);
+      noteCardEl2.style.setProperty("--note-text", colorObj.text);
+      noteCardEl2.style.setProperty("--note-accent", colorObj.text);
+      noteCardEl2.style.setProperty("--note-accent-light", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.15)`);
+      noteCardEl2.style.setProperty("--note-menu-bg", `rgb(${menuRgb.r}, ${menuRgb.g}, ${menuRgb.b})`);
+      noteCardEl2.style.setProperty("--note-menu-border", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.16)`);
+      noteCardEl2.style.setProperty("--note-hover", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.09)`);
+      noteCardEl2.style.setProperty("--note-input-bg", isDarkBg ? "rgba(0, 0, 0, 0.28)" : "rgba(255, 255, 255, 0.72)");
+      noteCardEl2.style.setProperty("--note-input-border", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
+      noteCardEl2.style.setProperty("--note-highlight-bg", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.2)`);
+      noteCardEl2.style.setProperty("--note-find-match-bg", `rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.28)`);
+      noteCardEl2.style.setProperty("--note-find-active-bg", colorObj.text);
+      noteCardEl2.style.setProperty("--note-find-active-text", isDarkTxt ? "#FFFFFF" : "#18181F");
       if (colorBtnDot) {
         colorBtnDot.style.backgroundColor = colorObj.bg;
         colorBtnDot.style.border = `1px solid rgba(${txtRgb.r}, ${txtRgb.g}, ${txtRgb.b}, 0.25)`;
@@ -1626,6 +1627,10 @@
       if (typeof window.__carrotToggleChecklistBar === "function") {
         window.__carrotToggleChecklistBar();
       }
+    } else if (action === "selection-toolbar") {
+      if (typeof window.__carrotToggleSelectionToolbar === "function") {
+        window.__carrotToggleSelectionToolbar();
+      }
     } else if (action === "archive") {
       if (typeof window.__carrotToggleArchive === "function") {
         window.__carrotToggleArchive();
@@ -1951,6 +1956,131 @@
     window.addEventListener("resize", closeNoteContextMenu);
   }
 
+  // src/js/note/selection-toolbar.js
+  var initialized = false;
+  var toolbarEl = null;
+  var noteCardEl = null;
+  function isSelectionToolbarFeatureEnabled() {
+    return state.settings.enableSelectionToolbar !== false;
+  }
+  function isSelectionToolbarEnabled() {
+    if (!isSelectionToolbarFeatureEnabled()) return false;
+    if (state.noteData && typeof state.noteData.showSelectionToolbar === "boolean") {
+      return state.noteData.showSelectionToolbar;
+    }
+    return true;
+  }
+  function updateSelectionToolbarMenuUI() {
+    const row = document.getElementById("carrot-selection-toolbar-row");
+    if (!row) return;
+    const featureOn = isSelectionToolbarFeatureEnabled();
+    const active = isSelectionToolbarEnabled();
+    row.style.display = featureOn ? "" : "none";
+    row.classList.toggle("active", active);
+  }
+  function hideSelectionToolbar() {
+    if (toolbarEl) {
+      toolbarEl.classList.remove("visible");
+    }
+  }
+  function updateSelectionToolbar() {
+    updateSelectionToolbarMenuUI();
+    if (!toolbarEl || !noteCardEl) return;
+    if (!isSelectionToolbarEnabled() || isReadOnly() || state.isShaded || state.isWindowDragging || !state.noteEditor || !state.noteEditor.isFocused) {
+      hideSelectionToolbar();
+      return;
+    }
+    const { selection } = state.noteEditor.state;
+    if (!selection || selection.empty || selection.from === selection.to) {
+      hideSelectionToolbar();
+      return;
+    }
+    if (state.noteEditor.isActive("codeBlock") || selection.node) {
+      hideSelectionToolbar();
+      return;
+    }
+    const domSel = window.getSelection();
+    if (!domSel || domSel.rangeCount === 0 || domSel.isCollapsed) {
+      hideSelectionToolbar();
+      return;
+    }
+    const range = domSel.getRangeAt(0);
+    const selRect = range.getBoundingClientRect();
+    if (!selRect || selRect.width === 0 && selRect.height === 0) {
+      hideSelectionToolbar();
+      return;
+    }
+    const cardRect = noteCardEl.getBoundingClientRect();
+    const margin = 8;
+    const activeMap = {
+      bold: state.noteEditor.isActive("bold"),
+      italic: state.noteEditor.isActive("italic"),
+      underline: state.noteEditor.isActive("underline"),
+      strikeThrough: state.noteEditor.isActive("strike"),
+      highlight: state.noteEditor.isActive("highlight"),
+      code: state.noteEditor.isActive("code")
+    };
+    toolbarEl.querySelectorAll(".sel-tb-btn[data-sel-cmd]").forEach((btn) => {
+      const cmd = btn.getAttribute("data-sel-cmd");
+      if (cmd && Object.prototype.hasOwnProperty.call(activeMap, cmd)) {
+        btn.classList.toggle("active", !!activeMap[cmd]);
+      }
+    });
+    const tbWidth = toolbarEl.offsetWidth || 196;
+    const tbHeight = toolbarEl.offsetHeight || 30;
+    const relLeftCenter = selRect.left - cardRect.left + selRect.width / 2;
+    let left = relLeftCenter - tbWidth / 2;
+    left = Math.max(margin, Math.min(left, cardRect.width - tbWidth - margin));
+    const relTop = selRect.top - cardRect.top;
+    const relBottom = selRect.bottom - cardRect.top;
+    const headerGuard = 42;
+    let top = relTop - tbHeight - 8;
+    if (top < headerGuard) {
+      top = relBottom + 8;
+    }
+    top = Math.max(margin, Math.min(top, cardRect.height - tbHeight - margin));
+    toolbarEl.style.left = `${Math.round(left)}px`;
+    toolbarEl.style.top = `${Math.round(top)}px`;
+    toolbarEl.classList.add("visible");
+  }
+  function initSelectionToolbar() {
+    if (initialized) return;
+    initialized = true;
+    toolbarEl = document.getElementById("selection-format-toolbar");
+    noteCardEl = document.getElementById("note-card");
+    if (!toolbarEl || !noteCardEl) return;
+    toolbarEl.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    toolbarEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".sel-tb-btn[data-sel-cmd]");
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const cmd = btn.getAttribute("data-sel-cmd");
+      if (cmd) {
+        formatDoc(cmd);
+        requestAnimationFrame(() => updateSelectionToolbar());
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && toolbarEl?.classList.contains("visible")) {
+        hideSelectionToolbar();
+      }
+    });
+    const editorHost = document.getElementById("editor-host");
+    editorHost?.addEventListener("scroll", () => hideSelectionToolbar(), { passive: true, capture: true });
+    window.__carrotToggleSelectionToolbar = () => {
+      if (!state.noteData || !isSelectionToolbarFeatureEnabled()) return;
+      const next = !isSelectionToolbarEnabled();
+      state.noteData.showSelectionToolbar = next;
+      persistNotes();
+      updateSelectionToolbar();
+    };
+    updateSelectionToolbarMenuUI();
+  }
+
   // src/js/note.js
   function updateTemporaryIndicator() {
     const editTitleBtn = document.getElementById("edit-title-btn");
@@ -2008,7 +2138,7 @@
     return isMac ? "\u2318+Click to open link" : "Ctrl+Click to open link";
   }
   function updateShadeUI() {
-    const noteCardEl = document.getElementById("note-card");
+    const noteCardEl2 = document.getElementById("note-card");
     const shadeBtn = document.getElementById("shade-btn");
     const shadeRow = document.getElementById("carrot-shade-row");
     const shadeLabel = document.getElementById("carrot-shade-label");
@@ -2026,7 +2156,7 @@
     if (shadeLabel) {
       shadeLabel.textContent = shaded ? "Expand Note" : "Roll Up Note";
     }
-    noteCardEl?.classList.toggle("shaded", shaded);
+    noteCardEl2?.classList.toggle("shaded", shaded);
     document.body.classList.toggle("note-shaded", shaded);
     if (shadeBtn) {
       shadeBtn.classList.toggle("active", shaded);
@@ -2227,6 +2357,7 @@
     if (lockHint) lockHint.style.display = state.settings.readOnlyMode ? "" : "none";
     updateFormatStates();
     updateChecklistBar();
+    updateSelectionToolbar();
   }
   function onEditorDocChanged() {
     if (isReadOnly() || !state.noteData) return;
@@ -2357,14 +2488,27 @@
           return false;
         }
       },
-      onUpdate: () => onEditorDocChanged(),
-      onSelectionUpdate: () => updateFormatStates(),
-      onFocus: () => updateFormatStates(),
-      onBlur: () => updateFormatStates(),
+      onUpdate: () => {
+        onEditorDocChanged();
+        updateSelectionToolbar();
+      },
+      onSelectionUpdate: () => {
+        updateFormatStates();
+        updateSelectionToolbar();
+      },
+      onFocus: () => {
+        updateFormatStates();
+        updateSelectionToolbar();
+      },
+      onBlur: () => {
+        updateFormatStates();
+        hideSelectionToolbar();
+      },
       onTransaction: () => updateFormatStates()
     });
     applyEditorTypography();
     setupImageAttachments(editorHostEl);
+    initSelectionToolbar();
   }
   var attachmentDataUrlCache = /* @__PURE__ */ new Map();
   window.__carrotResolveImage = async function resolveCarrotImage(filename) {
@@ -2767,7 +2911,7 @@
   async function initNoteWindow() {
     applyPlatformLabelsToDOM();
     hydratePlatformInfo(invoke).then(() => applyPlatformLabelsToDOM());
-    const noteCardEl = document.getElementById("note-card");
+    const noteCardEl2 = document.getElementById("note-card");
     const noteTitleDisplay = document.getElementById("note-title-display");
     const noteTitleInput = document.getElementById("note-title-input");
     const editTitleBtn = document.getElementById("edit-title-btn");
@@ -3062,15 +3206,15 @@
       const subToolbar2 = document.getElementById("sub-toolbar");
       const actionsList = document.getElementById("actions-list");
       const moreBtnEl = document.getElementById("more-btn");
-      noteCardEl.classList.toggle("very-narrow-layout", width < 220);
-      noteCardEl.classList.toggle("tiny-layout", width < 160);
+      noteCardEl2.classList.toggle("very-narrow-layout", width < 220);
+      noteCardEl2.classList.toggle("tiny-layout", width < 160);
       if (width < 300) {
-        noteCardEl.classList.add("narrow-layout");
+        noteCardEl2.classList.add("narrow-layout");
         if (actionsList && actionsList.parentElement !== subToolbar2) {
           subToolbar2.appendChild(actionsList);
         }
       } else {
-        noteCardEl.classList.remove("narrow-layout");
+        noteCardEl2.classList.remove("narrow-layout");
         subToolbar2.classList.remove("show");
         if (actionsList && actionsList.parentElement !== headerControls) {
           headerControls.insertBefore(actionsList, moreBtnEl);
@@ -3120,6 +3264,7 @@
     if (lockHintInit) lockHintInit.style.display = state.settings.readOnlyMode ? "" : "none";
     updateFormatStates();
     updateChecklistBar();
+    updateSelectionToolbar();
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initNoteWindow);
