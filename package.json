@@ -1,6 +1,6 @@
 {
   "name": "carrotnotes",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "Minimalist desktop sticky notes with rich markdown editing, floating windows, and local or self-hosted sync",
   "license": "MIT",
   "repository": {
@@ -11,6 +11,7 @@
   "scripts": {
     "tauri": "tauri",
     "build:vendor": "node scripts/build-vendor.mjs && node scripts/bundle-fonts.mjs",
+    "test:js": "node --test scripts/tests/*.test.mjs",
     "dev": "tauri dev",
     "build": "tauri build",
     "postinstall": "npm run build:vendor"

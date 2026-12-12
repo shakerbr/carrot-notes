@@ -111,19 +111,11 @@ export default function Header() {
             <ThemeToggle className="nav-theme-desktop" />
             <a
               href={SITE.releasesLatest}
-              className="btn btn-secondary btn-sm nav-download"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Download
-            </a>
-            <a
-              href={SITE.releasesLatest}
               className="btn btn-primary btn-sm nav-get"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <span className="nav-get-full">Get {SITE.versionTag}</span>
+              <span className="nav-get-full">Download {SITE.versionTag}</span>
               <span className="nav-get-short">{SITE.versionTag}</span>
             </a>
           </div>
@@ -180,21 +172,12 @@ export default function Header() {
             <div className="mobile-menu-actions">
               <a
                 href={SITE.releasesLatest}
-                className="btn btn-secondary btn-sm"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={closeMenu}
-              >
-                Download
-              </a>
-              <a
-                href={SITE.releasesLatest}
                 className="btn btn-primary btn-sm"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={closeMenu}
               >
-                Get {SITE.versionTag}
+                Download {SITE.versionTag}
               </a>
             </div>
           </div>

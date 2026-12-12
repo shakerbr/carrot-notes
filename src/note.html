@@ -85,6 +85,44 @@
               </button>
             </span>
           </div>
+          <div class="carrot-menu-sep" id="carrot-style-sep" style="display: none;"></div>
+          <!-- Style & Formatting (shown here when unpinned from toolbar) -->
+          <div class="carrot-menu-row" data-carrot-action="color" data-hide-when-pinned="color" style="display: none;">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"></circle><circle cx="17.5" cy="10.5" r="1.5"></circle><circle cx="8.5" cy="7.5" r="1.5"></circle><circle cx="6.5" cy="12.5" r="1.5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"></path></svg>
+              <span>Change Color</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="Shift+P">Ctrl+Shift+P</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="color" title="Pin to toolbar" aria-label="Pin Change Color to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="font" data-hide-when-pinned="font" style="display: none;">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+              <span>Font Styles</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="Shift+F">Ctrl+Shift+F</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="font" title="Pin to toolbar" aria-label="Pin Font Styles to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="format" data-hide-when-pinned="format" style="display: none;">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>
+              <span>Format Text</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="Shift+M">Ctrl+Shift+M</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="format" title="Pin to toolbar" aria-label="Pin Format Text to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
           <div class="carrot-menu-sep"></div>
           <!-- Organize -->
           <div class="carrot-menu-row" data-carrot-action="tags">
@@ -143,6 +181,15 @@
             <span class="carrot-menu-item-label">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
               <span>Checklist Progress</span>
+            </span>
+          </div>
+          <div class="carrot-menu-row" id="carrot-selection-toolbar-row" data-carrot-action="selection-toolbar">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"></path><path d="M9 20h6"></path><path d="M12 4v16"></path></svg>
+              <span>Selection Toolbar</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="Shift+T">Ctrl+Shift+T</span>
             </span>
           </div>
           <div class="carrot-menu-sep"></div>
@@ -229,7 +276,7 @@
 
           <!-- Color selector dropdown -->
           <div class="dropdown no-drag">
-            <button id="color-dropdown-btn" class="btn-icon" title="Change Color">
+            <button id="color-dropdown-btn" class="btn-icon" data-tool-id="color" title="Change Color (Ctrl+Shift+P) — Right-click to unpin">
               <span id="color-btn-dot" class="color-dot-display"></span>
             </button>
             <div id="color-dropdown-menu" class="dropdown-menu color-menu">
@@ -239,7 +286,7 @@
 
           <!-- Font control dropdown -->
           <div class="dropdown no-drag">
-            <button id="font-dropdown-btn" class="btn-icon" title="Font Styles">
+            <button id="font-dropdown-btn" class="btn-icon" data-tool-id="font" title="Font Styles (Ctrl+Shift+F) — Right-click to unpin">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="4 7 4 4 20 4 20 7"></polyline>
                 <line x1="9" y1="20" x2="15" y2="20"></line>
@@ -270,7 +317,7 @@
 
           <!-- Formatting options dropdown -->
           <div class="dropdown no-drag">
-            <button id="format-dropdown-btn" class="btn-icon" title="Format Text">
+            <button id="format-dropdown-btn" class="btn-icon" data-tool-id="format" title="Format Text (Ctrl+Shift+M) — Right-click to unpin">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="4" y1="9" x2="20" y2="9"></line>
                 <line x1="4" y1="15" x2="20" y2="15"></line>
@@ -703,6 +750,32 @@
 
     <!-- Link hover hint pill -->
     <div id="link-hover-hint" class="note-link-hover-hint no-drag" style="display: none;"></div>
+
+    <!-- Floating Selection Formatting Toolbar -->
+    <div id="selection-format-toolbar" class="selection-format-toolbar no-drag" role="toolbar" aria-label="Text formatting">
+      <button type="button" class="sel-tb-btn" data-sel-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>
+      </button>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
+      </button>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>
+      </button>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="strikeThrough" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a4 4 0 0 0 4 4h7"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>
+      </button>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="highlight" title="Highlight (Ctrl+Shift+H)" aria-label="Highlight">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>
+      </button>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="code" title="Inline Code (Ctrl+E)" aria-label="Inline Code">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+      </button>
+      <span class="sel-tb-sep"></span>
+      <button type="button" class="sel-tb-btn" data-sel-cmd="removeFormat" title="Clear Formatting" aria-label="Clear Formatting">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+      </button>
+    </div>
 
     <!-- Format Toast notification overlay -->
     <div id="format-toast"></div>

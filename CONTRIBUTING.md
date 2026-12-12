@@ -42,6 +42,15 @@ npm install
 npm run dev
 ```
 
+### Run tests & checks
+
+```bash
+npm run build:vendor
+npm run test:js
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
 ### Build a release locally
 
 ```bash
@@ -56,16 +65,18 @@ Packages are written to `src-tauri/target/release/bundle/`.
 
 ```
 carrot-notes/
-├── src/                  # Frontend (HTML, CSS, JS)
-│   ├── js/               # Dashboard, note editor, line formatting
-│   ├── css/              # Styles
-│   ├── note.html         # Note window shell
+├── src/                  # Frontend (HTML, CSS, modular JS, vendor IIFE bundles)
+│   ├── js/               # dashboard/, note/, shared/, markdown-helpers, line formatting
+│   ├── css/              # Dashboard, note, and bundled font styles
+│   ├── note.html         # Floating note window shell
 │   └── index.html        # Dashboard shell
-├── src-tauri/            # Rust backend (Tauri commands, sync, windowing)
-├── scripts/              # Vendor bundling (Tiptap, fonts)
-├── docs/                 # Screenshots and brand assets
-│   ├── screenshots/      # README / marketing images
-│   └── svg/              # Logos and icons
+├── src-tauri/src/        # Modular Rust backend (lib, storage, sync, windows, updater,
+│                         #   system, attachments, portability, snapshots, webdav, linux_windowing)
+├── scripts/              # Vendor bundling (esbuild, fonts) & Node.js unit tests (scripts/tests/)
+├── sync-server/          # Reference self-hosted cloud sync server (Node.js + Docker)
+├── website/              # Next.js project website
+├── packaging/flatpak/    # Linux Flatpak manifest
+├── docs/                 # User docs (CLOUD-SYNC, WAYLAND), screenshots, and SVG brand assets
 ```
 
 ---
@@ -73,10 +84,10 @@ carrot-notes/
 ## Pull request guidelines
 
 1. **One concern per PR** — easier to review and merge
-2. **Test on Linux** — this is the primary platform for v0.1.x
+2. **Verify locally** — run `npm run build:vendor`, `npm run test:js`, `cargo clippy -- -D warnings`, and `cargo test`
 3. **Match existing style** — naming, formatting, and patterns in surrounding code
 4. **No unrelated changes** — avoid drive-by refactors in the same PR
-5. **Update docs** — if behavior or install steps change, update README or CHANGELOG
+5. **Update docs (GitHub + Website)** — if features, shortcuts, preferences, or install steps change, update both the repo docs (`README.md`, `CHANGELOG.md`, `docs/`) and the matching website docs (`website/src/app/docs/`, `website/src/app/changelog/page.tsx`)
 
 ### Commit messages
 
@@ -91,10 +102,10 @@ Add search field to dashboard header
 
 ## Code notes
 
-- **Editor** — [Tiptap](https://tiptap.dev/) with Markdown serialization; vendor bundle built via `scripts/build-vendor.mjs`
-- **Sync** — Rust backend in `src-tauri/src/lib.rs`; temporary notes are filtered before sync
-- **Linux windowing** — `src-tauri/src/linux_windowing.rs` handles GTK transparency, presentation, and always-on-top
-- **Line formatting** — `src/js/editor-line-format.js` handles per-line list conversion
+- **Editor** — [Tiptap](https://tiptap.dev/) with Markdown serialization; always rebuild vendor IIFE bundles (`node scripts/build-vendor.mjs`) after editing `src/js/**`
+- **Rust backend** — modularized under `src-tauri/src/` (`storage.rs`, `sync.rs`, `windows.rs`, `updater.rs`, `system.rs`, `attachments.rs`, `portability.rs`, `snapshots.rs`, `webdav.rs`, `linux_windowing.rs`)
+- **Strict CSP** — never add inline `<style>` tags or `on*=` attributes to `src/index.html` or `src/note.html`
+- **Windows WebView2** — keep window creation commands `async` and spawn tray window opens off the main thread to avoid deadlocks
 
 ---
 

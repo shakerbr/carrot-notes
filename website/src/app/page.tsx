@@ -14,12 +14,12 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Independent floating note windows with custom context menus",
-      "WYSIWYG editing — bold, italic, underline, strikethrough, and highlight",
+      "Independent floating note windows with Roll-Up / Shade mode and custom context menus",
+      "WYSIWYG editing — bold, italic, underline, strikethrough, highlight, inline code, and code blocks",
+      "Floating Selection Formatting Toolbar (Ctrl+Shift+T) and pinnable style controls",
+      "Inline images & attachments (paste, drag-and-drop, picker) with lightbox & OS viewer",
       "Tags & multi-reminders per note with native desktop notifications",
-      "In-note find (Ctrl+F) with live match highlighting and navigation",
-      "Carrot note menu with customizable pin-to-toolbar actions",
-      "Bullets, numbered lists, and interactive checklists",
+      "Interactive checklists with live progress bar, clickable URLs, and in-note find (Ctrl+F)",
       "Per-note color schemes, custom fonts, autosave, and read-only lock",
     ],
   },
@@ -34,13 +34,13 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Instant full-text search and one-click #tag filtering",
-      "Always on Top for both floating notes and the Dashboard",
-      "Custom global hotkey to create a note or toggle the dashboard",
-      "In-app auto-updater with live download progress and one-click install",
-      "Start on Boot and single-instance tray guard",
-      "System / Light / Dark appearance",
-      "System tray with pinned and recent notes",
+      "Global Command Palette (Ctrl+K or Global Hotkey) with scoped search prefixes",
+      "Rich note preview cards with formatting, inline images, checklists, and custom fonts",
+      "Instant full-text search, #tag filtering, pinned notes, and dedicated Archive view",
+      "Always on Top, Start Minimized to Tray, and live Taskbar / Dock visibility toggle",
+      "Cross-platform in-app updater with live download progress (Linux, Windows, macOS)",
+      "Start on Boot, single-instance guard, and System / Light / Dark appearance",
+      "Keyboard Shortcuts cheat sheet (?) and system tray quick menu",
     ],
   },
   {
@@ -54,12 +54,12 @@ const FEATURES = [
       </svg>
     ),
     items: [
-      "Local folder — JSON backup + individual .md files",
-      "Nextcloud / WebDAV — native Rust WebDAV client",
+      "Local Auto-Save Snapshots with configurable intervals, retention cap, and 1-click rollback",
+      "Local folder — JSON backup + per-note bundle folders with inline images",
+      "Nextcloud / WebDAV — native Rust WebDAV client with attachment sync & cleanup",
       "Self-hosted Cloud — REST API + Docker Compose reference server",
       "Conflict resolution modal — Keep Local, Keep Remote, or Keep Both",
       "Symmetric .zip backup & Markdown (.md) folder import/export",
-      "Restore from sync & collapsible Danger Zone across all sources",
     ],
     link: { href: "/docs/cloud-sync", label: "Self-hosted cloud sync API →" },
   },
@@ -143,7 +143,7 @@ export default function HomePage() {
                   <rect x="2" y="3" width="20" height="14" rx="2" />
                   <path d="M8 21h8M12 17v4" />
                 </svg>
-                Linux-first
+                Linux · Windows · macOS
               </span>
             </div>
           </div>
@@ -341,9 +341,9 @@ export default function HomePage() {
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Platform</span>
-            <h2 className="section-title">Linux-first, cross-platform ready</h2>
+            <h2 className="section-title">Verified on Linux, Windows &amp; macOS</h2>
             <p className="section-subtitle">
-              Built and verified on Linux with automated Windows and macOS installers on every release.
+              Built with Tauri and Rust — hardware-tested across all three desktop platforms with native installers on every release.
             </p>
           </div>
 
@@ -360,19 +360,23 @@ export default function HomePage() {
                 <tr>
                   <td><strong>Linux</strong></td>
                   <td className="status-primary">
-                    Primary — verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora
+                    Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland &amp; X11)
                   </td>
                   <td>.deb, .rpm, AppImage, Flatpak</td>
                 </tr>
                 <tr>
                   <td><strong>Windows</strong></td>
-                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
+                  <td className="status-primary">
+                    Verified — Windows 10 &amp; 11 (custom Update / Repair / Uninstall installer)
+                  </td>
                   <td>.exe (NSIS), .msi</td>
                 </tr>
                 <tr>
                   <td><strong>macOS</strong></td>
-                  <td className="status-primary">Automated CI builds via GitHub Releases</td>
-                  <td>Universal .dmg (Apple Silicon + Intel)</td>
+                  <td className="status-primary">
+                    Verified — Apple Silicon &amp; Intel (Universal binary)
+                  </td>
+                  <td>Universal .dmg</td>
                 </tr>
               </tbody>
             </table>

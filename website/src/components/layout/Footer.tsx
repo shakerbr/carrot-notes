@@ -50,10 +50,19 @@ export default function Footer() {
                 <Link href="/docs">Overview</Link>
               </li>
               <li>
+                <Link href="/docs/getting-started">Getting Started</Link>
+              </li>
+              <li>
+                <Link href="/docs/editor">Editor &amp; Shortcuts</Link>
+              </li>
+              <li>
+                <Link href="/docs/backups-and-snapshots">Backups &amp; Snapshots</Link>
+              </li>
+              <li>
                 <Link href="/docs/install">Install</Link>
               </li>
               <li>
-                <Link href="/docs/cloud-sync">Cloud sync API</Link>
+                <Link href="/docs/faq">FAQ</Link>
               </li>
             </ul>
           </div>

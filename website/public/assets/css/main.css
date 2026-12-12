@@ -16,11 +16,10 @@
   --text-muted: #a3a3a3;
   --border: #333333;
   --header-bg: rgba(15, 15, 15, 0.85);
-  --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  --shadow-note: 0 12px 40px rgba(240, 110, 16, 0.15);
-  --hero-glow: rgba(240, 110, 16, 0.12);
-  --cta-bg: linear-gradient(135deg, rgba(240, 110, 16, 0.1) 0%, rgba(182, 83, 12, 0.05) 100%);
-  --cta-border: rgba(240, 110, 16, 0.2);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --cta-bg: var(--bg-elevated);
+  --cta-border: var(--border);
   --code-bg: #0a0a0a;
   --code-text: #e5e5e5;
   --scrollbar-thumb: #4a4a4a;
@@ -45,11 +44,10 @@
   --text-muted: #5c5c5c;
   --border: #e5e0d8;
   --header-bg: rgba(250, 248, 245, 0.9);
-  --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  --shadow-note: 0 12px 40px rgba(240, 110, 16, 0.2);
-  --hero-glow: rgba(240, 110, 16, 0.08);
-  --cta-bg: linear-gradient(135deg, rgba(240, 110, 16, 0.08) 0%, rgba(255, 249, 240, 1) 100%);
-  --cta-border: rgba(240, 110, 16, 0.25);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --cta-bg: var(--bg-elevated);
+  --cta-border: var(--border);
   --code-bg: #f3f0ea;
   --code-text: #2d2d2d;
   --scrollbar-thumb: #c9c0b5;
@@ -382,13 +380,13 @@ img {
 .btn-primary {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  box-shadow: 0 4px 16px rgba(240, 110, 16, 0.35);
+  box-shadow: none;
 }
 
 .btn-primary:hover {
   background: var(--btn-primary-hover);
   color: var(--btn-primary-text);
-  box-shadow: 0 6px 24px rgba(240, 110, 16, 0.45);
+  box-shadow: none;
 }
 
 a.btn-primary,
@@ -432,18 +430,6 @@ a.btn-secondary:hover,
   padding: 5rem 0 4rem;
   position: relative;
   overflow: hidden;
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  top: -20%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 800px;
-  height: 600px;
-  background: radial-gradient(ellipse, var(--hero-glow) 0%, transparent 70%);
-  pointer-events: none;
 }
 
 .hero-grid {
@@ -548,7 +534,6 @@ a.btn-secondary:hover,
 .hero-icon {
   position: relative;
   z-index: 4;
-  filter: drop-shadow(var(--shadow-note));
   animation: float 4s ease-in-out infinite;
 }
 
@@ -662,12 +647,12 @@ a.btn-secondary:hover,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 2rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, transform 0.2s;
 }
 
 .feature-card:hover {
-  border-color: rgba(240, 110, 16, 0.3);
-  box-shadow: var(--shadow-note);
+  border-color: var(--carrot);
+  transform: translateY(-2px);
 }
 
 .feature-card h3 {
@@ -747,6 +732,10 @@ a.btn-secondary:hover,
 .status-primary {
   color: #4ade80;
   font-weight: 600;
+}
+
+[data-theme="light"] .status-primary {
+  color: #15803d;
 }
 
 .status-muted {
@@ -988,6 +977,157 @@ a.btn-secondary:hover,
 
 .docs-prose .docs-table code {
   font-size: 0.8125rem;
+}
+
+.docs-nav-group {
+  margin-bottom: 1.15rem;
+}
+
+.docs-nav-group:last-of-type {
+  margin-bottom: 0;
+}
+
+.docs-index-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.08rem;
+  color: var(--text);
+}
+
+.docs-kbd {
+  display: inline-block;
+  padding: 0.12rem 0.42rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg-subtle, rgba(0, 0, 0, 0.05));
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0 2rem;
+}
+
+.faq-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, var(--bg));
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.faq-item[open] {
+  border-color: var(--accent, #f06e10);
+}
+
+.faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.95rem 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: "+";
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--accent, #f06e10);
+  flex-shrink: 0;
+}
+
+.faq-item[open] summary::after {
+  content: "−";
+}
+
+.faq-answer {
+  padding: 0 1.15rem 1.05rem;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.faq-answer p {
+  margin: 0.5rem 0 0;
+}
+
+.faq-answer p:first-child {
+  margin-top: 0;
+}
+
+.docs-pager {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.docs-pager a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.docs-figure {
+  margin: 1.5rem 0 2rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.docs-figure img {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  max-height: 540px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.docs-figure figcaption {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.docs-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.docs-figure-grid .docs-figure {
+  margin: 0;
+  height: 100%;
+  justify-content: space-between;
+}
+
+@media (max-width: 768px) {
+  .docs-figure-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .footer-badge {
@@ -1734,7 +1874,7 @@ a.btn-secondary:hover,
 
   .mobile-menu.is-open {
     grid-template-rows: 1fr;
-    max-height: 520px;
+    max-height: 85vh;
     opacity: 1;
     margin-top: 0.75rem;
     padding-bottom: 1rem;
@@ -1749,7 +1889,8 @@ a.btn-secondary:hover,
   }
 
   .mobile-menu-panel {
-    overflow: hidden;
+    overflow-y: auto;
+    max-height: calc(85vh - 1.5rem);
     min-height: 0;
     background: var(--bg-card);
     border: 1px solid transparent;

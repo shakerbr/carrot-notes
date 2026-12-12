@@ -115,6 +115,10 @@ export function populateSettingsUI() {
   if (enableShadeEl) {
     enableShadeEl.checked = s.enableShadeMode !== false;
   }
+  const enableSelTbEl = document.getElementById('enable-selection-toolbar-toggle');
+  if (enableSelTbEl) {
+    enableSelTbEl.checked = s.enableSelectionToolbar !== false;
+  }
   const enableChecklistEl = document.getElementById('enable-checklist-progress-toggle');
   if (enableChecklistEl) {
     const enabled = s.enableChecklistProgress !== undefined
@@ -274,6 +278,10 @@ export function readSettingsFromUI() {
   const enableShadeEl = document.getElementById('enable-shade-toggle');
   if (enableShadeEl) {
     s.enableShadeMode = enableShadeEl.checked;
+  }
+  const enableSelTbEl = document.getElementById('enable-selection-toolbar-toggle');
+  if (enableSelTbEl) {
+    s.enableSelectionToolbar = enableSelTbEl.checked;
   }
   const enableChecklistEl = document.getElementById('enable-checklist-progress-toggle');
   if (enableChecklistEl) {
