@@ -2785,6 +2785,33 @@ body.dark-mode .shortcuts-modal-body::-webkit-scrollbar-thumb {
   background-color: var(--primary-color) !important;
 }
 
+.snapshot-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-snapshot-delete {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 77, 77, 0.25);
+  background: transparent;
+  color: #ff5c5c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--motion-hover-duration) var(--motion-hover-ease),
+              border-color var(--motion-hover-duration) var(--motion-hover-ease);
+}
+
+.btn-snapshot-delete:hover {
+  background-color: rgba(255, 77, 77, 0.14);
+  border-color: rgba(255, 77, 77, 0.45);
+}
+
 .shortcuts-group {
   display: flex;
   flex-direction: column;
