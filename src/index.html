@@ -706,6 +706,7 @@
             <select id="global-shortcut-action">
               <option value="create_note">Create New Note</option>
               <option value="toggle_dashboard">Toggle Dashboard</option>
+              <option value="command_palette">Open Command Palette (Quick Search)</option>
             </select>
           </div>
           <div id="global-shortcut-status" class="global-shortcut-status"></div>
@@ -1143,6 +1144,7 @@
         <div class="shortcuts-modal-body">
           <div class="shortcuts-group">
             <div class="shortcuts-group-title">Dashboard &amp; Global</div>
+            <div class="shortcut-row"><span>Command palette (quick search)</span><kbd data-platform-shortcut="Ctrl+K">Ctrl+K</kbd></div>
             <div class="shortcut-row"><span>Search notes</span><kbd data-platform-shortcut="Ctrl+F">Ctrl+F</kbd></div>
             <div class="shortcut-row"><span>Keyboard shortcuts</span><kbd>?</kbd></div>
             <div class="shortcut-row"><span>Global hotkey</span><kbd id="shortcuts-global-display">Not enabled</kbd></div>
@@ -1161,6 +1163,26 @@
             <div class="shortcut-row"><span>Strikethrough / Highlight</span><kbd data-platform-shortcut="Ctrl+Shift+X / H">Ctrl+Shift+X / H</kbd></div>
             <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+9 / 8 / 7">Ctrl+Shift+9 / 8 / 7</kbd></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Command Palette (Ctrl+K / Global Quick-Search) -->
+    <div id="command-palette-overlay" class="custom-dialog-overlay cp-overlay" style="display: none;">
+      <div class="custom-dialog-box cp-box" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <div class="cp-input-row">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="command-palette-input" class="cp-input" type="text" placeholder="Jump to a note, #tag, or action..." autocomplete="off" spellcheck="false" />
+          <kbd class="cp-esc-hint">Esc</kbd>
+        </div>
+        <div id="command-palette-list" class="cp-list"></div>
+        <div class="cp-footer">
+          <span>↑↓ Navigate</span>
+          <span>↵ Open</span>
+          <span># Filter tag</span>
         </div>
       </div>
     </div>
