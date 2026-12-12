@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const CARROT_SIZE = 26;
 const HEADER_HEIGHT = 64;
-const EDGE_HOVER_ZONE = 36;
+const EDGE_HOVER_ZONE = 44;
 
 function computeMetrics() {
   const doc = document.documentElement;
