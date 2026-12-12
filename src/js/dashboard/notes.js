@@ -42,6 +42,20 @@ function highlightSearchTermsInElement(rootEl, terms) {
   }
 }
 
+function getCardFontStyle(note) {
+  const family = note.fontFamily || state.settings?.defaultFont?.family || 'Caveat';
+  if (family === 'Inter') {
+    return "font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.45;";
+  }
+  if (family === 'Roboto') {
+    return "font-family: 'Roboto', sans-serif; font-size: 13px; line-height: 1.45;";
+  }
+  if (family === 'Courier Prime') {
+    return "font-family: 'Courier Prime', monospace; font-size: 12.5px; line-height: 1.45;";
+  }
+  return "font-family: 'Caveat', cursive; font-size: 16px; line-height: 1.38;";
+}
+
 function renderCardBodyHtml(content) {
   if (!content || !content.trim()) {
     return '<span class="preview-empty-text">Empty note...</span>';
@@ -355,7 +369,7 @@ export function renderNotesList() {
       </div>
       <div class="${noteAreaClass}"${noteAreaStyle ? ` style="${noteAreaStyle}"` : ''}>
         <div class="preview-title" style="font-size: 11px; font-weight:700; opacity:0.8;">${noteTitle}</div>
-        <div class="preview-body">${textContent}</div>
+        <div class="preview-body" style="${getCardFontStyle(note)}">${textContent}</div>
         ${tagsHtml}
       </div>
       <div class="preview-footer">
@@ -405,6 +419,11 @@ export function renderNotesList() {
         highlightSearchTermsInElement(previewBodyEl, terms);
       }
       hydrateCardImages(previewBodyEl, note.id);
+      requestAnimationFrame(() => {
+        if (previewBodyEl.scrollHeight > previewBodyEl.clientHeight + 2) {
+          previewBodyEl.classList.add('is-overflowing');
+        }
+      });
     }
     previewCard.querySelector('[data-action="clear-reminder"]')?.addEventListener('click', (e) => clearNoteReminder(e, note.id));
     previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));

@@ -60,8 +60,20 @@
       const tag = el.tagName.toLowerCase();
       if (tag === 'input') {
         if ((el.getAttribute('type') || '').toLowerCase() === 'checkbox') {
-          el.setAttribute('disabled', '');
-          el.setAttribute('tabindex', '-1');
+          const checked = el.hasAttribute('checked');
+          const li = el.closest('li');
+          if (li) {
+            li.classList.add('preview-task-item');
+            if (checked) li.classList.add('is-checked');
+            const ul = li.parentElement;
+            if (ul && ul.tagName.toLowerCase() === 'ul') {
+              ul.classList.add('preview-task-list');
+            }
+          }
+          const box = doc.createElement('span');
+          box.className = checked ? 'preview-checkbox is-checked' : 'preview-checkbox';
+          box.setAttribute('aria-hidden', 'true');
+          el.replaceWith(box);
         } else {
           el.remove();
         }
@@ -80,6 +92,22 @@
           el.classList.add('pending');
         }
       }
+    });
+
+    // Wrap task item content (excluding the checkbox span) in a span so checked
+    // strikethrough + flex alignment match the floating note editor 1:1.
+    doc.querySelectorAll('li.preview-task-item').forEach((li) => {
+      const box = li.querySelector(':scope > span.preview-checkbox');
+      if (!box) return;
+      const contentWrap = doc.createElement('span');
+      contentWrap.className = 'preview-task-text';
+      let sibling = box.nextSibling;
+      while (sibling) {
+        const next = sibling.nextSibling;
+        contentWrap.appendChild(sibling);
+        sibling = next;
+      }
+      li.appendChild(contentWrap);
     });
 
     return doc.body.innerHTML;
