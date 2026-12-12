@@ -53,6 +53,7 @@ import {
 } from './dashboard/shortcuts.js';
 import { initAboutTab } from './dashboard/updates.js';
 import { initDashboardContextMenu } from './dashboard/context-menu.js';
+import { initCommandPalette } from './dashboard/command-palette.js';
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
@@ -233,10 +234,22 @@ function initDashboard() {
     setTimeout(() => autoTestEnabledSyncProviders(), 600);
   });
 
+  const commandPalette = initCommandPalette({
+    switchTab,
+    createNewNote,
+    toggleDashboardAlwaysOnTop,
+    createLocalSnapshotNow,
+    syncLocalNow,
+    exportNotesZip,
+    openShortcutsModal,
+    checkForUpdates: () => document.getElementById('check-updates-btn')?.click(),
+  });
+
   if (listen) {
     listen('notes-changed', () => loadAllNotes(false));
     listen('create-note', () => createNewNote());
     listen('settings-changed', () => loadSettings());
+    listen('open-command-palette', () => commandPalette.open());
   }
 }
 

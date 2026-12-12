@@ -2300,6 +2300,11 @@ fn register_global_shortcut_inner(
                     focus_main_window(app);
                 }
             }
+        } else if action_owned == "command_palette" {
+            focus_main_window(app);
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.emit("open-command-palette", ());
+            }
         } else if let Some(window) = app.get_webview_window("main") {
             let _ = window.emit("create-note", ());
         }
