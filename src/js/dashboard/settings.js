@@ -168,10 +168,15 @@ export function populateSettingsUI() {
   };
   const snapAutoEl = document.getElementById('snapshots-auto-toggle');
   if (snapAutoEl) {
-    snapAutoEl.checked = s.localSnapshots.enabled !== false;
+    const autoEnabled = s.localSnapshots.enabled !== false;
+    snapAutoEl.checked = autoEnabled;
     document.getElementById('snapshots-interval-select').value = String(s.localSnapshots.intervalMinutes || 5);
     document.getElementById('snapshots-max-select').value = String(s.localSnapshots.maxCount || 25);
     document.getElementById('snapshots-on-delete-toggle').checked = s.localSnapshots.onDelete !== false;
+    const autoOptionsEl = document.getElementById('snapshots-auto-options');
+    if (autoOptionsEl) {
+      autoOptionsEl.style.display = autoEnabled ? '' : 'none';
+    }
   }
 
   document.getElementById('local-sync-toggle').checked = s.localSync.enabled;

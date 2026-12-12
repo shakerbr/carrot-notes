@@ -176,16 +176,18 @@ fn remove_root_md_files_for_id(target_dir: &Path, id: &str) -> Result<(), String
         Err(_) => return Ok(()),
     };
 
+    let bundle_suffix = format!("[{}]", id);
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if extract_note_id_from_md_filename(name).as_deref() == Some(id) {
-            fs::remove_file(&path).ok();
+        if path.is_file() {
+            if extract_note_id_from_md_filename(name).as_deref() == Some(id) {
+                fs::remove_file(&path).ok();
+            }
+        } else if path.is_dir() && name.ends_with(&bundle_suffix) {
+            fs::remove_dir_all(&path).ok();
         }
     }
 
@@ -341,6 +343,7 @@ fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), St
     let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
     if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
         let cfg = read_snapshot_config(&app_handle);
         let _ = snapshots::maybe_auto_snapshot_with_config(
             &config_dir,
@@ -2415,12 +2418,21 @@ fn open_note_attachment(
     if !attachments::is_valid_attachment_filename(&filename) {
         return Err("Invalid attachment filename".to_string());
     }
+    let safe_id = attachments::sanitize_note_id(&note_id)?;
     let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
     let path = attachments::note_attachments_dir(&config_dir, &note_id)?.join(&filename);
     if !path.is_file() {
         return Err("Attachment file not found".to_string());
     }
-    open_target_in_os(&path.to_string_lossy())
+    // Copy into a world-readable temp preview folder so sandboxed/Snap/Flatpak
+    // image viewers (which block ~/.config/ dot-directories) can open it cleanly.
+    let preview_dir = std::env::temp_dir().join("carrotnotes-preview");
+    fs::create_dir_all(&preview_dir)
+        .map_err(|e| format!("Failed to create preview dir: {}", e))?;
+    let preview_path = preview_dir.join(format!("{}_{}", safe_id, filename));
+    fs::copy(&path, &preview_path)
+        .map_err(|e| format!("Failed to prepare image preview: {}", e))?;
+    open_target_in_os(&preview_path.to_string_lossy())
 }
 
 #[tauri::command]

@@ -1,3 +1,4 @@
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -309,6 +310,101 @@ pub fn copy_dir_attachments(src_dir: &Path, dst_dir: &Path) -> Result<usize, Str
     Ok(count)
 }
 
+/// Extracts all valid local attachment filenames referenced via Markdown image
+/// syntax `![alt](filename)` inside a note's content.
+pub fn extract_referenced_attachments(content: &str) -> HashSet<String> {
+    let mut refs = HashSet::new();
+    let bytes = content.as_bytes();
+    let mut i = 0;
+    while i + 4 < bytes.len() {
+        if bytes[i] == b'!' && bytes[i + 1] == b'[' {
+            if let Some(close_bracket) = content[i + 2..].find("](") {
+                let target_start = i + 2 + close_bracket + 2;
+                if let Some(close_paren) = content[target_start..].find(')') {
+                    let raw = content[target_start..target_start + close_paren].trim();
+                    // Strip optional title part: `filename.png "title"` -> `filename.png`
+                    let token = raw.split_whitespace().next().unwrap_or("");
+                    let clean = token.trim_matches(|c| c == '<' || c == '>');
+                    if is_valid_attachment_filename(clean) {
+                        refs.insert(clean.to_string());
+                    }
+                    i = target_start + close_paren + 1;
+                    continue;
+                }
+            }
+        }
+        i += 1;
+    }
+    refs
+}
+
+/// Deletes attachment files no longer referenced by any note in `notes_json`,
+/// and removes empty note attachment directories (including deleted notes).
+pub fn prune_unused_attachments(config_dir: &Path, notes_json: &str) -> usize {
+    let Ok(notes) = serde_json::from_str::<Vec<serde_json::Value>>(notes_json) else {
+        return 0;
+    };
+
+    let mut active_refs: HashMap<String, HashSet<String>> = HashMap::new();
+    for note in &notes {
+        let Some(raw_id) = note.get("id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Ok(safe_id) = sanitize_note_id(raw_id) else {
+            continue;
+        };
+        let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
+        active_refs.insert(safe_id, extract_referenced_attachments(content));
+    }
+
+    let root = attachments_root(config_dir);
+    let Ok(note_dirs) = fs::read_dir(&root) else {
+        return 0;
+    };
+
+    let mut removed = 0usize;
+    for entry in note_dirs.flatten() {
+        let dir_path = entry.path();
+        if !dir_path.is_dir() {
+            continue;
+        }
+        let Some(dir_name) = dir_path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        match active_refs.get(dir_name) {
+            None => {
+                if let Ok(files) = fs::read_dir(&dir_path) {
+                    removed += files.flatten().count();
+                }
+                let _ = fs::remove_dir_all(&dir_path);
+            }
+            Some(referenced) => {
+                if let Ok(files) = fs::read_dir(&dir_path) {
+                    for file_entry in files.flatten() {
+                        let fpath = file_entry.path();
+                        if !fpath.is_file() {
+                            continue;
+                        }
+                        let Some(fname) = fpath.file_name().and_then(|n| n.to_str()) else {
+                            continue;
+                        };
+                        if !referenced.contains(fname) && fs::remove_file(&fpath).is_ok() {
+                            removed += 1;
+                        }
+                    }
+                }
+                if fs::read_dir(&dir_path)
+                    .map(|mut d| d.next().is_none())
+                    .unwrap_or(false)
+                {
+                    let _ = fs::remove_dir(&dir_path);
+                }
+            }
+        }
+    }
+    removed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,6 +454,34 @@ mod tests {
 
         delete_attachment(&dir, "note_42", &saved).unwrap();
         assert!(list_note_attachments(&dir, "note_42").is_empty());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prune_unused_attachments_removes_unreferenced_files_and_deleted_notes() {
+        let dir = temp_dir("prune");
+        let fake_png = b"\x89PNG\r\n\x1a\nhello";
+        let data_url = format!("data:image/png;base64,{}", base64_encode(fake_png));
+        let keep_file = save_attachment(&dir, "note_1", "keep.png", &data_url).unwrap();
+        let drop_file = save_attachment(&dir, "note_1", "drop.png", &data_url).unwrap();
+        let _orphan = save_attachment(&dir, "note_deleted", "old.png", &data_url).unwrap();
+
+        let notes_json = serde_json::json!([
+            {
+                "id": "note_1",
+                "title": "Test",
+                "content": format!("Hello ![kept]({}) world", keep_file)
+            }
+        ])
+        .to_string();
+
+        let removed = prune_unused_attachments(&dir, &notes_json);
+        assert!(removed >= 2);
+        assert_eq!(list_note_attachments(&dir, "note_1"), vec![keep_file]);
+        assert!(!list_note_attachments(&dir, "note_1").contains(&drop_file));
+        assert!(list_note_attachments(&dir, "note_deleted").is_empty());
+        assert!(!note_attachments_dir(&dir, "note_deleted").unwrap().exists());
 
         let _ = fs::remove_dir_all(&dir);
     }

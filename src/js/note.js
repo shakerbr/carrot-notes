@@ -468,7 +468,7 @@ function isImagePath(filePath) {
 }
 
 function normalizePastedFilePath(rawLine) {
-  let line = (rawLine || '').trim();
+  let line = (rawLine || '').replace(/\0/g, '').trim();
   if (!line || line.startsWith('#')) return null;
   if (
     (line.startsWith('"') && line.endsWith('"')) ||
@@ -485,20 +485,25 @@ function normalizePastedFilePath(rawLine) {
     if (/^\/[A-Za-z]:[\\/]/.test(decoded)) {
       decoded = decoded.slice(1);
     }
-    line = decoded;
+    line = decoded.replace(/\0/g, '').trim();
   }
   const isAbsLocalPath = line.startsWith('/') || /^[A-Za-z]:[\\/]/.test(line);
   if (!isAbsLocalPath || !isImagePath(line)) return null;
   return line;
 }
 
-function extractLocalImagePathsFromText(text) {
+function extractLocalImagePathsFromText(text, allowActionHeader = false) {
   if (!text || typeof text !== 'string') return [];
   const rawLines = text
+    .replace(/\0/g, '')
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
   if (rawLines.length === 0) return [];
+  if (allowActionHeader && (rawLines[0] === 'copy' || rawLines[0] === 'cut')) {
+    rawLines.shift();
+    if (rawLines.length === 0) return [];
+  }
   const paths = [];
   for (const line of rawLines) {
     const normalized = normalizePastedFilePath(line);
@@ -507,6 +512,45 @@ function extractLocalImagePathsFromText(text) {
   }
   return paths;
 }
+
+function extractLocalImagePathsFromClipboard(dt) {
+  if (!dt) return [];
+  const candidates = [
+    [dt.getData('x-special/gnome-copied-files'), true],
+    [dt.getData('text/uri-list'), false],
+    [dt.getData('text/plain'), true],
+  ];
+  for (const [raw, allowHeader] of candidates) {
+    const found = extractLocalImagePathsFromText(raw, allowHeader);
+    if (found.length > 0) return found;
+  }
+  const html = dt.getData('text/html');
+  if (html && /file:\/\//i.test(html)) {
+    const matches = Array.from(html.matchAll(/(?:href|src)=["'](file:\/\/[^"']+)["']/gi))
+      .map((m) => normalizePastedFilePath(m[1]))
+      .filter(Boolean);
+    if (matches.length > 0) return matches;
+  }
+  return [];
+}
+
+window.__carrotOnImageRemoved = function onCarrotImageRemoved(rawFilename) {
+  if (rawFilename) {
+    attachmentDataUrlCache.delete(rawFilename);
+    if (
+      invoke &&
+      state.noteData?.id &&
+      !rawFilename.startsWith('data:') &&
+      !rawFilename.startsWith('blob:')
+    ) {
+      invoke('delete_note_attachment', {
+        noteId: state.noteData.id,
+        filename: rawFilename,
+      }).catch(() => {});
+    }
+  }
+  onEditorDocChanged();
+};
 
 function closeImageLightbox() {
   const existing = document.getElementById('carrot-image-lightbox');
@@ -691,8 +735,8 @@ function setupImageAttachments(editorHostEl) {
 
   const noteCard = document.getElementById('note-card');
 
-  // Capture-phase paste listener so we intercept clipboard images before ProseMirror swallows them
-  document.addEventListener(
+  // Capture-phase paste listener on window so we intercept clipboard images & file URIs before ProseMirror
+  window.addEventListener(
     'paste',
     (e) => {
       if (isReadOnly() || !state.noteEditor) return;
@@ -730,15 +774,13 @@ function setupImageAttachments(editorHostEl) {
         return;
       }
 
-      // Handle copying an image file in OS file manager (pastes file:// URI or local path)
-      const uriPaths = extractLocalImagePathsFromText(dt.getData('text/uri-list'));
-      const plainPaths =
-        uriPaths.length > 0 ? uriPaths : extractLocalImagePathsFromText(dt.getData('text/plain'));
-      if (plainPaths.length > 0) {
+      // Handle copying an image file in OS file manager (gnome-copied-files, text/uri-list, text/plain, text/html)
+      const localPaths = extractLocalImagePathsFromClipboard(dt);
+      if (localPaths.length > 0) {
         e.preventDefault();
         e.stopPropagation();
         (async () => {
-          for (const p of plainPaths) {
+          for (const p of localPaths) {
             await attachImagePathToEditor(p);
           }
         })();

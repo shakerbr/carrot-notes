@@ -1530,6 +1530,29 @@
       overflow-y: auto;
       animation: noteBarSlideIn 140ms var(--motion-ease);
     }
+    .note-rem-list::-webkit-scrollbar,
+    .note-reminder-popover::-webkit-scrollbar {
+      width: 10px;
+    }
+    .note-rem-list::-webkit-scrollbar-track,
+    .note-reminder-popover::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .note-rem-list::-webkit-scrollbar-thumb,
+    .note-reminder-popover::-webkit-scrollbar-thumb {
+      background-color: rgba(0, 0, 0, 0.16);
+      border-radius: 6px;
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+    #note-card.theme-dark .note-rem-list::-webkit-scrollbar-thumb,
+    #note-card.theme-dark .note-reminder-popover::-webkit-scrollbar-thumb {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+    .note-rem-list::-webkit-scrollbar-thumb:hover,
+    .note-reminder-popover::-webkit-scrollbar-thumb:hover {
+      background-color: var(--note-accent);
+    }
     #note-card.theme-dark .note-reminder-popover {
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
     }
