@@ -10,8 +10,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
-- **Floating Selection Formatting Toolbar** — selecting text inside any sticky note reveals a compact glassmorphic pill toolbar (**Bold**, **Italic**, **Underline**, **Strikethrough**, **Highlight**, **Inline Code**, **Clear Formatting**) positioned above the selection, toggleable via **Preferences → Note Behavior & Features → Floating Selection Toolbar** or the note's Carrot menu
-- **Frontend Node.js unit test suite (`npm run test:js`)** — added `scripts/tests/frontend-utils.test.mjs` covering color contrast/blending utilities, command palette fuzzy scoring & scope parsing, and remote sync conflict reconciliation, wired into GitHub Actions CI alongside expanded Rust unit tests (27 Rust + 8 JS tests)
+- **Floating Selection Formatting Toolbar** — selecting text inside any sticky note reveals a compact glassmorphic pill toolbar (**Bold**, **Italic**, **Underline**, **Strikethrough**, **Highlight**, **Inline Code**, **Clear Formatting**) positioned above the selection, toggleable via **Preferences → Note Behavior & Features → Editor → Floating Selection Toolbar**, the Carrot menu, or `Ctrl+Shift+T` (`⌘⇧T`)
+- **Rich Dashboard Note Cards** — dashboard preview cards now render full markdown formatting, inline image thumbnails, `Ctrl+Enter` / `Shift+Enter` line breaks, custom editor-matched checklists, theme-matched highlights/markers, and each note's actual font family (including custom fonts)
+- **Pinnable Style Toolbar Controls & Shortcuts** — **Change Color** (`Ctrl+Shift+P`), **Font Styles** (`Ctrl+Shift+F`), and **Format Text** (`Ctrl+Shift+M`) can now be unpinned from the note titlebar via right-click (hiding from the Carrot menu when pinned and appearing in the Carrot menu when unpinned)
+- **Frontend Node.js unit test suite (`npm run test:js`)** — added `scripts/tests/frontend-utils.test.mjs` covering color contrast/blending utilities, command palette fuzzy scoring & scope parsing, remote sync conflict reconciliation, and markdown preview preprocessing, wired into GitHub Actions CI alongside expanded Rust unit tests (27 Rust + 9 JS tests)
 - **First-launch documentation for Windows & macOS** — documented Windows SmartScreen ("More info → Run anyway") and macOS Gatekeeper ("Open Anyway" / `xattr -cr /Applications/carrotnotes.app`) in `README.md` and the website Install Guide
 
 ### Changed
