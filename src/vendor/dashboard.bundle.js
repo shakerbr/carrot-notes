@@ -2429,6 +2429,123 @@ ${tagsText}`.toLowerCase();
       await showCustomAlert(String(err), "Import Failed");
     }
   }
+  function setSnapshotsStatus(message, color = "") {
+    const statusEl = document.getElementById("snapshots-status");
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.style.color = color;
+  }
+  function formatSnapshotTime(ms) {
+    if (!ms) return "Unknown time";
+    const d = new Date(ms);
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1e3));
+    let rel = "";
+    if (diffSec < 60) rel = "just now";
+    else if (diffSec < 3600) rel = `${Math.floor(diffSec / 60)}m ago`;
+    else if (diffSec < 86400) rel = `${Math.floor(diffSec / 3600)}h ago`;
+    else rel = `${Math.floor(diffSec / 86400)}d ago`;
+    return `${d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} (${rel})`;
+  }
+  function formatSnapshotBytes(bytes) {
+    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  async function loadLocalSnapshots() {
+    const listEl = document.getElementById("snapshots-list");
+    const badgeEl = document.getElementById("snapshots-count-badge");
+    if (!listEl) return;
+    if (!invoke) {
+      listEl.innerHTML = '<div class="restore-empty">Local snapshots are only available in the desktop app.</div>';
+      return;
+    }
+    try {
+      const raw = await invoke("list_local_snapshots");
+      const items = JSON.parse(raw || "[]");
+      if (badgeEl) {
+        badgeEl.textContent = `${items.length} saved`;
+      }
+      if (!items.length) {
+        listEl.innerHTML = '<div class="restore-empty">No local snapshots yet. Click Snapshot Now or edit a note to start history.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((item) => {
+        const titles = Array.isArray(item.previewTitles) && item.previewTitles.length ? item.previewTitles.join(", ") : "Empty notes list";
+        const meta = `${item.noteCount} note${item.noteCount === 1 ? "" : "s"} \xB7 ${formatSnapshotBytes(item.sizeBytes)} \xB7 ${titles}`;
+        return `
+          <div class="restore-item snapshot-item">
+            <div class="restore-item-info">
+              <div class="restore-item-title">${escapeHtml(formatSnapshotTime(item.createdAt))}</div>
+              <div class="restore-item-meta" title="${escapeHtml(titles)}">${escapeHtml(meta)}</div>
+            </div>
+            <div class="snapshot-item-actions">
+              <button type="button" class="btn-restore no-drag" data-snapshot-restore="${escapeHtml(item.filename)}">Restore</button>
+              <button type="button" class="btn-snapshot-delete no-drag" data-snapshot-delete="${escapeHtml(item.filename)}" title="Delete snapshot" aria-label="Delete snapshot">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    } catch (err) {
+      setSnapshotsStatus(`Status: Error - ${err}`, "#ff4d4d");
+    }
+  }
+  async function createLocalSnapshotNow() {
+    if (!invoke) {
+      setSnapshotsStatus("Status: Only available in the desktop app", "#ff4d4d");
+      return;
+    }
+    setSnapshotsStatus("Status: Creating snapshot...");
+    try {
+      await invoke("create_local_snapshot");
+      setSnapshotsStatus(`Status: Snapshot saved - ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`, "#3cd69e");
+      await loadLocalSnapshots();
+    } catch (err) {
+      setSnapshotsStatus(`Status: Error - ${err}`, "#ff4d4d");
+    }
+  }
+  function initSnapshotsListDelegation() {
+    const listEl = document.getElementById("snapshots-list");
+    if (!listEl) return;
+    listEl.addEventListener("click", async (e) => {
+      const restoreBtn = e.target.closest("button[data-snapshot-restore]");
+      if (restoreBtn) {
+        const filename = restoreBtn.getAttribute("data-snapshot-restore");
+        if (!filename || !invoke) return;
+        const ok = await showCustomConfirm(
+          "Restore this snapshot? Your current notes will be automatically saved as a new snapshot first so you can undo anytime.",
+          "Restore Local Snapshot"
+        );
+        if (!ok) return;
+        setSnapshotsStatus("Status: Restoring snapshot...");
+        try {
+          await invoke("restore_local_snapshot", { filename });
+          await loadAllNotes(false);
+          await loadLocalSnapshots();
+          setSnapshotsStatus(`Status: Restored snapshot - ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`, "#3cd69e");
+        } catch (err) {
+          setSnapshotsStatus(`Status: Restore failed - ${err}`, "#ff4d4d");
+          await showCustomAlert(String(err), "Restore Failed");
+        }
+        return;
+      }
+      const delBtn = e.target.closest("button[data-snapshot-delete]");
+      if (delBtn) {
+        const filename = delBtn.getAttribute("data-snapshot-delete");
+        if (!filename || !invoke) return;
+        try {
+          await invoke("delete_local_snapshot", { filename });
+          await loadLocalSnapshots();
+          setSnapshotsStatus("Status: Snapshot deleted");
+        } catch (err) {
+          setSnapshotsStatus(`Status: Delete failed - ${err}`, "#ff4d4d");
+        }
+      }
+    });
+  }
 
   // src/js/dashboard/settings.js
   async function loadSettings() {
@@ -3728,6 +3845,9 @@ ${tagsText}`.toLowerCase();
     document.getElementById("import-zip-btn")?.addEventListener("click", () => importNotesZip());
     document.getElementById("export-md-folder-btn")?.addEventListener("click", () => exportMarkdownFolder());
     document.getElementById("import-md-folder-btn")?.addEventListener("click", () => importMarkdownFolder());
+    document.getElementById("create-snapshot-btn")?.addEventListener("click", () => createLocalSnapshotNow());
+    document.getElementById("refresh-snapshots-btn")?.addEventListener("click", () => loadLocalSnapshots());
+    initSnapshotsListDelegation();
     initRestoreListDelegation();
     document.getElementById("add-custom-font-btn")?.addEventListener("click", () => addCustomFont());
     document.getElementById("add-custom-font-size-btn")?.addEventListener("click", () => addCustomFontSize());
@@ -3754,6 +3874,7 @@ ${tagsText}`.toLowerCase();
     initPointerScroll();
     loadSettings().then(() => {
       loadAllNotes(true);
+      setTimeout(() => loadLocalSnapshots(), 250);
       setTimeout(() => startReminderScheduler(), 400);
       setTimeout(() => autoTestEnabledSyncProviders(), 600);
     });

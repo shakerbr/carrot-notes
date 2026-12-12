@@ -42,6 +42,9 @@ import {
   importNotesZip,
   exportMarkdownFolder,
   importMarkdownFolder,
+  loadLocalSnapshots,
+  createLocalSnapshotNow,
+  initSnapshotsListDelegation,
 } from './dashboard/sync.js';
 import { startReminderScheduler } from './dashboard/reminders.js';
 import {
@@ -189,6 +192,9 @@ function wireDashboardEvents() {
   document.getElementById('import-zip-btn')?.addEventListener('click', () => importNotesZip());
   document.getElementById('export-md-folder-btn')?.addEventListener('click', () => exportMarkdownFolder());
   document.getElementById('import-md-folder-btn')?.addEventListener('click', () => importMarkdownFolder());
+  document.getElementById('create-snapshot-btn')?.addEventListener('click', () => createLocalSnapshotNow());
+  document.getElementById('refresh-snapshots-btn')?.addEventListener('click', () => loadLocalSnapshots());
+  initSnapshotsListDelegation();
   initRestoreListDelegation();
 
   // Custom fonts, sizes, and colors
@@ -222,6 +228,7 @@ function initDashboard() {
 
   loadSettings().then(() => {
     loadAllNotes(true);
+    setTimeout(() => loadLocalSnapshots(), 250);
     setTimeout(() => startReminderScheduler(), 400);
     setTimeout(() => autoTestEnabledSyncProviders(), 600);
   });

@@ -14,6 +14,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
 pub mod portability;
+mod snapshots;
 mod webdav;
 
 // Helper to get the notes path in the user's config folder
@@ -308,9 +309,60 @@ fn load_notes(app_handle: tauri::AppHandle) -> Result<String, String> {
 #[tauri::command]
 fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), String> {
     let path = get_notes_path(&app_handle)?;
+    let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        let _ = snapshots::maybe_auto_snapshot(&config_dir, previous_json.as_deref(), &notes_json);
+    }
     let _ = update_tray_menu(&app_handle, &notes_json);
     Ok(())
+}
+
+#[tauri::command]
+fn list_local_snapshots(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let list = snapshots::list_snapshots(&config_dir)?;
+    serde_json::to_string(&list).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn create_local_snapshot(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let notes_path = get_notes_path(&app_handle)?;
+    let current = if notes_path.exists() {
+        fs::read_to_string(&notes_path).map_err(|e| e.to_string())?
+    } else {
+        "[]".to_string()
+    };
+    let meta = snapshots::create_manual_snapshot(&config_dir, &current)?;
+    serde_json::to_string(&meta).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn restore_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let snapshot_json = snapshots::read_snapshot(&config_dir, &filename)?;
+    let notes_path = get_notes_path(&app_handle)?;
+
+    // Take a pre-restore safety snapshot of the current notes so rollback is itself undoable
+    if notes_path.exists() {
+        if let Ok(current) = fs::read_to_string(&notes_path) {
+            if current != snapshot_json {
+                let _ = snapshots::create_manual_snapshot(&config_dir, &current);
+            }
+        }
+    }
+
+    fs::write(&notes_path, &snapshot_json).map_err(|e| e.to_string())?;
+    let _ = update_tray_menu(&app_handle, &snapshot_json);
+    let _ = app_handle.emit("notes-changed", ());
+    Ok(snapshot_json)
+}
+
+#[tauri::command]
+fn delete_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<(), String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    snapshots::delete_snapshot(&config_dir, &filename)
 }
 
 // Dynamically updates the system tray menu with lists of Pinned and Recent notes
@@ -2636,6 +2688,10 @@ pub fn run() {
             import_notes_zip,
             export_markdown_folder,
             import_markdown_folder,
+            list_local_snapshots,
+            create_local_snapshot,
+            restore_local_snapshot,
+            delete_local_snapshot,
             send_reminder_notification
         ])
         .run(tauri::generate_context!())
