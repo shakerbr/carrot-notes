@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CodeBlock from "@/components/CodeBlock";
+import ThemeScreenshot from "@/components/ThemeScreenshot";
 
 export const metadata: Metadata = {
   title: "Editor, Formatting & Images",
@@ -91,10 +92,10 @@ export default function EditorGuidePage() {
 
         <div className="docs-figure-grid">
           <figure className="docs-figure">
-            <img
-              src="/assets/screenshots/note-selection-toolbar.png"
-              alt="Floating Selection Formatting Toolbar hovering over selected text in a dark floating note"
-              loading="lazy"
+            <ThemeScreenshot
+              lightSrc="/assets/screenshots/note-selection-toolbar-light.png"
+              darkSrc="/assets/screenshots/note-selection-toolbar-dark.png"
+              alt="Floating Selection Formatting Toolbar hovering over selected text in a floating sticky note"
             />
             <figcaption>
               Floating Selection Toolbar with Bold, Italic, Underline, Strikethrough, Highlight,
@@ -102,10 +103,10 @@ export default function EditorGuidePage() {
             </figcaption>
           </figure>
           <figure className="docs-figure">
-            <img
-              src="/assets/screenshots/note-theme-carrot-orange.png"
+            <ThemeScreenshot
+              lightSrc="/assets/screenshots/note-theme-carrot-orange.png"
+              darkSrc="/assets/screenshots/note-theme-clean-dark-gray.png"
               alt="Floating sticky note with checklists, Caveat font, highlights, and pinned style controls"
-              loading="lazy"
             />
             <figcaption>
               Interactive checklists, <code>==highlights==</code>, Caveat handwriting font, and

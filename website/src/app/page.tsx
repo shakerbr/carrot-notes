@@ -1,12 +1,42 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { SITE } from "@/lib/config";
 import ThemeScreenshot from "@/components/ThemeScreenshot";
+import SmartDownloadButton from "@/components/SmartDownloadButton";
+import ThemeCompareSlider from "@/components/ThemeCompareSlider";
+import InteractiveStickyNote from "@/components/InteractiveStickyNote";
 
-const BENTO_FEATURES = [
+const BENTO_FEATURES: Array<{
+  title: string;
+  description: ReactNode;
+  tag: string;
+  href: string;
+  linkLabel: string;
+  icon: ReactNode;
+}> = [
   {
     title: "Independent Floating Windows",
-    description:
-      "Every note is a frameless desktop window with saved position, size, opacity, Always on Top, Roll-Up / Shade mode, and live Taskbar or Dock visibility toggle.",
+    description: (
+      <>
+        Every note is a frameless desktop window with saved position, size, opacity,{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="13" rx="2" />
+            <path d="M12 2v6" />
+            <path d="M8 5l4-3 4 3" />
+          </svg>
+          Always on Top
+        </span>
+        ,{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+          Roll-Up / Shade
+        </span>{" "}
+        mode, and live Taskbar or Dock visibility toggle.
+      </>
+    ),
     tag: "Double-click header",
     href: "/docs/getting-started",
     linkLabel: "UI Tour →",
@@ -18,9 +48,23 @@ const BENTO_FEATURES = [
     ),
   },
   {
-    title: "WYSIWYG Editor, Markdown on Disk",
-    description:
-      "Write with bold, highlights, inline code, fenced code blocks, interactive checklists with progress bars, and a Floating Selection Toolbar — stored as plain Markdown.",
+    title: "Visual Editor, Plain Markdown",
+    description: (
+      <>
+        Write with <strong className="bento-fmt-bold">bold</strong>,{" "}
+        <em className="bento-fmt-italic">italic</em>,{" "}
+        <mark className="bento-fmt-mark">highlights</mark>,{" "}
+        <code className="bento-fmt-code">inline code</code>, fenced code blocks,{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          checklists
+        </span>{" "}
+        with progress bars, and a Floating Selection Toolbar — stored as plain{" "}
+        <code className="bento-fmt-code">.md</code> Markdown.
+      </>
+    ),
     tag: "Ctrl+Shift+T",
     href: "/docs/editor",
     linkLabel: "Editor Guide →",
@@ -33,8 +77,21 @@ const BENTO_FEATURES = [
   },
   {
     title: "Inline Images & Bundle Folders",
-    description:
-      "Paste screenshots, drag-and-drop images, or pick files right inside notes. View in the built-in lightbox, sync attachments cleanly, and keep clean per-note bundle folders.",
+    description: (
+      <>
+        Paste screenshots, drag-and-drop images, or pick files right inside notes. View in the
+        built-in{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          lightbox
+        </span>
+        , sync attachments cleanly, and keep tidy per-note{" "}
+        <code className="bento-fmt-code">bundle/</code> folders.
+      </>
+    ),
     tag: "Ctrl+Shift+I",
     href: "/docs/editor",
     linkLabel: "Images & Media →",
@@ -48,8 +105,17 @@ const BENTO_FEATURES = [
   },
   {
     title: "Global Command Palette",
-    description:
-      "Summon instant Quick Actions and scoped search across titles (@), content (/), tags (#), pinned (*), and archived (~) notes from the Dashboard or a Global Hotkey.",
+    description: (
+      <>
+        Summon instant Quick Actions and scoped search across{" "}
+        <span className="bento-scope-chip">@ titles</span>,{" "}
+        <span className="bento-scope-chip">/ content</span>,{" "}
+        <span className="bento-scope-chip"># tags</span>,{" "}
+        <span className="bento-scope-chip">* pinned</span>, and{" "}
+        <span className="bento-scope-chip">~ archived</span> notes from the Dashboard or a
+        Global Hotkey.
+      </>
+    ),
     tag: "Ctrl+K",
     href: "/docs/command-palette",
     linkLabel: "Shortcuts →",
@@ -62,8 +128,20 @@ const BENTO_FEATURES = [
   },
   {
     title: "Local Snapshots & 1-Click Rollback",
-    description:
-      "Automatic rolling local snapshots with configurable intervals, pre-delete safety backups, snapshot-aware image retention, and symmetric .zip / .md import & export.",
+    description: (
+      <>
+        Automatic rolling local snapshots with configurable intervals,{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          pre-delete backups
+        </span>
+        , snapshot-aware image retention, and symmetric{" "}
+        <code className="bento-fmt-code">.zip</code> /{" "}
+        <code className="bento-fmt-code">.md</code> import &amp; export.
+      </>
+    ),
     tag: "Auto-save history",
     href: "/docs/backups-and-snapshots",
     linkLabel: "Backups →",
@@ -77,8 +155,21 @@ const BENTO_FEATURES = [
   },
   {
     title: "Optional Sync on Your Terms",
-    description:
-      "Sync via a local folder (Syncthing-friendly), native Rust Nextcloud / WebDAV, or the included zero-dependency Docker server — with side-by-side conflict resolution.",
+    description: (
+      <>
+        Sync via a{" "}
+        <span className="bento-inline-chip">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          Local Folder
+        </span>{" "}
+        (Syncthing-friendly), native Rust{" "}
+        <span className="bento-inline-chip">WebDAV / Nextcloud</span>, or the included
+        zero-dependency <span className="bento-inline-chip">Docker</span> server — with
+        side-by-side conflict resolution.
+      </>
+    ),
     tag: "WebDAV · Docker",
     href: "/docs/cloud-sync",
     linkLabel: "Sync & API →",
@@ -139,25 +230,13 @@ export default function HomePage() {
             </h1>
 
             <p className="hero-description">
-              A fast, local-first floating sticky-notes app built with Rust and Tauri 2.
-              Write in a clean WYSIWYG editor backed by plain Markdown on disk — with inline
-              images, a global Command Palette, local snapshots, and optional WebDAV or self-hosted sync.
+              Lightweight floating sticky notes built with Rust and Tauri. Write in a
+              rich visual editor saved as plain Markdown on disk — with inline images,
+              instant search, local snapshots, and optional sync.
             </p>
 
             <div className="hero-actions">
-              <a
-                href={SITE.releasesLatest}
-                className="btn btn-primary btn-lg"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Download {SITE.versionTag}
-              </a>
+              <SmartDownloadButton />
               <Link href="/docs" className="btn btn-secondary btn-lg">
                 Read the docs
               </Link>
@@ -194,12 +273,13 @@ export default function HomePage() {
                 <span />
                 <span />
               </div>
-              <span>Dashboard &amp; Floating Sticky Note — Live Walkthrough</span>
+              <span>Carrot Notes — Live Walkthrough</span>
               <span>{SITE.versionTag}</span>
             </div>
             <div className="hero-stage-media">
-              <img
-                src="/assets/screenshots/demo.gif"
+              <ThemeScreenshot
+                lightSrc="/assets/screenshots/demo.gif"
+                darkSrc="/assets/screenshots/demo-dark.gif"
                 alt="Carrot Notes interactive demo — dashboard search, tag filtering, Carrot menu pinning, in-note find, and theme switching"
               />
             </div>
@@ -235,7 +315,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="screenshots" className="section">
+      <section id="playground" className="section">
+        <div className="container">
+          <InteractiveStickyNote />
+        </div>
+      </section>
+
+      <section id="screenshots" className="section section-alt">
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Interface</span>
@@ -245,41 +331,9 @@ export default function HomePage() {
             </p>
           </div>
 
+          <ThemeCompareSlider />
+
           <div className="showcase-grid">
-            <article className="showcase-card">
-              <div className="showcase-card-head">
-                <h3>Rich Dashboard Cards</h3>
-                <p>
-                  Browse formatted Markdown previews, checklists, inline image thumbnails, per-note
-                  fonts, and instant <code>#tag</code> filters.
-                </p>
-              </div>
-              <div className="showcase-canvas">
-                <ThemeScreenshot
-                  lightSrc="/assets/screenshots/dashboard-my-notes-light.png"
-                  darkSrc="/assets/screenshots/dashboard-my-notes-dark.png"
-                  alt="Carrot Notes Dashboard showing rich formatted note cards and tag filters"
-                />
-              </div>
-            </article>
-
-            <article className="showcase-card">
-              <div className="showcase-card-head">
-                <h3>Global Command Palette</h3>
-                <p>
-                  Press <code>Ctrl+K</code> (or your Global Hotkey) for Quick Actions, window controls,
-                  and scoped search prefixes.
-                </p>
-              </div>
-              <div className="showcase-canvas">
-                <ThemeScreenshot
-                  lightSrc="/assets/screenshots/command-palette-light.png"
-                  darkSrc="/assets/screenshots/command-palette-dark.png"
-                  alt="Global Command Palette open over the Dashboard with scope filter chips"
-                />
-              </div>
-            </article>
-
             <article className="showcase-card">
               <div className="showcase-card-head">
                 <h3>Floating Selection Toolbar</h3>
@@ -289,10 +343,10 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="showcase-canvas">
-                <img
-                  src="/assets/screenshots/note-selection-toolbar.png"
+                <ThemeScreenshot
+                  lightSrc="/assets/screenshots/note-selection-toolbar-light.png"
+                  darkSrc="/assets/screenshots/note-selection-toolbar-dark.png"
                   alt="Floating Selection Formatting Toolbar over selected text in a sticky note"
-                  loading="lazy"
                 />
               </div>
             </article>
@@ -323,10 +377,10 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="showcase-canvas">
-                <img
-                  src="/assets/screenshots/note-reminders-tags.png"
+                <ThemeScreenshot
+                  lightSrc="/assets/screenshots/note-reminders-tags.png"
+                  darkSrc="/assets/screenshots/note-reminders-tags-dark.png"
                   alt="Floating sticky note with Tags bar and multiple Reminders picker"
-                  loading="lazy"
                 />
               </div>
             </article>
@@ -351,7 +405,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section section-alt">
+      <section className="section">
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Platforms</span>
@@ -379,14 +433,7 @@ export default function HomePage() {
           </div>
 
           <div className="platform-footer-cta">
-            <a
-              href={SITE.releasesLatest}
-              className="btn btn-primary btn-lg"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Download {SITE.versionTag}
-            </a>
+            <SmartDownloadButton />
             <Link href="/docs/install" className="btn btn-secondary btn-lg">
               Install &amp; first-launch guide
             </Link>
@@ -394,13 +441,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section-alt">
         <div className="container">
           <div className="section-header">
             <span className="section-badge">Architecture</span>
-            <h2 className="section-title">Lightweight, transparent stack</h2>
+            <h2 className="section-title">Lightweight, transparent architecture</h2>
             <p className="section-subtitle">
-              Strict Content Security Policy, modular Rust backend, and open formats you can inspect anytime.
+              Strict Content Security Policy, native desktop performance, and open file formats you can inspect anytime.
             </p>
           </div>
 
@@ -423,7 +470,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section section-alt">
+      <section className="section">
         <div className="container">
           <div className="cta-section">
             <img

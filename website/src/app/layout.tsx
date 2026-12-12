@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ThemeScript from "@/components/ThemeScript";
+import CommandPalette from "@/components/CommandPalette";
 import { SITE } from "@/lib/config";
 import "./globals.css";
 
@@ -34,12 +35,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <ThemeScript />
-        <link rel="stylesheet" href={`/assets/css/main.css?v=${SITE.version}-ui2`} />
+        <link rel="stylesheet" href={`/assets/css/main.css?v=${SITE.version}-ui4`} />
       </head>
       <body>
         <Header />
         <main>{children}</main>
         <Footer />
+        <CommandPalette />
       </body>
     </html>
   );

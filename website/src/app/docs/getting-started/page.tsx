@@ -41,8 +41,9 @@ export default function GettingStartedPage() {
         </ul>
 
         <figure className="docs-figure">
-          <img
-            src="/assets/screenshots/demo.gif"
+          <ThemeScreenshot
+            lightSrc="/assets/screenshots/demo.gif"
+            darkSrc="/assets/screenshots/demo-dark.gif"
             alt="Carrot Notes interactive walkthrough showing Dashboard search, tag filtering, Carrot menu pinning, in-note find, and theme switching"
           />
           <figcaption>
@@ -183,10 +184,10 @@ export default function GettingStartedPage() {
             </figcaption>
           </figure>
           <figure className="docs-figure">
-            <img
-              src="/assets/screenshots/note-reminders-tags.png"
+            <ThemeScreenshot
+              lightSrc="/assets/screenshots/note-reminders-tags.png"
+              darkSrc="/assets/screenshots/note-reminders-tags-dark.png"
               alt="Floating sticky note with Tags bar and multiple Reminders picker open"
-              loading="lazy"
             />
             <figcaption>
               Per-note Tags &amp; multi-Reminders picker with custom date/time scheduling.

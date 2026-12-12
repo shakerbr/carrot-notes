@@ -10,15 +10,18 @@ export const SITE = {
   version: "0.4.0",
   versionTag: "v0.4.0",
   releaseHighlight:
-    "Floating Selection Toolbar, rich Dashboard note cards, pinnable style shortcuts, and cross-platform polish",
+    "Floating formatting toolbar, rich note cards & cross-platform polish",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
     deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.deb",
+    rpm: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes-0.4.0-1.x86_64.rpm",
     appImage:
       "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.AppImage",
     windowsExe:
       "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_x64-setup.exe",
+    windowsMsi:
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_x64_en-US.msi",
     macosDmg:
       "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_universal.dmg",
   },

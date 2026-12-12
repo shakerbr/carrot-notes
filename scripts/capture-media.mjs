@@ -383,8 +383,10 @@ async function capturePng(cdp, filename) {
   console.log(`Captured ${filename} (${(buf.length / 1024).toFixed(1)} KB)`);
 }
 
-async function captureDemoGif(browserPort, baseUrl) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'carrot-demo-'));
+async function captureDemoGif(browserPort, baseUrl, mode = 'light') {
+  const isDark = mode === 'dark';
+  const outName = isDark ? 'demo-dark.gif' : 'demo.gif';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `carrot-demo-${mode}-`));
   const framesDir = path.join(tmpDir, 'frames');
   fs.mkdirSync(framesDir);
 
@@ -398,6 +400,13 @@ async function captureDemoGif(browserPort, baseUrl) {
     }
   };
 
+  const stageBg = isDark
+    ? 'linear-gradient(135deg, #111116 0%, #17141f 55%, #11161d 100%)'
+    : 'linear-gradient(135deg, #fff5eb 0%, #f5f0ff 55%, #eef7ff 100%)';
+  const shellShadow = isDark
+    ? '0 24px 54px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35)'
+    : '0 22px 50px rgba(30, 20, 10, 0.16), 0 4px 12px rgba(30, 20, 10, 0.08)';
+
   // Build a clean self-contained stage page hosting Dashboard + Floating Note side-by-side
   const stageHtml = `<!DOCTYPE html>
 <html>
@@ -410,14 +419,14 @@ async function captureDemoGif(browserPort, baseUrl) {
   }
   body {
     width: 960px; height: 600px; overflow: hidden;
-    background: linear-gradient(135deg, #fff5eb 0%, #f5f0ff 55%, #eef7ff 100%);
+    background: ${stageBg};
     font-family: Inter, system-ui, sans-serif;
     display: flex; align-items: center; justify-content: center; gap: 28px;
     padding: 32px;
   }
   .window-shell {
     flex: 0 0 auto;
-    box-shadow: 0 22px 50px rgba(30, 20, 10, 0.16), 0 4px 12px rgba(30, 20, 10, 0.08);
+    box-shadow: ${shellShadow};
     overflow: hidden;
     background: transparent;
   }
@@ -446,10 +455,21 @@ async function captureDemoGif(browserPort, baseUrl) {
       960,
       600,
       1,
-      buildInitScript('light')
+      buildInitScript(mode)
     );
     await sleep(600);
-    await evalJs(page.cdp, `document.getElementById('note').contentWindow.document.getElementById('save-btn')?.classList.remove('unsaved')`);
+    if (isDark) {
+      await evalJs(page.cdp, `(() => {
+        const noteWin = document.getElementById('note').contentWindow;
+        if (typeof noteWin.applyColor === 'function') noteWin.applyColor('theme-dark');
+        noteWin.document.getElementById('save-btn')?.classList.remove('unsaved');
+        const dashWin = document.getElementById('dash').contentWindow;
+        if (typeof dashWin.loadNotes === 'function') dashWin.loadNotes();
+      })()`);
+      await sleep(220);
+    } else {
+      await evalJs(page.cdp, `document.getElementById('note').contentWindow.document.getElementById('save-btn')?.classList.remove('unsaved')`);
+    }
 
     // 1. Resting hero state (1.4s @ 10fps = 14 frames)
     await snap(page.cdp, 14);
@@ -545,8 +565,11 @@ async function captureDemoGif(browserPort, baseUrl) {
     await sleep(120);
     await snap(page.cdp, 6);
 
-    // 4. Switch note theme: Lavender -> Clean Dark Gray -> Carrot Orange (syncing dashboard card live)
-    for (const theme of ['theme-lavender', 'theme-dark', 'theme-orange']) {
+    // 4. Switch note theme (syncing dashboard card live)
+    const themeCycle = isDark
+      ? ['theme-lavender', 'theme-orange', 'theme-dark']
+      : ['theme-lavender', 'theme-dark', 'theme-orange'];
+    for (const theme of themeCycle) {
       await evalJs(page.cdp, `(() => {
         const noteWin = document.getElementById('note').contentWindow;
         noteWin.applyColor(${JSON.stringify(theme)});
@@ -579,9 +602,9 @@ async function captureDemoGif(browserPort, baseUrl) {
 
     const gifBuf = fs.readFileSync(gifOut);
     for (const dir of OUT_DIRS) {
-      fs.writeFileSync(path.join(dir, 'demo.gif'), gifBuf);
+      fs.writeFileSync(path.join(dir, outName), gifBuf);
     }
-    console.log(`Captured demo.gif (${(gifBuf.length / 1024).toFixed(1)} KB, ${frameNum} frames)`);
+    console.log(`Captured ${outName} (${(gifBuf.length / 1024).toFixed(1)} KB, ${frameNum} frames)`);
   } finally {
     fs.rmSync(stagePath, { force: true });
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -649,17 +672,21 @@ async function main() {
       await closePage(browserPort, page);
     }
 
-    // 2b. Dedicated v0.3.0 Tags & Reminders Date/Time Picker screenshot (2x HiDPI)
-    {
+    // 2b. Dedicated Tags & Reminders Date/Time Picker screenshots (Light & Dark, 2x HiDPI)
+    for (const variant of [
+      { mode: 'light', theme: 'theme-orange', file: 'note-reminders-tags.png' },
+      { mode: 'dark', theme: 'theme-dark', file: 'note-reminders-tags-dark.png' },
+    ]) {
       const page = await openFreshPage(
         browserPort,
         `${baseUrl}/note.html?id=note-sprint`,
         360,
         460,
         2,
-        buildInitScript('light')
+        buildInitScript(variant.mode)
       );
       await evalJs(page.cdp, `(() => {
+        if (typeof applyColor === 'function') applyColor(${JSON.stringify(variant.theme)});
         document.getElementById('save-btn')?.classList.remove('unsaved');
         document.getElementById('carrot-menu-btn')?.click();
         document.querySelector('#carrot-menu [data-carrot-action="tags"]')?.click();
@@ -668,21 +695,28 @@ async function main() {
         document.getElementById('note-reminder-add-btn')?.click();
       })()`);
       await sleep(250);
-      await capturePng(page.cdp, 'note-reminders-tags.png');
+      await capturePng(page.cdp, variant.file);
       await closePage(browserPort, page);
     }
 
-    // 2c. Floating Selection Formatting Toolbar screenshot (2x HiDPI)
-    {
+    // 2c. Floating Selection Formatting Toolbar screenshots (Light & Dark, 2x HiDPI)
+    for (const variant of [
+      { mode: 'light', theme: 'theme-orange', files: ['note-selection-toolbar-light.png'] },
+      { mode: 'dark', theme: 'theme-dark', files: ['note-selection-toolbar.png', 'note-selection-toolbar-dark.png'] },
+    ]) {
       const page = await openFreshPage(
         browserPort,
         `${baseUrl}/note.html?id=note-shortcuts`,
         360,
         360,
         2,
-        buildInitScript('light')
+        buildInitScript(variant.mode)
       );
-      await evalJs(page.cdp, `document.getElementById('save-btn')?.classList.remove('unsaved')`);
+      await evalJs(page.cdp, `(() => {
+        if (typeof applyColor === 'function') applyColor(${JSON.stringify(variant.theme)});
+        document.getElementById('save-btn')?.classList.remove('unsaved');
+      })()`);
+      await sleep(120);
       // Double-click "highlight" natively via CDP so ProseMirror focuses, selects the word, and shows the floating toolbar
       const pt = await evalJs(page.cdp, `(() => {
         const el = document.querySelector('.ProseMirror mark') || document.querySelector('.ProseMirror em');
@@ -697,12 +731,15 @@ async function main() {
         await page.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 2 });
       }
       await sleep(350);
-      await capturePng(page.cdp, 'note-selection-toolbar.png');
+      for (const file of variant.files) {
+        await capturePng(page.cdp, file);
+      }
       await closePage(browserPort, page);
     }
 
-    // 3. Animated Demo GIF
-    await captureDemoGif(browserPort, baseUrl);
+    // 3. Animated Demo GIFs (Light & Dark)
+    await captureDemoGif(browserPort, baseUrl, 'light');
+    await captureDemoGif(browserPort, baseUrl, 'dark');
   } finally {
     proc.kill('SIGTERM');
     server.close();
