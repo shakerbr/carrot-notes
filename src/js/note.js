@@ -1,4 +1,5 @@
 import { setupWindowResizeHandles } from './shared/window-resize.js';
+import { initPointerScroll } from './shared/pointer-scroll.js';
 import { applyPlatformLabelsToDOM, hydratePlatformInfo } from './shared/platform.js';
 import {
   invoke,
@@ -334,6 +335,7 @@ function updateReadOnlyUI() {
       `;
     }
   }
+  initPointerScroll();
   document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle('active', readOnlyActive);
   const lockHint = document.getElementById('carrot-lock-hint');
   if (lockHint) lockHint.style.display = state.settings.readOnlyMode ? '' : 'none';
@@ -862,6 +864,7 @@ async function initNoteWindow() {
     state.noteEditor.view.dom.addEventListener('blur', updateFormatStates);
   }
 
+  initPointerScroll();
   document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle('active', readOnlyActive);
   const lockHintInit = document.getElementById('carrot-lock-hint');
   if (lockHintInit) lockHintInit.style.display = state.settings.readOnlyMode ? '' : 'none';
