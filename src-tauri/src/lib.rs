@@ -909,11 +909,15 @@ fn restore_note_from_sync(dir_path: String, note_id: String, source: String) -> 
 
 #[tauri::command]
 async fn restore_note_from_cloud(
+    app_handle: tauri::AppHandle,
     endpoint: String,
     token: String,
     note_id: String,
 ) -> Result<String, String> {
-    let backup_notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    let mut backup_notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::extract_and_strip_embedded_attachments(&config_dir, &mut backup_notes);
+    }
     let note = backup_notes
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
@@ -924,12 +928,16 @@ async fn restore_note_from_cloud(
 
 #[tauri::command]
 async fn restore_note_from_webdav(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
     note_id: String,
 ) -> Result<String, String> {
-    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let config_dir = app_handle.path().app_config_dir().ok();
+    let backup_notes =
+        webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
+            .await?;
     let note = backup_notes
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
@@ -1054,8 +1062,12 @@ async fn clean_cloud_sync_trash(endpoint: String, token: String) -> Result<Strin
 }
 
 #[tauri::command]
-async fn remove_all_cloud_sync(endpoint: String, token: String) -> Result<String, String> {
-    sync_notes_to_cloud(endpoint, token, "[]".to_string()).await?;
+async fn remove_all_cloud_sync(
+    app_handle: tauri::AppHandle,
+    endpoint: String,
+    token: String,
+) -> Result<String, String> {
+    sync_notes_to_cloud(app_handle, endpoint, token, "[]".to_string()).await?;
     Ok("All notes removed from cloud sync".to_string())
 }
 
@@ -1557,8 +1569,15 @@ async fn test_cloud_sync_connection(endpoint: String, token: String) -> Result<S
 }
 
 #[tauri::command]
-async fn cloud_pull_notes(endpoint: String, token: String) -> Result<String, String> {
-    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+async fn cloud_pull_notes(
+    app_handle: tauri::AppHandle,
+    endpoint: String,
+    token: String,
+) -> Result<String, String> {
+    let mut notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::extract_and_strip_embedded_attachments(&config_dir, &mut notes);
+    }
     serde_json::to_string(&notes).map_err(|e| e.to_string())
 }
 
@@ -1573,27 +1592,41 @@ async fn webdav_test_connection(
 
 #[tauri::command]
 async fn webdav_pull_notes(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
 ) -> Result<String, String> {
-    let notes = webdav::pull_notes(&url, &username, &password).await?;
+    let config_dir = app_handle.path().app_config_dir().ok();
+    let notes =
+        webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
+            .await?;
     serde_json::to_string(&notes).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn webdav_push_notes(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
     notes_json: String,
 ) -> Result<String, String> {
     let filtered = notes_json_for_sync(&notes_json)?;
-    webdav::push_notes(&url, &username, &password, &filtered).await
+    let config_dir = app_handle.path().app_config_dir().ok();
+    webdav::push_notes_with_attachments(
+        &url,
+        &username,
+        &password,
+        &filtered,
+        config_dir.as_deref(),
+    )
+    .await
 }
 
 #[tauri::command]
 async fn sync_notes_to_cloud(
+    app_handle: tauri::AppHandle,
     endpoint: String,
     token: String,
     notes_json: String,
@@ -1601,13 +1634,18 @@ async fn sync_notes_to_cloud(
     if endpoint.trim().is_empty() {
         return Err("Cloud endpoint URL is empty".to_string());
     }
-    let notes_json = notes_json_for_sync(&notes_json)?;
+    let filtered = notes_json_for_sync(&notes_json)?;
+    let payload = if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::embed_referenced_attachments_in_notes_json(&config_dir, &filtered)?
+    } else {
+        filtered
+    };
     let client = build_cloud_http_client()?;
     let request = apply_cloud_auth(
         client
             .post(&endpoint)
             .header("Content-Type", "application/json")
-            .body(notes_json),
+            .body(payload),
         &token,
     );
     let res = request.send().await.map_err(|e| e.to_string())?;
