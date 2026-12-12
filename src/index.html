@@ -49,6 +49,15 @@
       </div>
 
       <div class="window-controls">
+        <!-- Keyboard Shortcuts Cheat Sheet -->
+        <button id="shortcuts-help-btn" class="btn-icon no-drag" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
         <!-- Always on Top -->
         <button id="dashboard-aot-btn" class="btn-icon no-drag" title="Always on Top" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -546,19 +555,29 @@
 
     <!-- TAB 3: Preferences pane -->
     <div id="tab-preferences" class="tab-content">
-      
-      <!-- Dashboard Settings Card -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
+
+      <!-- Preferences Quick Section Filter -->
+      <div id="prefs-section-nav" class="prefs-section-nav" role="tablist" aria-label="Preference sections">
+        <button type="button" class="prefs-nav-pill active" data-pref-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="prefs-nav-pill" data-pref-filter="general" role="tab" aria-selected="false">General</button>
+        <button type="button" class="prefs-nav-pill" data-pref-filter="notes" role="tab" aria-selected="false">Notes</button>
+        <button type="button" class="prefs-nav-pill" data-pref-filter="defaults" role="tab" aria-selected="false">Defaults</button>
+        <button type="button" class="prefs-nav-pill" data-pref-filter="fonts" role="tab" aria-selected="false">Fonts</button>
+        <button type="button" class="prefs-nav-pill" data-pref-filter="colors" role="tab" aria-selected="false">Colors</button>
+      </div>
+
+      <!-- 1. General & System Card -->
+      <div class="settings-card pref-card" data-pref-section="general">
+        <div class="section-title pref-card-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span>Dashboard Settings</span>
+          <span>General &amp; System</span>
         </div>
-        
-        <div class="theme-mode-row">
-          <span class="toggle-label">Appearance</span>
+
+        <div class="pref-row pref-row-stack">
+          <span class="pref-label">Appearance</span>
           <div id="theme-mode-segmented" class="theme-segmented" role="radiogroup" aria-label="Appearance mode" data-theme="system">
             <span class="theme-segment-indicator" aria-hidden="true"></span>
             <button type="button" class="theme-segment active" data-theme="system" role="radio" aria-checked="true">
@@ -588,106 +607,151 @@
           </div>
         </div>
 
-        <div class="toggle-container" style="margin-top: 14px;">
-          <span class="toggle-label">Start on Boot</span>
+        <div class="pref-row">
+          <span class="pref-label">Start on Boot</span>
           <label class="switch">
             <input type="checkbox" id="start-on-boot-toggle">
             <span class="slider"></span>
           </label>
         </div>
 
-        <div class="toggle-container" style="margin-top: 12px;">
-          <span class="toggle-label">Start Minimized to Tray</span>
+        <div id="start-in-tray-row" class="pref-row">
+          <span class="pref-label">Start Minimized to Tray</span>
           <label class="switch">
             <input type="checkbox" id="start-in-tray-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
 
-        <div class="toggle-container" style="margin-top: 12px;">
-          <span class="toggle-label">Show Windows in Taskbar</span>
+        <div id="start-in-tray-mode-group" class="pref-nested-panel pref-tray-mode-panel" style="display: none;">
+          <div id="start-in-tray-mode-segmented" class="theme-segmented tray-mode-segmented" role="radiogroup" aria-label="Minimize to tray target" data-tray-mode="both">
+            <span class="theme-segment-indicator" aria-hidden="true"></span>
+            <button type="button" class="theme-segment" data-tray-mode="dashboard" role="radio" aria-checked="false">Dashboard</button>
+            <button type="button" class="theme-segment" data-tray-mode="notes" role="radio" aria-checked="false">Notes</button>
+            <button type="button" class="theme-segment active" data-tray-mode="both" role="radio" aria-checked="true">Both</button>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <span class="pref-label">Show Windows in Taskbar</span>
           <label class="switch">
             <input type="checkbox" id="notes-taskbar-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
 
-        <div class="toggle-container" style="margin-top: 12px;">
-          <span class="toggle-label">Global Hotkey</span>
+        <div class="pref-row pref-row-no-border">
+          <span class="pref-label">Global Hotkey</span>
           <label class="switch">
             <input type="checkbox" id="global-shortcut-toggle">
             <span class="slider"></span>
           </label>
         </div>
 
-        <div id="global-shortcut-config" class="global-shortcut-config" style="display: none;">
-          <div class="form-row-2col">
-            <div class="form-group" style="margin-bottom: 0;">
-              <label>SHORTCUT</label>
-              <div class="shortcut-recorder-wrap">
-                <button type="button" id="global-shortcut-recorder" class="shortcut-recorder-btn" title="Click and press any key combination">Alt+Shift+N</button>
-                <button type="button" id="global-shortcut-reset" class="shortcut-reset-btn" title="Reset to default (Alt+Shift+N)" aria-label="Reset shortcut">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-                </button>
-              </div>
-              <div class="shortcut-mod-pills" id="shortcut-mod-pills" title="Toggle modifiers (helpful when OS intercepts Super/Win key)">
-                <button type="button" class="shortcut-mod-pill" data-mod="Ctrl">Ctrl</button>
-                <button type="button" class="shortcut-mod-pill" data-mod="Alt">Alt</button>
-                <button type="button" class="shortcut-mod-pill" data-mod="Shift">Shift</button>
-                <button type="button" class="shortcut-mod-pill" data-mod="Super">Super</button>
-              </div>
+        <div id="global-shortcut-config" class="pref-nested-panel pref-hotkey-panel" style="display: none;">
+          <div class="form-group">
+            <label for="global-shortcut-recorder">SHORTCUT</label>
+            <div class="shortcut-recorder-wrap">
+              <button type="button" id="global-shortcut-recorder" class="shortcut-recorder-btn" title="Click and press any key combination">Alt+Shift+N</button>
+              <button type="button" id="global-shortcut-reset" class="shortcut-reset-btn" title="Reset to default" aria-label="Reset shortcut">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              </button>
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
-              <label>ACTION</label>
-              <select id="global-shortcut-action">
-                <option value="create_note">Create New Note</option>
-                <option value="toggle_dashboard">Toggle Dashboard</option>
-              </select>
+            <div class="shortcut-mod-pills" id="shortcut-mod-pills" title="Toggle modifiers">
+              <button type="button" class="shortcut-mod-pill" data-mod="Ctrl">Ctrl</button>
+              <button type="button" class="shortcut-mod-pill" data-mod="Alt">Alt</button>
+              <button type="button" class="shortcut-mod-pill" data-mod="Shift">Shift</button>
+              <button type="button" class="shortcut-mod-pill" data-mod="Super">Super</button>
             </div>
+          </div>
+          <div class="form-group">
+            <label for="global-shortcut-action">ACTION</label>
+            <select id="global-shortcut-action">
+              <option value="create_note">Create New Note</option>
+              <option value="toggle_dashboard">Toggle Dashboard</option>
+            </select>
           </div>
           <div id="global-shortcut-status" class="global-shortcut-status"></div>
         </div>
       </div>
 
-      <!-- Default Note Formatting Card -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-            <polyline points="10 9 9 9 8 9"></polyline>
+      <!-- 2. Note Behavior & Features Card -->
+      <div class="settings-card pref-card" data-pref-section="notes">
+        <div class="section-title pref-card-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
           </svg>
-          <span>Default Note Formatting</span>
+          <span>Note Behavior &amp; Features</span>
         </div>
-        
-        <div class="toggle-container">
-          <span class="toggle-label">Enable Strict Read-Only Mode</span>
+
+        <div class="pref-subgroup-label pref-subgroup-first">Window</div>
+
+        <div class="pref-row">
+          <span class="pref-label">Default Always on Top</span>
           <label class="switch">
-            <input type="checkbox" id="strict-readonly-toggle" data-autosave-change>
+            <input type="checkbox" id="default-aot-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
-        
-        <div class="toggle-container">
-          <span class="toggle-label">Enable Default Read-Only Mode</span>
+
+        <div class="pref-row">
+          <span class="pref-label">Roll-Up / Shade Mode</span>
           <label class="switch">
-            <input type="checkbox" id="default-readonly-toggle" data-autosave-change>
+            <input type="checkbox" id="enable-shade-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
-        
-        <div class="toggle-container">
-          <span class="toggle-label">Enable Note Autosave</span>
+
+        <div class="pref-subgroup-label">Checklists</div>
+
+        <div class="pref-row">
+          <span class="pref-label">Checklist Progress Bar</span>
+          <label class="switch">
+            <input type="checkbox" id="enable-checklist-progress-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="default-checklist-progress-group" class="pref-nested-panel pref-nested-toggle">
+          <span class="pref-label">Enabled by Default for New Notes</span>
+          <label class="switch">
+            <input type="checkbox" id="default-checklist-progress-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="pref-subgroup-label">Archiving</div>
+
+        <div class="pref-row">
+          <span class="pref-label">Show Archive in Note Menu</span>
+          <label class="switch">
+            <input type="checkbox" id="show-archive-note-menu-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="close-note-on-archive-group" class="pref-nested-panel pref-nested-toggle">
+          <span class="pref-label">Close Note When Archived</span>
+          <label class="switch">
+            <input type="checkbox" id="close-note-on-archive-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="pref-subgroup-label">Saving &amp; Protection</div>
+
+        <div class="pref-row">
+          <span class="pref-label">Autosave Notes</span>
           <label class="switch">
             <input type="checkbox" id="autosave-toggle" data-autosave-change>
             <span class="slider"></span>
           </label>
         </div>
-        
-        <div class="form-group" id="autosave-interval-group">
-          <label>AUTOSAVE ON CHANGE DELAY (SECONDS)</label>
+
+        <div class="form-group pref-nested-panel" id="autosave-interval-group">
+          <label>AUTOSAVE DELAY (SECONDS)</label>
           <div class="number-input-container">
             <input type="number" id="autosave-interval" min="1" value="5" data-autosave-input />
             <div class="spinner-arrows">
@@ -695,6 +759,35 @@
               <div class="spinner-arrow down" data-step-target="autosave-interval" data-step-dir="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
             </div>
           </div>
+        </div>
+
+        <div class="pref-row">
+          <span class="pref-label">Default Read-Only Mode</span>
+          <label class="switch">
+            <input type="checkbox" id="default-readonly-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="pref-row">
+          <span class="pref-label">Strict Read-Only Mode</span>
+          <label class="switch">
+            <input type="checkbox" id="strict-readonly-toggle" data-autosave-change>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. New Note Defaults Card -->
+      <div class="settings-card pref-card" data-pref-section="defaults">
+        <div class="section-title pref-card-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>New Note Defaults</span>
         </div>
 
         <div class="form-row">
@@ -719,9 +812,9 @@
             </div>
           </div>
         </div>
-        
+
         <div class="form-row" style="margin-top: 12px;">
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom: 0;">
             <label>DEFAULT FONT FAMILY</label>
             <select id="default-font-family" data-autosave-change>
               <option value="Caveat">Handwriting</option>
@@ -730,7 +823,7 @@
               <option value="Courier Prime">Monospace</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom: 0;">
             <label>DEFAULT FONT SIZE</label>
             <select id="default-font-size" data-autosave-change>
               <option value="14px">14px</option>
@@ -745,67 +838,68 @@
         </div>
       </div>
 
-      <!-- Custom Fonts & Sizes Manager Card -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
+      <!-- 4. Custom Fonts & Sizes Manager Card -->
+      <div class="settings-card pref-card" data-pref-section="fonts">
+        <div class="section-title pref-card-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="4 7 4 4 20 4 20 7"></polyline>
             <line x1="9" y1="20" x2="15" y2="20"></line>
             <line x1="12" y1="4" x2="12" y2="20"></line>
           </svg>
-          <span>Custom Fonts & Sizes</span>
+          <span>Custom Fonts &amp; Sizes</span>
         </div>
-        
-        <!-- Add Custom Font -->
-        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary-color); margin-bottom: 8px;">Add Custom Font Family</div>
-        <div class="form-row" style="margin-bottom: 16px;">
-          <div class="form-group" style="flex: 2;">
-            <input type="text" id="new-font-name" placeholder="E.g. Fira Code" />
+
+        <div class="pref-add-block">
+          <div class="pref-mini-label">Add Custom Font Family</div>
+          <div class="form-row pref-inline-row">
+            <div class="form-group" style="flex: 2; margin-bottom: 0;">
+              <input type="text" id="new-font-name" placeholder="E.g. Fira Code" />
+            </div>
+            <button type="button" id="add-custom-font-btn" class="btn-action-primary pref-add-btn">
+              Add Font
+            </button>
           </div>
-          <button type="button" id="add-custom-font-btn" class="btn-action-primary" style="padding: 10px 16px;">
-            Add Font
-          </button>
         </div>
-        
-        <!-- Add Custom Font Size -->
-        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary-color); margin-bottom: 8px;">Add Custom Font Size</div>
-        <div class="form-row" style="margin-bottom: 20px;">
-          <div class="form-group" style="flex: 2;">
-            <input type="text" id="new-font-size" placeholder="E.g. 15px or 15" />
+
+        <div class="pref-add-block">
+          <div class="pref-mini-label">Add Custom Font Size</div>
+          <div class="form-row pref-inline-row">
+            <div class="form-group" style="flex: 2; margin-bottom: 0;">
+              <input type="text" id="new-font-size" placeholder="E.g. 15px or 15" />
+            </div>
+            <button type="button" id="add-custom-font-size-btn" class="btn-action-primary pref-add-btn">
+              Add Size
+            </button>
           </div>
-          <button type="button" id="add-custom-font-size-btn" class="btn-action-primary" style="padding: 10px 16px;">
-            Add Size
-          </button>
         </div>
-        
-        <!-- Custom Fonts & Sizes Lists -->
-        <div class="form-row" style="align-items: flex-start; gap: 16px;">
+
+        <div class="form-row pref-lists-grid">
           <div class="form-group" style="flex: 1; margin-bottom: 0;">
-            <label style="margin-bottom: 6px;">Custom Fonts List</label>
+            <label style="margin-bottom: 6px;">CUSTOM FONTS</label>
             <div id="custom-fonts-manager-list" class="color-list" style="margin-top: 0; gap: 6px;"></div>
           </div>
           <div class="form-group" style="flex: 1; margin-bottom: 0;">
-            <label style="margin-bottom: 6px;">Custom Sizes List</label>
+            <label style="margin-bottom: 6px;">CUSTOM SIZES</label>
             <div id="custom-sizes-manager-list" class="color-list" style="margin-top: 0; gap: 6px;"></div>
           </div>
         </div>
       </div>
 
-      <!-- Note Colors Board Card -->
-      <div class="settings-card">
-        <div class="section-title">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
+      <!-- 5. Note Colors Board Card -->
+      <div class="settings-card pref-card" data-pref-section="colors">
+        <div class="section-title pref-card-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 14.7255 3.09032 17.1962 4.85857 19C5.03454 19.176 5.2824 19.2477 5.5186 19.1906C6.18378 19.03 6.88007 18.94 7.6 18.94C10.03 18.94 12 20.91 12 23.34V22Z"></path>
             <circle cx="7.5" cy="10.5" r="1.5"></circle>
             <circle cx="11.5" cy="7.5" r="1.5"></circle>
             <circle cx="16.5" cy="9.5" r="1.5"></circle>
             <circle cx="15.5" cy="14.5" r="1.5"></circle>
           </svg>
-          <span>Note Colors Board</span>
+          <span>Note Colors</span>
         </div>
-        
+
         <div class="add-color-form">
-          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary-color);">Create Custom Color</div>
+          <div class="pref-mini-label">Create Custom Color</div>
           <div class="form-row">
             <div class="form-group">
               <input type="text" id="new-color-name" placeholder="E.g. Rose Gold" />
@@ -825,12 +919,12 @@
             </button>
           </div>
         </div>
-        
+
         <div id="color-manager-list" class="color-list">
           <!-- Filled dynamically -->
         </div>
       </div>
-      
+
     </div>
 
     <!-- TAB 4: About pane -->
@@ -993,6 +1087,43 @@
         <div class="custom-dialog-buttons">
           <button type="button" id="conflict-cancel-btn" class="btn-dialog-secondary">Cancel Sync</button>
           <button type="button" id="conflict-apply-btn" class="btn-dialog-primary">Apply Resolution</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Cheat Sheet Modal -->
+    <div id="shortcuts-modal-overlay" class="custom-dialog-overlay" style="display: none;">
+      <div class="custom-dialog-box shortcuts-modal-box" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+        <div class="shortcuts-modal-header">
+          <div id="shortcuts-modal-title" class="custom-dialog-title">Keyboard Shortcuts</div>
+          <button type="button" id="shortcuts-modal-close" class="btn-icon" title="Close (Esc)" aria-label="Close shortcuts">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="shortcuts-modal-body">
+          <div class="shortcuts-group">
+            <div class="shortcuts-group-title">Dashboard &amp; Global</div>
+            <div class="shortcut-row"><span>Search notes</span><kbd data-platform-shortcut="Ctrl+F">Ctrl+F</kbd></div>
+            <div class="shortcut-row"><span>Keyboard shortcuts</span><kbd>?</kbd></div>
+            <div class="shortcut-row"><span>Global hotkey</span><kbd id="shortcuts-global-display">Not enabled</kbd></div>
+          </div>
+          <div class="shortcuts-group">
+            <div class="shortcuts-group-title">Floating Note</div>
+            <div class="shortcut-row"><span>Save note</span><kbd data-platform-shortcut="Ctrl+S">Ctrl+S</kbd></div>
+            <div class="shortcut-row"><span>Find in note</span><kbd data-platform-shortcut="Ctrl+F">Ctrl+F</kbd></div>
+            <div class="shortcut-row"><span>Close note</span><kbd data-platform-shortcut="Ctrl+W">Ctrl+W</kbd></div>
+            <div class="shortcut-row"><span>Roll up / Expand note</span><kbd>Double-click header</kbd></div>
+            <div class="shortcut-row"><span>Open link in browser</span><kbd data-platform-shortcut="Ctrl+Click">Ctrl+Click</kbd></div>
+          </div>
+          <div class="shortcuts-group">
+            <div class="shortcuts-group-title">Formatting</div>
+            <div class="shortcut-row"><span>Bold / Italic / Underline</span><kbd data-platform-shortcut="Ctrl+B / I / U">Ctrl+B / I / U</kbd></div>
+            <div class="shortcut-row"><span>Strikethrough / Highlight</span><kbd data-platform-shortcut="Ctrl+Shift+X / H">Ctrl+Shift+X / H</kbd></div>
+            <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+9 / 8 / 7">Ctrl+Shift+9 / 8 / 7</kbd></div>
+          </div>
         </div>
       </div>
     </div>

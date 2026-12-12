@@ -30,10 +30,11 @@
       --note-find-active-text: #FFFFFF;
 
       --resize-gutter: 5px;
-      --motion-duration-fast: 0.15s;
-      --motion-duration: 0.2s;
+      --motion-duration-fast: 0.2s;
+      --motion-duration: 0.25s;
       --motion-duration-slow: 0.3s;
       --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --motion-hover-ease: cubic-bezier(0.42, 0, 0.58, 1);
       --motion-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -166,7 +167,22 @@
       min-width: 248px;
       width: max-content;
       max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 54px);
+      overflow-y: auto;
       padding: 6px;
+    }
+    .dropdown-menu.carrot-menu::-webkit-scrollbar {
+      width: 6px;
+    }
+    .dropdown-menu.carrot-menu::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dropdown-menu.carrot-menu::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.28);
+      border-radius: 999px;
+    }
+    .dropdown-menu.carrot-menu::-webkit-scrollbar-thumb:hover {
+      background: var(--note-accent);
     }
     .carrot-menu-row {
       display: flex;
@@ -182,15 +198,15 @@
       transition: background var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease);
     }
     .carrot-menu-row:hover {
-      background: var(--note-hover);
+      background-color: var(--note-hover);
     }
     .carrot-menu-row-close:hover {
-      background: rgba(255, 77, 77, 0.14);
+      background-color: rgba(255, 77, 77, 0.14);
       color: #e03e3e;
     }
     #note-card.theme-dark .carrot-menu-row-close:hover,
     #note-card.theme-dark-surface .carrot-menu-row-close:hover {
-      background: rgba(255, 92, 92, 0.2);
+      background-color: rgba(255, 92, 92, 0.2);
       color: #ff7b7b;
     }
     .carrot-menu-item-label {
@@ -261,7 +277,6 @@
       color: var(--note-find-active-text) !important;
       border-radius: 3px;
       padding: 0 2px;
-      box-shadow: 0 0 0 1.5px var(--note-accent-light);
     }
 
     /* Unified Floating Bars (Find, Tags, Reminders) */
@@ -1133,13 +1148,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: background var(--motion-duration-fast) var(--motion-ease);
+      color: var(--note-text);
+      background-color: transparent;
+      transition: background-color var(--motion-duration) var(--motion-hover-ease), color var(--motion-duration) var(--motion-hover-ease);
       gap: 12px;
       border-radius: 4px;
       margin: 1px 0;
     }
     .format-option:hover {
-      background: var(--note-accent-light);
+      background-color: var(--note-accent-light);
       color: var(--note-accent);
     }
     .format-option.active,
@@ -1231,7 +1248,7 @@
       border-radius: 6px;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-      transition: all var(--motion-duration-fast) var(--motion-ease) ease;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
     }
     .format-pill:hover {
       background: #ff4d4d;
@@ -1272,7 +1289,6 @@
       border-radius: 50%;
       background: var(--note-accent);
       flex-shrink: 0;
-      box-shadow: 0 0 6px var(--note-accent-light);
     }
     #format-toast.show {
       opacity: 1;
@@ -1880,3 +1896,267 @@
       opacity: 0.32;
       cursor: default;
     }
+
+/* =========================================================
+   Roll-Up / Shade Mode, Clickable Links & Checklist Bar
+   ========================================================= */
+
+#note-card.shaded {
+  min-height: 0;
+}
+
+#note-card.shaded #editor-host,
+#note-card.shaded #sub-toolbar,
+#note-card.shaded #note-find-bar,
+#note-card.shaded #note-tags-bar,
+#note-card.shaded #note-reminders-strip,
+#note-card.shaded #note-reminder-bar,
+#note-card.shaded #checklist-bar,
+#note-card.shaded #active-formats-indicator {
+  display: none !important;
+}
+
+#note-card.shaded #drag-header {
+  border-bottom-color: transparent;
+}
+
+body.note-shaded .window-resize-handle.resize-n,
+body.note-shaded .window-resize-handle.resize-s,
+body.note-shaded .window-resize-handle.resize-nw,
+body.note-shaded .window-resize-handle.resize-ne,
+body.note-shaded .window-resize-handle.resize-sw,
+body.note-shaded .window-resize-handle.resize-se {
+  display: none;
+}
+
+.note-checklist-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.03);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+#note-card.theme-dark .note-checklist-bar {
+  border-top-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.note-checklist-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.note-checklist-track {
+  width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#note-card.theme-dark .note-checklist-track {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.note-checklist-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #f06e10;
+  transition: width 0.2s ease;
+}
+
+.note-checklist-text {
+  opacity: 0.78;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.note-checklist-clear-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.note-checklist-clear-btn:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+#note-card.theme-dark .note-checklist-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tiptap a[href] {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+#editor-host.url-hover,
+#editor-host.url-hover .tiptap {
+  cursor: pointer;
+}
+
+.note-link-hover-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  z-index: 60;
+  pointer-events: none;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(24, 24, 28, 0.88);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  white-space: nowrap;
+}
+
+/* Active icon highlight in Carrot (logo) menu — matches titlebar .btn-icon.active */
+.carrot-menu-item-label svg {
+  width: 13px;
+  height: 13px;
+  padding: 3px;
+  border-radius: 5px;
+  box-sizing: content-box;
+  flex-shrink: 0;
+  background-color: transparent;
+  transition: background-color var(--motion-duration) var(--motion-hover-ease);
+}
+
+.carrot-menu-row.active .carrot-menu-item-label svg {
+  color: var(--note-accent);
+  background: var(--note-accent-light);
+}
+
+/* Cohesive Note Window Motion & Micro-Interactions */
+#editor-host,
+.dropdown-menu.carrot-menu {
+  scroll-behavior: smooth;
+}
+
+#note-card {
+  transition:
+    background-color var(--motion-duration) var(--motion-ease),
+    color var(--motion-duration) var(--motion-ease),
+    border-color var(--motion-duration) var(--motion-ease);
+}
+
+/* Explicit base values so hover-in and hover-out are 100% symmetrical in WebKitGTK */
+.brand-btn,
+.carrot-pin-btn,
+.color-dot,
+.color-option-dot,
+.narrow-layout .color-menu .color-option-dot,
+.format-pill {
+  transform: scale(1);
+}
+
+.carrot-menu-row,
+.carrot-menu-row-close,
+.btn-icon,
+.btn-close,
+.font-option,
+.format-option,
+.color-option-row {
+  background-color: transparent;
+}
+
+.rem-set-btn {
+  opacity: 1;
+}
+
+.btn-icon,
+.btn-close,
+.format-btn,
+.format-option,
+.font-option,
+.color-option-row,
+.size-btn,
+.rem-set-btn,
+.note-bar-text-btn,
+.note-tag-chip-remove,
+.note-rem-item-remove,
+.rem-cal-trigger,
+.rem-step-btn,
+.note-checklist-clear-btn,
+.carrot-menu-row,
+.carrot-menu-row-close,
+.carrot-pin-btn,
+#note-title-input {
+  transition:
+    background-color var(--motion-duration) var(--motion-hover-ease),
+    color var(--motion-duration) var(--motion-hover-ease),
+    border-color var(--motion-duration) var(--motion-hover-ease),
+    opacity var(--motion-duration) var(--motion-hover-ease),
+    transform var(--motion-duration) var(--motion-hover-ease);
+}
+
+.btn-icon:active,
+.carrot-pin-btn:active {
+  transform: scale(0.92);
+}
+
+.carrot-menu-row:active {
+  transform: scale(0.985);
+}
+
+#checklist-bar {
+  animation: noteBarSlideIn 160ms var(--motion-ease);
+}
+
+#checklist-bar-fill {
+  transition: width 260ms var(--motion-ease);
+}
+
+#checklist-clear-btn {
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease),
+    color var(--motion-duration-fast) var(--motion-ease),
+    opacity var(--motion-duration-fast) var(--motion-ease),
+    transform var(--motion-duration-fast) var(--motion-ease);
+}
+
+#checklist-clear-btn:active {
+  transform: scale(0.95);
+}
+
+#link-hover-hint {
+  transition: opacity 130ms var(--motion-ease), transform 130ms var(--motion-ease);
+}
+
+.dropdown-menu.carrot-menu::-webkit-scrollbar-thumb,
+#editor-host::-webkit-scrollbar-thumb {
+  transition: background-color var(--motion-duration) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

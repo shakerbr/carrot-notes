@@ -1,11 +1,17 @@
-import { invoke, listen, appWindow } from './dashboard/state.js';
+import { invoke, listen, appWindow, state } from './dashboard/state.js';
 import { setupWindowResizeHandles } from './shared/window-resize.js';
-import { applyPlatformLabelsToDOM, hydratePlatformInfo } from './shared/platform.js';
+import {
+  applyPlatformLabelsToDOM,
+  formatInAppShortcut,
+  formatShortcutForDisplay,
+  hydratePlatformInfo,
+} from './shared/platform.js';
 import { setupThemeSystemListener } from './dashboard/theme.js';
 import {
   loadSettings,
   saveSettings,
   setThemeMode,
+  setStartInTrayMode,
   toggleStartOnBoot,
   toggleDashboardAlwaysOnTop,
   addCustomColor,
@@ -52,8 +58,56 @@ function switchTab(tabId) {
   document.getElementById(tabId)?.classList.add('active');
 }
 
+function openShortcutsModal() {
+  const overlay = document.getElementById('shortcuts-modal-overlay');
+  if (!overlay) return;
+  overlay.querySelectorAll('[data-platform-shortcut]').forEach((el) => {
+    const raw = el.getAttribute('data-platform-shortcut');
+    if (raw) el.textContent = formatInAppShortcut(raw);
+  });
+  const globalDisplay = document.getElementById('shortcuts-global-display');
+  if (globalDisplay) {
+    const gs = state.settings.globalShortcut;
+    globalDisplay.textContent = gs && gs.enabled && gs.shortcut
+      ? formatShortcutForDisplay(gs.shortcut)
+      : 'Off (set in Preferences)';
+  }
+  overlay.style.display = 'flex';
+}
+
+function closeShortcutsModal() {
+  const overlay = document.getElementById('shortcuts-modal-overlay');
+  if (overlay) overlay.style.display = 'none';
+}
+
 function wireDashboardEvents() {
   // Window controls
+  document.getElementById('shortcuts-help-btn')?.addEventListener('click', () => {
+    openShortcutsModal();
+  });
+  document.getElementById('shortcuts-modal-close')?.addEventListener('click', () => {
+    closeShortcutsModal();
+  });
+  document.getElementById('shortcuts-modal-overlay')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeShortcutsModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    const overlay = document.getElementById('shortcuts-modal-overlay');
+    if (e.key === 'Escape' && overlay && overlay.style.display !== 'none') {
+      closeShortcutsModal();
+      return;
+    }
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+    if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+      e.preventDefault();
+      if (overlay && overlay.style.display !== 'none') {
+        closeShortcutsModal();
+      } else {
+        openShortcutsModal();
+      }
+    }
+  });
   document.getElementById('dashboard-aot-btn')?.addEventListener('click', () => {
     toggleDashboardAlwaysOnTop();
   });
@@ -69,12 +123,34 @@ function wireDashboardEvents() {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
+  // Preferences quick-section filter pills
+  document.querySelectorAll('#prefs-section-nav .prefs-nav-pill[data-pref-filter]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const target = pill.dataset.prefFilter || 'all';
+      document.querySelectorAll('#prefs-section-nav .prefs-nav-pill').forEach((p) => {
+        const active = p === pill;
+        p.classList.toggle('active', active);
+        p.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('#tab-preferences .pref-card[data-pref-section]').forEach((card) => {
+        const match = target === 'all' || card.dataset.prefSection === target;
+        card.style.display = match ? '' : 'none';
+      });
+      document.getElementById('tab-preferences')?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
   // Primary note creation
   document.getElementById('create-note-btn')?.addEventListener('click', () => createNewNote());
 
   // Theme segmented control
   document.querySelectorAll('#theme-mode-segmented .theme-segment[data-theme]').forEach((btn) => {
     btn.addEventListener('click', () => setThemeMode(btn.dataset.theme));
+  });
+
+  // Start minimized to tray target segmented control
+  document.querySelectorAll('#start-in-tray-mode-segmented .theme-segment[data-tray-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => setStartInTrayMode(btn.dataset.trayMode));
   });
 
   // Startup & global shortcut settings
