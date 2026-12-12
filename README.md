@@ -201,8 +201,10 @@ chmod +x carrotnotes_0.3.0_amd64.AppImage
 
 ### Windows & macOS
 
-- **Windows:** Download `carrotnotes_0.3.0_x64-setup.exe` (or `.msi`) from GitHub Releases.
-- **macOS:** Download `carrotnotes_0.3.0_universal.dmg` from GitHub Releases.
+- **Windows:** Download `carrotnotes_0.3.4_x64-setup.exe` (or `.msi`) from GitHub Releases.
+  - *First launch (Windows SmartScreen):* Since Carrot Notes is an independent, unsigned open-source app, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**.
+- **macOS:** Download `carrotnotes_0.3.4_universal.dmg` from GitHub Releases and drag `carrotnotes` into `Applications`.
+  - *First launch (macOS Gatekeeper):* Since the app is not Apple-notarized, macOS may show *"Apple could not verify carrotnotes"*. Click **Done**, then open **System Settings → Privacy & Security → Security** and click **Open Anyway** (one-time per version), or run `xattr -cr /Applications/carrotnotes.app` in Terminal.
 - **Flatpak (Linux):** See [`packaging/flatpak/README.md`](packaging/flatpak/README.md).
 
 ---

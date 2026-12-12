@@ -75,6 +75,14 @@ export default function DocsInstallPage() {
           <code>.msi</code> installer from GitHub Releases) and run it. Uses the built-in Windows
           WebView2 runtime.
         </p>
+        <div className="docs-callout">
+          <h3>First launch on Windows (SmartScreen)</h3>
+          <p>
+            Carrot Notes is an independent, unsigned open-source app, so Windows SmartScreen may
+            show <em>&ldquo;Windows protected your PC&rdquo;</em> on first run. Click{" "}
+            <strong>More info &rarr; Run anyway</strong> to continue.
+          </p>
+        </div>
       </section>
 
       <section className="page-section">
@@ -84,6 +92,17 @@ export default function DocsInstallPage() {
           Intel), open it, and drag <strong>CarrotNotes</strong> into{" "}
           <code>Applications</code>.
         </p>
+        <div className="docs-callout">
+          <h3>First launch on macOS (Gatekeeper)</h3>
+          <p>
+            Because Carrot Notes is not Apple-notarized, macOS may show{" "}
+            <em>&ldquo;Apple could not verify carrotnotes&rdquo;</em>. Click <strong>Done</strong>,
+            then open <strong>System Settings &rarr; Privacy &amp; Security &rarr; Security</strong>{" "}
+            and click <strong>Open Anyway</strong> (one-time per version), or clear the quarantine
+            flag in Terminal:
+          </p>
+          <CodeBlock>{`xattr -cr /Applications/carrotnotes.app`}</CodeBlock>
+        </div>
       </section>
 
       <section className="page-section">

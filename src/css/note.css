@@ -2175,6 +2175,10 @@ body.note-shaded .window-resize-handle.resize-se {
   transition: background-color var(--motion-duration) var(--motion-ease);
 }
 
+[data-pointer-scroll-focus]:focus {
+  outline: none;
+}
+
 /* Inline code & fenced code blocks */
 .note-editor-host .ProseMirror code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

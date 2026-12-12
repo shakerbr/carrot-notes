@@ -1134,6 +1134,16 @@ fn set_all_windows_skip_taskbar(
     app_handle: tauri::AppHandle,
     skip_taskbar: bool,
 ) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let policy = if skip_taskbar {
+            tauri::ActivationPolicy::Accessory
+        } else {
+            tauri::ActivationPolicy::Regular
+        };
+        let _ = app_handle.set_activation_policy(policy);
+    }
+
     let dashboard_aot = load_dashboard_always_on_top(&app_handle);
     for (label, win) in app_handle.webview_windows() {
         let win_clone = win.clone();
@@ -2928,6 +2938,8 @@ pub fn run() {
                     let _ = window.set_skip_taskbar(true);
                     #[cfg(target_os = "linux")]
                     linux_windowing::configure_taskbar_visibility(&window, true);
+                    #[cfg(target_os = "macos")]
+                    let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
                 }
 
                 // The "main" window is created hidden (tauri.conf.json); show it unless
