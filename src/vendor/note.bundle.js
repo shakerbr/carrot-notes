@@ -13,6 +13,57 @@
     });
   }
 
+  // src/js/shared/pointer-scroll.js
+  function findScrollableAncestor(startNode, dy, dx) {
+    let el = startNode && startNode.nodeType === 1 ? startNode : startNode?.parentElement;
+    while (el && el !== document.documentElement && el !== document.body) {
+      const style = window.getComputedStyle(el);
+      const canScrollY = dy !== 0 && (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") && el.scrollHeight > el.clientHeight + 1;
+      const canScrollX = dx !== 0 && (style.overflowX === "auto" || style.overflowX === "scroll" || style.overflowX === "overlay") && el.scrollWidth > el.clientWidth + 1;
+      if (canScrollY || canScrollX) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function normalizeWheelDelta(delta, deltaMode, pageSize) {
+    if (deltaMode === 1) return delta * 32;
+    if (deltaMode === 2) return delta * pageSize;
+    return delta;
+  }
+  function initPointerScroll() {
+    let lastPointerX = null;
+    let lastPointerY = null;
+    const trackPointer = (e) => {
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    };
+    document.addEventListener("pointermove", trackPointer, { passive: true, capture: true });
+    document.addEventListener("mousemove", trackPointer, { passive: true, capture: true });
+    document.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.defaultPrevented || e.ctrlKey) return;
+        if (e.deltaY === 0 && e.deltaX === 0) return;
+        const x = lastPointerX !== null ? lastPointerX : e.clientX;
+        const y = lastPointerY !== null ? lastPointerY : e.clientY;
+        if (typeof x !== "number" || typeof y !== "number") return;
+        const hoveredEl = document.elementFromPoint(x, y);
+        if (!hoveredEl) return;
+        const hoveredScroller = findScrollableAncestor(hoveredEl, e.deltaY, e.deltaX);
+        if (!hoveredScroller) return;
+        const targetScroller = findScrollableAncestor(e.target, e.deltaY, e.deltaX);
+        if (hoveredScroller === targetScroller) return;
+        const dy = normalizeWheelDelta(e.deltaY, e.deltaMode, hoveredScroller.clientHeight || 400);
+        const dx = normalizeWheelDelta(e.deltaX, e.deltaMode, hoveredScroller.clientWidth || 400);
+        e.preventDefault();
+        hoveredScroller.scrollBy({ top: dy, left: dx, behavior: "instant" });
+      },
+      { passive: false }
+    );
+  }
+
   // src/js/shared/platform.js
   function detectInitialPlatform() {
     const ua = (navigator.userAgent || "").toLowerCase();
@@ -565,7 +616,9 @@
     italic: false,
     underline: false,
     strikeThrough: false,
-    highlight: false
+    highlight: false,
+    code: false,
+    codeBlock: false
   };
   var toastTimeout = null;
   var formatIcons = {
@@ -573,7 +626,9 @@
     italic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>',
     underline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M6 3v7a6 6 0 0 0 12 0V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>',
     strikeThrough: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="M16 4H9a3 3 0 0 0-2.83 4H19a3 3 0 0 1-2.83 4H7a4 4 0 0 0 4 4h7"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>',
-    highlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>'
+    highlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>',
+    code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+    codeBlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 10px; height: 10px;"><rect x="3" y="4" width="18" height="16" rx="2"></rect><polyline points="9 10 7 12 9 14"></polyline><polyline points="15 10 17 12 15 14"></polyline></svg>'
   };
   function showFormatToast(message) {
     const toast = document.getElementById("format-toast");
@@ -587,6 +642,10 @@
   }
   function formatDoc(cmd) {
     if (isReadOnly() || !state.noteEditor) return;
+    if (cmd === "insertImage") {
+      window.__carrotInsertImage?.();
+      return;
+    }
     const lineFormats = {
       insertUnorderedList: "bullet",
       insertOrderedList: "number",
@@ -614,6 +673,12 @@
         case "highlight":
           chain.toggleHighlight().run();
           break;
+        case "code":
+          chain.toggleCode().run();
+          break;
+        case "codeBlock":
+          chain.toggleCodeBlock().run();
+          break;
         case "removeFormat":
           chain.unsetAllMarks().run();
           break;
@@ -626,14 +691,24 @@
   }
   function getFormatActiveState() {
     if (!state.noteEditor || !state.noteEditor.isFocused || state.isWindowDragging) {
-      return { bold: false, italic: false, underline: false, strikeThrough: false, highlight: false };
+      return {
+        bold: false,
+        italic: false,
+        underline: false,
+        strikeThrough: false,
+        highlight: false,
+        code: false,
+        codeBlock: false
+      };
     }
     return {
       bold: state.noteEditor.isActive("bold"),
       italic: state.noteEditor.isActive("italic"),
       underline: state.noteEditor.isActive("underline"),
       strikeThrough: state.noteEditor.isActive("strike"),
-      highlight: state.noteEditor.isActive("highlight")
+      highlight: state.noteEditor.isActive("highlight"),
+      code: state.noteEditor.isActive("code"),
+      codeBlock: state.noteEditor.isActive("codeBlock")
     };
   }
   function updateFormatStates() {
@@ -641,7 +716,7 @@
     if (!container) return;
     if (isReadOnly()) {
       container.innerHTML = "";
-      document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"], .format-option[data-cmd="highlight"]').forEach((el) => {
+      document.querySelectorAll('.format-option[data-cmd="bold"], .format-option[data-cmd="italic"], .format-option[data-cmd="underline"], .format-option[data-cmd="strikeThrough"], .format-option[data-cmd="highlight"], .format-option[data-cmd="code"], .format-option[data-cmd="codeBlock"]').forEach((el) => {
         el.classList.remove("active");
       });
       return;
@@ -651,7 +726,9 @@
       { name: "italic", label: "Italic" },
       { name: "underline", label: "Underline" },
       { name: "strikeThrough", label: "Strikethrough" },
-      { name: "highlight", label: "Highlight" }
+      { name: "highlight", label: "Highlight" },
+      { name: "code", label: "Code" },
+      { name: "codeBlock", label: "Code Block" }
     ];
     if (state.isWindowDragging || !isEditorFocused()) {
       container.innerHTML = "";
@@ -1800,9 +1877,10 @@
             formatDoc("strikeThrough");
             break;
           case "code":
-            state.noteEditor.chain().focus().toggleCode().run();
-            syncEditorContent();
-            updateFormatStates();
+            formatDoc("code");
+            break;
+          case "codeBlock":
+            formatDoc("codeBlock");
             break;
           case "taskList":
             formatDoc("insertChecklist");
@@ -2094,6 +2172,7 @@
       `;
       }
     }
+    initPointerScroll();
     document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle("active", readOnlyActive2);
     const lockHint = document.getElementById("carrot-lock-hint");
     if (lockHint) lockHint.style.display = state.settings.readOnlyMode ? "" : "none";
@@ -2132,6 +2211,7 @@
       TaskItem,
       Placeholder,
       Markdown,
+      CarrotImage,
       CarrotShortcuts,
       CarrotInputRules,
       CarrotSearchHighlight,
@@ -2164,6 +2244,7 @@
         Placeholder.configure({
           placeholder: "Type thoughts here..."
         }),
+        CarrotImage,
         Markdown,
         CarrotInputRules,
         CarrotShortcuts
@@ -2171,6 +2252,60 @@
       editorProps: {
         attributes: {
           class: "tiptap"
+        },
+        handlePaste(view, event, slice) {
+          if (isReadOnly()) return false;
+          try {
+            const sliceText = slice.content.textBetween(0, slice.content.size, "\n").trim();
+            const slicePaths = extractLocalImagePathsFromText(sliceText, true);
+            if (slicePaths.length > 0) {
+              (async () => {
+                for (const p of slicePaths) {
+                  await attachImagePathToEditor(p);
+                }
+              })();
+              return true;
+            }
+            const linkHrefs = [];
+            slice.content.descendants((node) => {
+              if (node.isText && node.marks?.length) {
+                for (const m of node.marks) {
+                  if (m.type?.name === "link" && m.attrs?.href) {
+                    linkHrefs.push(m.attrs.href);
+                  }
+                }
+              }
+            });
+            if (linkHrefs.length > 0) {
+              const hrefPaths = linkHrefs.map((h) => normalizePastedFilePath(h)).filter(Boolean);
+              if (hrefPaths.length === linkHrefs.length) {
+                (async () => {
+                  for (const p of hrefPaths) {
+                    await attachImagePathToEditor(p);
+                  }
+                })();
+                return true;
+              }
+            }
+          } catch (_) {
+          }
+          try {
+            const plain = (event?.clipboardData?.getData("text/plain") || slice.content.textBetween(0, slice.content.size, "\n") || "").trim();
+            const fenceMatch = plain.match(/^```([a-zA-Z0-9_+-]*)\r?\n([\s\S]*?)\r?\n```$/);
+            if (fenceMatch && state.noteEditor) {
+              const language = fenceMatch[1] || null;
+              const code = fenceMatch[2];
+              state.noteEditor.chain().focus().insertContent({
+                type: "codeBlock",
+                attrs: language ? { language } : {},
+                content: code ? [{ type: "text", text: code }] : []
+              }).run();
+              onEditorDocChanged();
+              return true;
+            }
+          } catch (_) {
+          }
+          return false;
         }
       },
       onUpdate: () => onEditorDocChanged(),
@@ -2180,6 +2315,369 @@
       onTransaction: () => updateFormatStates()
     });
     applyEditorTypography();
+    setupImageAttachments(editorHostEl);
+  }
+  var attachmentDataUrlCache = /* @__PURE__ */ new Map();
+  window.__carrotResolveImage = async function resolveCarrotImage(filename) {
+    if (!filename) return "";
+    if (filename.startsWith("data:") || filename.startsWith("blob:")) return filename;
+    if (attachmentDataUrlCache.has(filename)) {
+      return attachmentDataUrlCache.get(filename);
+    }
+    if (!invoke || !state.noteData?.id) return "";
+    try {
+      const dataUrl = await invoke("read_note_attachment", {
+        noteId: state.noteData.id,
+        filename
+      });
+      if (dataUrl) {
+        attachmentDataUrlCache.set(filename, dataUrl);
+        return dataUrl;
+      }
+    } catch (err) {
+      console.warn("Failed to resolve image attachment:", filename, err);
+    }
+    return "";
+  };
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Failed to read image"));
+      reader.readAsDataURL(file);
+    });
+  }
+  var IMAGE_FILE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+  function isImageFileLike(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith("image/")) return true;
+    if (file.name && IMAGE_FILE_EXT_RE.test(file.name)) return true;
+    return false;
+  }
+  function isImagePath(filePath) {
+    return typeof filePath === "string" && IMAGE_FILE_EXT_RE.test(filePath.trim());
+  }
+  function normalizePastedFilePath(rawLine) {
+    let line = (rawLine || "").replace(/\0/g, "").trim();
+    if (!line || line.startsWith("#")) return null;
+    if (line.startsWith('"') && line.endsWith('"') || line.startsWith("'") && line.endsWith("'")) {
+      line = line.slice(1, -1).trim();
+    }
+    if (/^file:\/\//i.test(line)) {
+      let decoded = line.replace(/^file:\/\/localhost/i, "").replace(/^file:\/\//i, "");
+      try {
+        decoded = decodeURIComponent(decoded);
+      } catch (_) {
+      }
+      if (/^\/[A-Za-z]:[\\/]/.test(decoded)) {
+        decoded = decoded.slice(1);
+      }
+      line = decoded.replace(/\0/g, "").trim();
+    }
+    const isAbsLocalPath = line.startsWith("/") || /^[A-Za-z]:[\\/]/.test(line);
+    if (!isAbsLocalPath || !isImagePath(line)) return null;
+    return line;
+  }
+  function extractLocalImagePathsFromText(text, allowActionHeader = false) {
+    if (!text || typeof text !== "string") return [];
+    const rawLines = text.replace(/\0/g, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+    if (rawLines.length === 0) return [];
+    if (allowActionHeader && (rawLines[0] === "copy" || rawLines[0] === "cut")) {
+      rawLines.shift();
+      if (rawLines.length === 0) return [];
+    }
+    const paths = [];
+    for (const line of rawLines) {
+      const normalized = normalizePastedFilePath(line);
+      if (!normalized) return [];
+      paths.push(normalized);
+    }
+    return paths;
+  }
+  function extractLocalImagePathsFromClipboard(dt) {
+    if (!dt) return [];
+    const candidates = [
+      [dt.getData("x-special/gnome-copied-files"), true],
+      [dt.getData("text/uri-list"), false],
+      [dt.getData("text/plain"), true]
+    ];
+    for (const [raw, allowHeader] of candidates) {
+      const found = extractLocalImagePathsFromText(raw, allowHeader);
+      if (found.length > 0) return found;
+    }
+    const html = dt.getData("text/html");
+    if (html && /file:\/\//i.test(html)) {
+      const matches = Array.from(html.matchAll(/(?:href|src)=["'](file:\/\/[^"']+)["']/gi)).map((m) => normalizePastedFilePath(m[1])).filter(Boolean);
+      if (matches.length > 0) return matches;
+    }
+    return [];
+  }
+  window.__carrotOnImageRemoved = function onCarrotImageRemoved(rawFilename) {
+    if (rawFilename) {
+      attachmentDataUrlCache.delete(rawFilename);
+      if (invoke && state.noteData?.id && !rawFilename.startsWith("data:") && !rawFilename.startsWith("blob:")) {
+        invoke("delete_note_attachment", {
+          noteId: state.noteData.id,
+          filename: rawFilename
+        }).catch(() => {
+        });
+      }
+    }
+    onEditorDocChanged();
+  };
+  function closeImageLightbox() {
+    const existing = document.getElementById("carrot-image-lightbox");
+    if (existing) existing.remove();
+  }
+  window.__carrotOpenImageExternal = async function openCarrotImageExternal(rawFilename) {
+    if (!rawFilename || !invoke || !state.noteData?.id) return;
+    if (rawFilename.startsWith("data:") || rawFilename.startsWith("blob:")) return;
+    try {
+      await invoke("open_note_attachment", {
+        noteId: state.noteData.id,
+        filename: rawFilename
+      });
+    } catch (err) {
+      console.warn("Failed to open image externally:", rawFilename, err);
+    }
+  };
+  window.__carrotPreviewImage = function previewCarrotImage(displaySrc, rawFilename, alt) {
+    if (!displaySrc) return;
+    closeImageLightbox();
+    const overlay = document.createElement("div");
+    overlay.id = "carrot-image-lightbox";
+    overlay.className = "carrot-image-lightbox";
+    const img = document.createElement("img");
+    img.className = "carrot-lightbox-img";
+    img.src = displaySrc;
+    img.alt = alt || "Image preview";
+    const bar = document.createElement("div");
+    bar.className = "carrot-lightbox-bar";
+    const caption = document.createElement("span");
+    caption.className = "carrot-lightbox-caption";
+    caption.textContent = alt || rawFilename || "Image";
+    const actions = document.createElement("div");
+    actions.className = "carrot-lightbox-actions";
+    if (invoke && state.noteData?.id && rawFilename && !rawFilename.startsWith("data:") && !rawFilename.startsWith("blob:")) {
+      const openExtBtn = document.createElement("button");
+      openExtBtn.type = "button";
+      openExtBtn.className = "carrot-lightbox-btn";
+      openExtBtn.textContent = "Open Full Size";
+      openExtBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.__carrotOpenImageExternal?.(rawFilename);
+      });
+      actions.appendChild(openExtBtn);
+    }
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "carrot-lightbox-btn carrot-lightbox-close";
+    closeBtn.textContent = "\xD7";
+    closeBtn.title = "Close preview (Esc)";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeImageLightbox();
+    });
+    actions.appendChild(closeBtn);
+    bar.appendChild(caption);
+    bar.appendChild(actions);
+    overlay.appendChild(img);
+    overlay.appendChild(bar);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target === img) {
+        closeImageLightbox();
+      }
+    });
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeImageLightbox();
+        document.removeEventListener("keydown", onEsc, true);
+      }
+    };
+    document.addEventListener("keydown", onEsc, true);
+    document.body.appendChild(overlay);
+  };
+  function insertImageIntoEditor(src, alt = "image") {
+    if (!src || !state.noteEditor || isReadOnly()) return;
+    state.noteEditor.chain().focus().insertContent({ type: "image", attrs: { src, alt } }).run();
+    onEditorDocChanged();
+  }
+  async function attachImageFileToEditor(file) {
+    if (!isImageFileLike(file) || !state.noteEditor || isReadOnly()) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      if (!dataUrl) return;
+      let src = dataUrl;
+      const alt = (file.name || "image").replace(/\.[^.]+$/, "");
+      if (invoke && state.noteData?.id) {
+        const savedFilename = await invoke("save_note_attachment", {
+          noteId: state.noteData.id,
+          filename: file.name || "clipboard.png",
+          base64Data: dataUrl
+        });
+        if (savedFilename) {
+          attachmentDataUrlCache.set(savedFilename, dataUrl);
+          src = savedFilename;
+        }
+      }
+      insertImageIntoEditor(src, alt);
+    } catch (err) {
+      console.error("Failed to attach image:", err);
+    }
+  }
+  async function attachImagePathToEditor(filePath) {
+    if (!isImagePath(filePath) || !invoke || !state.noteData?.id || !state.noteEditor || isReadOnly()) {
+      return;
+    }
+    try {
+      const resJson = await invoke("save_note_attachment_from_path", {
+        noteId: state.noteData.id,
+        filePath
+      });
+      const res = JSON.parse(resJson || "{}");
+      if (res.filename && res.dataUrl) {
+        attachmentDataUrlCache.set(res.filename, res.dataUrl);
+        insertImageIntoEditor(res.filename, res.alt || "image");
+      }
+    } catch (err) {
+      console.error("Failed to attach dropped image:", filePath, err);
+    }
+  }
+  window.__carrotInsertImage = async function pickAndInsertCarrotImage() {
+    if (isReadOnly() || !state.noteEditor) return;
+    if (invoke && state.noteData?.id) {
+      try {
+        const resJson = await invoke("pick_and_save_note_attachment", {
+          noteId: state.noteData.id
+        });
+        const res = JSON.parse(resJson || "{}");
+        if (res.cancelled) return;
+        if (res.filename && res.dataUrl) {
+          attachmentDataUrlCache.set(res.filename, res.dataUrl);
+          insertImageIntoEditor(res.filename, res.alt || "image");
+        }
+        return;
+      } catch (err) {
+        console.error("Failed to pick and insert image:", err);
+        return;
+      }
+    }
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = () => {
+      const f = input.files?.[0];
+      if (f) attachImageFileToEditor(f);
+    };
+    input.click();
+  };
+  var imageAttachmentListenersBound = false;
+  function setupImageAttachments(editorHostEl) {
+    if (!editorHostEl || imageAttachmentListenersBound) return;
+    imageAttachmentListenersBound = true;
+    const noteCard = document.getElementById("note-card");
+    window.addEventListener(
+      "paste",
+      (e) => {
+        if (isReadOnly() || !state.noteEditor) return;
+        const target = e.target;
+        if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA") && !editorHostEl.contains(target)) {
+          return;
+        }
+        const dt = e.clipboardData;
+        if (!dt) return;
+        const imageFiles = [];
+        if (dt.items && dt.items.length > 0) {
+          for (const item of dt.items) {
+            if (item.kind === "file") {
+              const f = item.getAsFile();
+              if (isImageFileLike(f)) imageFiles.push(f);
+            }
+          }
+        }
+        if (imageFiles.length === 0 && dt.files && dt.files.length > 0) {
+          for (const f of dt.files) {
+            if (isImageFileLike(f)) imageFiles.push(f);
+          }
+        }
+        if (imageFiles.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          imageFiles.forEach((f) => attachImageFileToEditor(f));
+          return;
+        }
+        const localPaths = extractLocalImagePathsFromClipboard(dt);
+        if (localPaths.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          (async () => {
+            for (const p of localPaths) {
+              await attachImagePathToEditor(p);
+            }
+          })();
+        }
+      },
+      true
+    );
+    const webview = window.__TAURI__?.webview?.getCurrentWebview?.() || window.__TAURI__?.webviewWindow?.getCurrentWebviewWindow?.() || appWindow;
+    if (webview && typeof webview.onDragDropEvent === "function") {
+      webview.onDragDropEvent((event) => {
+        const payload = event?.payload;
+        if (!payload) return;
+        if (payload.type === "enter" || payload.type === "over") {
+          if (!isReadOnly()) {
+            const paths = Array.isArray(payload.paths) ? payload.paths : [];
+            if (paths.length === 0 || paths.some(isImagePath)) {
+              noteCard?.classList.add("note-drop-active");
+            }
+          }
+        } else if (payload.type === "leave" || payload.type === "cancel") {
+          noteCard?.classList.remove("note-drop-active");
+        } else if (payload.type === "drop") {
+          noteCard?.classList.remove("note-drop-active");
+          if (isReadOnly()) return;
+          const paths = (payload.paths || []).filter(isImagePath);
+          if (paths.length > 0) {
+            (async () => {
+              for (const p of paths) {
+                await attachImagePathToEditor(p);
+              }
+            })();
+          }
+        }
+      }).catch((err) => console.warn("Failed to bind Tauri drag-drop listener:", err));
+    }
+    let dragDepth = 0;
+    editorHostEl.addEventListener("dragenter", (e) => {
+      if (isReadOnly()) return;
+      if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+        dragDepth++;
+        noteCard?.classList.add("note-drop-active");
+      }
+    });
+    editorHostEl.addEventListener("dragover", (e) => {
+      if (isReadOnly()) return;
+      if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+      }
+    });
+    editorHostEl.addEventListener("dragleave", () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) noteCard?.classList.remove("note-drop-active");
+    });
+    editorHostEl.addEventListener("drop", (e) => {
+      dragDepth = 0;
+      noteCard?.classList.remove("note-drop-active");
+      if (isReadOnly()) return;
+      const files = Array.from(e.dataTransfer?.files || []).filter(isImageFileLike);
+      if (files.length > 0) {
+        e.preventDefault();
+        files.forEach((f) => attachImageFileToEditor(f));
+      }
+    });
   }
   async function loadSettings() {
     if (invoke) {
@@ -2567,6 +3065,7 @@
       state.noteEditor.view.dom.addEventListener("focus", updateFormatStates);
       state.noteEditor.view.dom.addEventListener("blur", updateFormatStates);
     }
+    initPointerScroll();
     document.querySelector('#carrot-menu [data-carrot-action="lock"]')?.classList.toggle("active", readOnlyActive);
     const lockHintInit = document.getElementById("carrot-lock-hint");
     if (lockHintInit) lockHintInit.style.display = state.settings.readOnlyMode ? "" : "none";

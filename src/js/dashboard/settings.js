@@ -159,6 +159,26 @@ export function populateSettingsUI() {
 
   rebuildUIFontSelects();
 
+  s.localSnapshots = {
+    enabled: true,
+    intervalMinutes: 5,
+    maxCount: 25,
+    onDelete: true,
+    ...(s.localSnapshots || {}),
+  };
+  const snapAutoEl = document.getElementById('snapshots-auto-toggle');
+  if (snapAutoEl) {
+    const autoEnabled = s.localSnapshots.enabled !== false;
+    snapAutoEl.checked = autoEnabled;
+    document.getElementById('snapshots-interval-select').value = String(s.localSnapshots.intervalMinutes || 5);
+    document.getElementById('snapshots-max-select').value = String(s.localSnapshots.maxCount || 25);
+    document.getElementById('snapshots-on-delete-toggle').checked = s.localSnapshots.onDelete !== false;
+    const autoOptionsEl = document.getElementById('snapshots-auto-options');
+    if (autoOptionsEl) {
+      autoOptionsEl.style.display = autoEnabled ? '' : 'none';
+    }
+  }
+
   document.getElementById('local-sync-toggle').checked = s.localSync.enabled;
   document.getElementById('local-sync-dir').value = s.localSync.dir || '';
   document.getElementById('local-sync-mode').value = s.localSync.mode;
@@ -313,6 +333,16 @@ export function readSettingsFromUI() {
     s.webdavSync.password = document.getElementById('webdav-sync-password').value;
     s.webdavSync.mode = document.getElementById('webdav-sync-mode').value;
     s.webdavSync.interval = parseInt(document.getElementById('webdav-sync-interval').value, 10) || 60;
+  }
+
+  const snapAutoEl = document.getElementById('snapshots-auto-toggle');
+  if (snapAutoEl) {
+    s.localSnapshots = {
+      enabled: snapAutoEl.checked,
+      intervalMinutes: parseInt(document.getElementById('snapshots-interval-select').value, 10) || 5,
+      maxCount: parseInt(document.getElementById('snapshots-max-select').value, 10) || 25,
+      onDelete: document.getElementById('snapshots-on-delete-toggle').checked,
+    };
   }
 }
 

@@ -1,4 +1,4 @@
-import { Editor, Extension, wrappingInputRule } from '@tiptap/core';
+import { Editor, Extension, Node, wrappingInputRule } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import StarterKit from '@tiptap/starter-kit';
@@ -58,7 +58,59 @@ const CarrotShortcuts = Extension.create({
       return true;
     };
 
+    const insertHardBreakAndScroll = () => {
+      if (this.editor.commands.exitCode()) {
+        return true;
+      }
+      const { state, view } = this.editor;
+      const { selection, storedMarks, schema } = state;
+      const hardBreakType = schema.nodes.hardBreak;
+      if (!hardBreakType || selection.$from.parent.type.spec.isolating) {
+        return false;
+      }
+      const splittableMarks = this.editor.extensionManager.splittableMarks || [];
+      const marks =
+        storedMarks ||
+        (selection.$to.parentOffset ? selection.$from.marks() : null);
+
+      const tr = state.tr.replaceSelectionWith(hardBreakType.create(), false);
+      if (marks && marks.length) {
+        const filteredMarks = marks.filter((m) => splittableMarks.includes(m.type.name));
+        tr.ensureMarks(filteredMarks);
+      }
+      tr.scrollIntoView();
+      view.dispatch(tr);
+
+      // Force browser caret repaint so the blink cycle resets to solid-visible
+      // immediately (matching native Enter across a new <p> block).
+      try {
+        const domSel = window.getSelection();
+        if (domSel && domSel.rangeCount > 0) {
+          const range = domSel.getRangeAt(0).cloneRange();
+          domSel.removeAllRanges();
+          domSel.addRange(range);
+        }
+      } catch (_) {}
+
+      requestAnimationFrame(() => {
+        try {
+          const coords = view.coordsAtPos(view.state.selection.head);
+          const scroller = view.dom;
+          const rect = scroller.getBoundingClientRect();
+          const pad = 16;
+          if (coords.bottom > rect.bottom - pad) {
+            scroller.scrollTop += coords.bottom - (rect.bottom - pad);
+          } else if (coords.top < rect.top + pad) {
+            scroller.scrollTop -= rect.top + pad - coords.top;
+          }
+        } catch (_) {}
+      });
+      return true;
+    };
+
     return {
+      'Shift-Enter': () => insertHardBreakAndScroll(),
+      'Mod-Enter': () => insertHardBreakAndScroll(),
       'Mod-b': () => {
         this.editor.commands.toggleBold();
         return afterFormat();
@@ -79,6 +131,14 @@ const CarrotShortcuts = Extension.create({
         this.editor.commands.toggleHighlight();
         return afterFormat();
       },
+      'Mod-e': () => {
+        this.editor.commands.toggleCode();
+        return afterFormat();
+      },
+      'Mod-Alt-c': () => {
+        this.editor.commands.toggleCodeBlock();
+        return afterFormat();
+      },
       'Mod-s': () => {
         if (typeof window.__carrotSave === 'function') {
           window.__carrotSave();
@@ -96,6 +156,10 @@ const CarrotShortcuts = Extension.create({
       },
       'Mod-Shift-c': () => {
         window.__carrotApplyLineFormat?.('checklist');
+        return true;
+      },
+      'Mod-Shift-i': () => {
+        window.__carrotInsertImage?.();
         return true;
       },
     };
@@ -159,6 +223,148 @@ const CarrotSearchHighlight = Extension.create({
   },
 });
 
+const CarrotImage = Node.create({
+  name: 'image',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  selectable: true,
+  markdownTokenName: 'image',
+
+  addAttributes() {
+    return {
+      src: { default: '' },
+      alt: { default: '' },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+        getAttrs: (el) => ({
+          src: el.getAttribute('data-carrot-src') || el.getAttribute('src') || '',
+          alt: el.getAttribute('alt') || '',
+        }),
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'img',
+      {
+        src: HTMLAttributes.src || '',
+        'data-carrot-src': HTMLAttributes.src || '',
+        alt: HTMLAttributes.alt || '',
+        class: 'carrot-inline-img',
+      },
+    ];
+  },
+
+  renderMarkdown: (node) => {
+    const src = node?.attrs?.src || '';
+    const alt = (node?.attrs?.alt || '').replace(/[\[\]]/g, '');
+    return `![${alt}](${src})`;
+  },
+
+  parseMarkdown: (token) => ({
+    type: 'image',
+    attrs: {
+      src: token?.href || '',
+      alt: token?.text || '',
+    },
+  }),
+
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const wrap = document.createElement('figure');
+      wrap.className = 'carrot-image-wrap';
+      wrap.contentEditable = 'false';
+
+      const img = document.createElement('img');
+      img.className = 'carrot-inline-img';
+      img.alt = node.attrs.alt || 'Image';
+      img.draggable = false;
+
+      const rawSrc = node.attrs.src || '';
+      img.setAttribute('data-carrot-src', rawSrc);
+
+      const applySrc = (srcVal) => {
+        if (!srcVal) return;
+        if (srcVal.startsWith('data:') || srcVal.startsWith('blob:')) {
+          img.src = srcVal;
+          return;
+        }
+        if (typeof window.__carrotResolveImage === 'function') {
+          window.__carrotResolveImage(srcVal).then((resolved) => {
+            if (resolved) img.src = resolved;
+          });
+        } else {
+          img.src = srcVal;
+        }
+      };
+      applySrc(rawSrc);
+
+      img.title = 'Click to preview · Double-click to open full size';
+      img.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+      });
+      img.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.__carrotPreviewImage === 'function') {
+          window.__carrotPreviewImage(img.src, rawSrc, img.alt || rawSrc);
+        } else {
+          wrap.classList.toggle('is-expanded');
+        }
+      });
+      img.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.__carrotOpenImageExternal?.(rawSrc);
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'carrot-image-remove';
+      removeBtn.title = 'Remove image';
+      removeBtn.setAttribute('aria-label', 'Remove image');
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!editor.isEditable) return;
+        if (typeof getPos === 'function') {
+          const pos = getPos();
+          if (typeof pos === 'number') {
+            const tr = editor.state.tr.delete(pos, pos + node.nodeSize);
+            editor.view.dispatch(tr);
+            window.__carrotOnImageRemoved?.(rawSrc);
+          }
+        }
+      });
+
+      wrap.appendChild(img);
+      wrap.appendChild(removeBtn);
+
+      return {
+        dom: wrap,
+        update(updatedNode) {
+          if (updatedNode.type.name !== 'image') return false;
+          const nextSrc = updatedNode.attrs.src || '';
+          if (nextSrc !== img.getAttribute('data-carrot-src')) {
+            img.setAttribute('data-carrot-src', nextSrc);
+            applySrc(nextSrc);
+          }
+          img.alt = updatedNode.attrs.alt || 'Image';
+          return true;
+        },
+      };
+    };
+  },
+});
+
 export {
   Editor,
   Extension,
@@ -169,6 +375,7 @@ export {
   TaskItem,
   Placeholder,
   Markdown,
+  CarrotImage,
   CarrotShortcuts,
   CarrotInputRules,
   CarrotSearchHighlight,

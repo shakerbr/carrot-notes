@@ -370,6 +370,38 @@
                 </div>
                 <span class="shortcut">Ctrl+Shift+C</span>
               </div>
+              <div class="format-option" data-cmd="code">
+                <div class="format-opt-content">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="format-opt-icon">
+                    <polyline points="16 18 22 12 16 6"></polyline>
+                    <polyline points="8 6 2 12 8 18"></polyline>
+                  </svg>
+                  <span>Inline Code</span>
+                </div>
+                <span class="shortcut">Ctrl+E</span>
+              </div>
+              <div class="format-option" data-cmd="codeBlock">
+                <div class="format-opt-content">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="format-opt-icon">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <polyline points="9 10 7 12 9 14"></polyline>
+                    <polyline points="15 10 17 12 15 14"></polyline>
+                  </svg>
+                  <span>Code Block</span>
+                </div>
+                <span class="shortcut">Ctrl+Alt+C</span>
+              </div>
+              <div class="format-option" data-cmd="insertImage">
+                <div class="format-opt-content">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="format-opt-icon">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                  <span>Insert Image</span>
+                </div>
+                <span class="shortcut">Ctrl+Shift+I</span>
+              </div>
               <div class="menu-separator"></div>
               <div class="format-option" data-cmd="removeFormat">
                 <div class="format-opt-content">
@@ -621,8 +653,11 @@
         <button type="button" class="note-ctx-fmt-btn" data-ctx-format="strike" title="Strikethrough">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><path d="M16 6C16 6 14.5 4 12 4C9.5 4 8 5.5 8 7.5C8 9 9 10 11 10.5"></path><path d="M8 18C8 18 9.5 20 12 20C14.5 20 16 18.5 16 16.5C16 15.5 15.5 14.5 14 14"></path></svg>
         </button>
-        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="code" title="Inline Code">
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="code" title="Inline Code (Ctrl+E)">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        </button>
+        <button type="button" class="note-ctx-fmt-btn" data-ctx-format="codeBlock" title="Code Block (Ctrl+Alt+C)">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><polyline points="9 10 7 12 9 14"></polyline><polyline points="15 10 17 12 15 14"></polyline></svg>
         </button>
         <button type="button" class="note-ctx-fmt-btn" data-ctx-format="taskList" title="Checklist">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>

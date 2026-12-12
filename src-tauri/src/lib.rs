@@ -13,7 +13,9 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
+pub mod attachments;
 pub mod portability;
+mod snapshots;
 mod webdav;
 
 // Helper to get the notes path in the user's config folder
@@ -174,16 +176,21 @@ fn remove_root_md_files_for_id(target_dir: &Path, id: &str) -> Result<(), String
         Err(_) => return Ok(()),
     };
 
+    let bundle_suffix_double = format!("__{}", id);
+    let bundle_suffix_bracket = format!("[{}]", id);
     for entry in entries.flatten() {
         let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        if extract_note_id_from_md_filename(name).as_deref() == Some(id) {
-            fs::remove_file(&path).ok();
+        if path.is_file() {
+            if extract_note_id_from_md_filename(name).as_deref() == Some(id) {
+                fs::remove_file(&path).ok();
+            }
+        } else if path.is_dir()
+            && (name.ends_with(&bundle_suffix_double) || name.ends_with(&bundle_suffix_bracket))
+        {
+            fs::remove_dir_all(&path).ok();
         }
     }
 
@@ -304,12 +311,188 @@ fn load_notes(app_handle: tauri::AppHandle) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| e.to_string())
 }
 
+fn read_snapshot_config(app_handle: &tauri::AppHandle) -> snapshots::SnapshotConfig {
+    let mut cfg = snapshots::SnapshotConfig::default();
+    let Ok(path) = get_settings_path(app_handle) else {
+        return cfg;
+    };
+    let Ok(raw) = fs::read_to_string(path) else {
+        return cfg;
+    };
+    let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return cfg;
+    };
+    if let Some(obj) = parsed.get("localSnapshots").and_then(|v| v.as_object()) {
+        if let Some(enabled) = obj.get("enabled").and_then(|v| v.as_bool()) {
+            cfg.enabled = enabled;
+        }
+        if let Some(mins) = obj.get("intervalMinutes").and_then(|v| v.as_u64()) {
+            cfg.interval_secs = mins.clamp(1, 10080) * 60;
+        }
+        if let Some(max_c) = obj.get("maxCount").and_then(|v| v.as_u64()) {
+            cfg.max_count = (max_c as usize).clamp(1, 200);
+        }
+        if let Some(on_del) = obj.get("onDelete").and_then(|v| v.as_bool()) {
+            cfg.on_delete = on_del;
+        }
+    }
+    cfg
+}
+
 // Save notes to notes.json
 #[tauri::command]
 fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Result<(), String> {
     let path = get_notes_path(&app_handle)?;
+    let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        let cfg = read_snapshot_config(&app_handle);
+        let _ = snapshots::maybe_auto_snapshot_with_config(
+            &config_dir,
+            previous_json.as_deref(),
+            &notes_json,
+            cfg,
+        );
+        // Prune after snapshot creation so pre-delete safety snapshots retain their images
+        let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
+    }
     let _ = update_tray_menu(&app_handle, &notes_json);
+    Ok(())
+}
+
+#[tauri::command]
+fn list_local_snapshots(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let list = snapshots::list_snapshots(&config_dir)?;
+    serde_json::to_string(&list).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn create_local_snapshot(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let notes_path = get_notes_path(&app_handle)?;
+    let current = if notes_path.exists() {
+        fs::read_to_string(&notes_path).map_err(|e| e.to_string())?
+    } else {
+        "[]".to_string()
+    };
+    let meta = snapshots::create_manual_snapshot(&config_dir, &current)?;
+    serde_json::to_string(&meta).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn restore_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let snapshot_json = snapshots::read_snapshot(&config_dir, &filename)?;
+    let notes_path = get_notes_path(&app_handle)?;
+
+    // Take a pre-restore safety snapshot of the current notes so rollback is itself undoable
+    if notes_path.exists() {
+        if let Ok(current) = fs::read_to_string(&notes_path) {
+            if current != snapshot_json {
+                let _ = snapshots::create_manual_snapshot(&config_dir, &current);
+            }
+        }
+    }
+
+    fs::write(&notes_path, &snapshot_json).map_err(|e| e.to_string())?;
+    let _ = update_tray_menu(&app_handle, &snapshot_json);
+    let _ = app_handle.emit("notes-changed", ());
+    Ok(snapshot_json)
+}
+
+#[tauri::command]
+fn save_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+    base64_data: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::save_attachment(&config_dir, &note_id, &filename, &base64_data)
+}
+
+#[tauri::command]
+fn read_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::read_attachment_data_url(&config_dir, &note_id, &filename)
+}
+
+#[tauri::command]
+fn delete_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<(), String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::delete_attachment(&config_dir, &note_id, &filename)
+}
+
+#[tauri::command]
+fn save_note_attachment_from_path(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    file_path: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let (filename, data_url, alt) =
+        attachments::save_attachment_from_path(&config_dir, &note_id, Path::new(&file_path))?;
+    Ok(serde_json::json!({
+        "filename": filename,
+        "dataUrl": data_url,
+        "alt": alt,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+async fn pick_and_save_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+) -> Result<String, String> {
+    let app_clone = app_handle.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app_clone
+            .dialog()
+            .file()
+            .set_title("Insert Image")
+            .add_filter("Images", &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("Dialog task failed: {}", e))?;
+
+    let Some(file_path) = picked else {
+        return Ok(serde_json::json!({ "cancelled": true }).to_string());
+    };
+    let src = file_path
+        .into_path()
+        .map_err(|e| format!("Invalid image path: {}", e))?;
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let (filename, data_url, alt) =
+        attachments::save_attachment_from_path(&config_dir, &note_id, &src)?;
+    Ok(serde_json::json!({
+        "cancelled": false,
+        "filename": filename,
+        "dataUrl": data_url,
+        "alt": alt,
+    })
+    .to_string())
+}
+
+#[tauri::command]
+fn delete_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<(), String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    snapshots::delete_snapshot(&config_dir, &filename)?;
+    if let Ok(notes_path) = get_notes_path(&app_handle) {
+        if let Ok(notes_json) = fs::read_to_string(&notes_path) {
+            let _ = attachments::prune_unused_attachments(&config_dir, &notes_json);
+        }
+    }
     Ok(())
 }
 
@@ -435,7 +618,11 @@ fn notes_json_for_sync(notes_json: &str) -> Result<String, String> {
 
 // Sync notes to local folder (temporary notes are excluded; deleted notes move to deleted/)
 #[tauri::command]
-fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), String> {
+fn sync_to_local_directory(
+    app_handle: tauri::AppHandle,
+    dir_path: String,
+    notes_json: String,
+) -> Result<(), String> {
     if dir_path.trim().is_empty() {
         return Err("Directory path is empty".to_string());
     }
@@ -462,6 +649,8 @@ fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), S
     fs::write(&backup_path, &notes_json)
         .map_err(|e| format!("Failed to write master backup file: {}", e))?;
 
+    let config_dir = app_handle.path().app_config_dir().ok();
+
     for note in &new_notes {
         let id = note.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
         let title = note
@@ -470,11 +659,45 @@ fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), S
             .unwrap_or("Untitled Note");
         let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
 
-        let filename = note_md_filename(title, id);
-        let file_path = target_dir.join(&filename);
+        let referenced = attachments::extract_referenced_attachments(content);
+        let att_files: Vec<String> = config_dir
+            .as_deref()
+            .map(|cfg| {
+                attachments::list_note_attachments(cfg, id)
+                    .into_iter()
+                    .filter(|f| referenced.contains(f))
+                    .collect()
+            })
+            .unwrap_or_default();
+
         remove_root_md_files_for_id(&target_dir, id)?;
-        fs::write(file_path, content)
-            .map_err(|e| format!("Failed to write markdown note: {}", e))?;
+
+        if !att_files.is_empty() {
+            let safe_title = {
+                let s = sanitize_filename(title);
+                if s.is_empty() { "Untitled Note".to_string() } else { s }
+            };
+            let bundle_dir = target_dir.join(format!("{}__{}", safe_title, id));
+            fs::create_dir_all(&bundle_dir)
+                .map_err(|e| format!("Failed to create note bundle folder: {}", e))?;
+            fs::write(bundle_dir.join("note.md"), content)
+                .map_err(|e| format!("Failed to write bundled markdown note: {}", e))?;
+            if let Some(cfg) = config_dir.as_deref() {
+                if let Ok(src_att) = attachments::note_attachments_dir(cfg, id) {
+                    for att_name in &att_files {
+                        let src_file = src_att.join(att_name);
+                        if src_file.is_file() {
+                            let _ = fs::copy(&src_file, bundle_dir.join(att_name));
+                        }
+                    }
+                }
+            }
+        } else {
+            let filename = note_md_filename(title, id);
+            let file_path = target_dir.join(&filename);
+            fs::write(file_path, content)
+                .map_err(|e| format!("Failed to write markdown note: {}", e))?;
+        }
     }
 
     Ok(())
@@ -693,11 +916,15 @@ fn restore_note_from_sync(dir_path: String, note_id: String, source: String) -> 
 
 #[tauri::command]
 async fn restore_note_from_cloud(
+    app_handle: tauri::AppHandle,
     endpoint: String,
     token: String,
     note_id: String,
 ) -> Result<String, String> {
-    let backup_notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    let mut backup_notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::extract_and_strip_embedded_attachments(&config_dir, &mut backup_notes);
+    }
     let note = backup_notes
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
@@ -708,12 +935,16 @@ async fn restore_note_from_cloud(
 
 #[tauri::command]
 async fn restore_note_from_webdav(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
     note_id: String,
 ) -> Result<String, String> {
-    let backup_notes = webdav::pull_notes(&url, &username, &password).await?;
+    let config_dir = app_handle.path().app_config_dir().ok();
+    let backup_notes =
+        webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
+            .await?;
     let note = backup_notes
         .into_iter()
         .find(|note| note.get("id").and_then(|v| v.as_str()) == Some(note_id.as_str()))
@@ -782,6 +1013,9 @@ fn remove_all_local_sync(dir_path: String) -> Result<String, String> {
             if path.is_file() && path.extension().and_then(|ext| ext.to_str()) == Some("md") {
                 fs::remove_file(&path).map_err(|e| e.to_string())?;
                 removed += 1;
+            } else if path.is_dir() && path.join("note.md").is_file() {
+                fs::remove_dir_all(&path).map_err(|e| e.to_string())?;
+                removed += 1;
             }
         }
     }
@@ -835,8 +1069,12 @@ async fn clean_cloud_sync_trash(endpoint: String, token: String) -> Result<Strin
 }
 
 #[tauri::command]
-async fn remove_all_cloud_sync(endpoint: String, token: String) -> Result<String, String> {
-    sync_notes_to_cloud(endpoint, token, "[]".to_string()).await?;
+async fn remove_all_cloud_sync(
+    app_handle: tauri::AppHandle,
+    endpoint: String,
+    token: String,
+) -> Result<String, String> {
+    sync_notes_to_cloud(app_handle, endpoint, token, "[]".to_string()).await?;
     Ok("All notes removed from cloud sync".to_string())
 }
 
@@ -1338,8 +1576,15 @@ async fn test_cloud_sync_connection(endpoint: String, token: String) -> Result<S
 }
 
 #[tauri::command]
-async fn cloud_pull_notes(endpoint: String, token: String) -> Result<String, String> {
-    let notes = fetch_cloud_sync_notes(endpoint, token).await?;
+async fn cloud_pull_notes(
+    app_handle: tauri::AppHandle,
+    endpoint: String,
+    token: String,
+) -> Result<String, String> {
+    let mut notes = fetch_cloud_sync_notes(endpoint, token).await?;
+    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::extract_and_strip_embedded_attachments(&config_dir, &mut notes);
+    }
     serde_json::to_string(&notes).map_err(|e| e.to_string())
 }
 
@@ -1354,27 +1599,41 @@ async fn webdav_test_connection(
 
 #[tauri::command]
 async fn webdav_pull_notes(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
 ) -> Result<String, String> {
-    let notes = webdav::pull_notes(&url, &username, &password).await?;
+    let config_dir = app_handle.path().app_config_dir().ok();
+    let notes =
+        webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
+            .await?;
     serde_json::to_string(&notes).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn webdav_push_notes(
+    app_handle: tauri::AppHandle,
     url: String,
     username: String,
     password: String,
     notes_json: String,
 ) -> Result<String, String> {
     let filtered = notes_json_for_sync(&notes_json)?;
-    webdav::push_notes(&url, &username, &password, &filtered).await
+    let config_dir = app_handle.path().app_config_dir().ok();
+    webdav::push_notes_with_attachments(
+        &url,
+        &username,
+        &password,
+        &filtered,
+        config_dir.as_deref(),
+    )
+    .await
 }
 
 #[tauri::command]
 async fn sync_notes_to_cloud(
+    app_handle: tauri::AppHandle,
     endpoint: String,
     token: String,
     notes_json: String,
@@ -1382,13 +1641,18 @@ async fn sync_notes_to_cloud(
     if endpoint.trim().is_empty() {
         return Err("Cloud endpoint URL is empty".to_string());
     }
-    let notes_json = notes_json_for_sync(&notes_json)?;
+    let filtered = notes_json_for_sync(&notes_json)?;
+    let payload = if let Ok(config_dir) = app_handle.path().app_config_dir() {
+        attachments::embed_referenced_attachments_in_notes_json(&config_dir, &filtered)?
+    } else {
+        filtered
+    };
     let client = build_cloud_http_client()?;
     let request = apply_cloud_auth(
         client
             .post(&endpoint)
             .header("Content-Type", "application/json")
-            .body(notes_json),
+            .body(payload),
         &token,
     );
     let res = request.send().await.map_err(|e| e.to_string())?;
@@ -2002,6 +2266,7 @@ async fn install_update(
                     .spawn()
             } else {
                 std::process::Command::new(&installer_path)
+                    .args(["/P", "/UPDATE"])
                     .stdin(std::process::Stdio::null())
                     .stdout(std::process::Stdio::null())
                     .stderr(std::process::Stdio::null())
@@ -2152,16 +2417,7 @@ async fn pick_sync_directory(
     }
 }
 
-#[tauri::command]
-fn open_external_url(url: String) -> Result<(), String> {
-    let trimmed = url.trim();
-    if !(trimmed.starts_with("https://")
-        || trimmed.starts_with("http://")
-        || trimmed.starts_with("mailto:"))
-    {
-        return Err("Unsupported URL scheme".to_string());
-    }
-
+fn open_target_in_os(target: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         let try_spawn = |program: &str, args: &[&str]| -> Result<(), std::io::Error> {
@@ -2177,21 +2433,21 @@ fn open_external_url(url: String) -> Result<(), String> {
             cmd.spawn().map(|_| ())
         };
 
-        try_spawn("gio", &["open", trimmed])
-            .or_else(|_| try_spawn("xdg-open", &[trimmed]))
-            .map_err(|e| format!("Failed to open URL: {}", e))
+        try_spawn("gio", &["open", target])
+            .or_else(|_| try_spawn("xdg-open", &[target]))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
 
     #[cfg(target_os = "macos")]
     {
         std::process::Command::new("open")
-            .arg(trimmed)
+            .arg(target)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("Failed to open URL: {}", e))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
 
     #[cfg(target_os = "windows")]
@@ -2199,15 +2455,67 @@ fn open_external_url(url: String) -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         std::process::Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
+            .args(["/C", "start", "", target])
             .creation_flags(CREATE_NO_WINDOW)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("Failed to open URL: {}", e))
+            .map_err(|e| format!("Failed to open target: {}", e))
     }
+}
+
+#[tauri::command]
+fn open_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<(), String> {
+    if !attachments::is_valid_attachment_filename(&filename) {
+        return Err("Invalid attachment filename".to_string());
+    }
+    let safe_id = attachments::sanitize_note_id(&note_id)?;
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let path = attachments::note_attachments_dir(&config_dir, &note_id)?.join(&filename);
+    if !path.is_file() {
+        return Err("Attachment file not found".to_string());
+    }
+    // Copy into a world-readable temp preview folder so sandboxed/Snap/Flatpak
+    // image viewers (which block ~/.config/ dot-directories) can open it cleanly.
+    let preview_dir = std::env::temp_dir().join("carrotnotes-preview");
+    fs::create_dir_all(&preview_dir)
+        .map_err(|e| format!("Failed to create preview dir: {}", e))?;
+    let preview_path = preview_dir.join(format!("{}_{}", safe_id, filename));
+    fs::copy(&path, &preview_path)
+        .map_err(|e| format!("Failed to prepare image preview: {}", e))?;
+    open_target_in_os(&preview_path.to_string_lossy())
+}
+
+#[tauri::command]
+fn focus_open_note_windows(app_handle: tauri::AppHandle) -> Result<usize, String> {
+    let mut focused = 0usize;
+    for (label, win) in app_handle.webview_windows() {
+        if label.starts_with("note_") {
+            win.unminimize().ok();
+            win.show().ok();
+            win.set_focus().ok();
+            focused += 1;
+        }
+    }
+    Ok(focused)
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://")
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("mailto:"))
+    {
+        return Err("Unsupported URL scheme".to_string());
+    }
+    open_target_in_os(trimmed)
 }
 
 fn register_global_shortcut_inner(
@@ -2247,6 +2555,11 @@ fn register_global_shortcut_inner(
                     focus_main_window(app);
                 }
             }
+        } else if action_owned == "command_palette" {
+            focus_main_window(app);
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.emit("open-command-palette", ());
+            }
         } else if let Some(window) = app.get_webview_window("main") {
             let _ = window.emit("create-note", ());
         }
@@ -2265,6 +2578,51 @@ fn register_global_shortcut_inner(
 fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
     focus_main_window(&app_handle);
     Ok(())
+}
+
+#[tauri::command]
+fn hide_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app_handle.get_webview_window("main") {
+        let _ = window.hide();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn close_all_note_windows(app_handle: tauri::AppHandle) -> Result<usize, String> {
+    let mut closed = 0usize;
+    for (label, window) in app_handle.webview_windows() {
+        if label.starts_with("note_") {
+            let _ = window.close();
+            closed += 1;
+        }
+    }
+    if let Ok(path) = get_notes_path(&app_handle) {
+        if let Ok(raw) = fs::read_to_string(&path) {
+            if let Ok(mut notes) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) {
+                for note in &mut notes {
+                    if let Some(obj) = note.as_object_mut() {
+                        obj.insert("isOpen".to_string(), serde_json::Value::Bool(false));
+                    }
+                }
+                if let Ok(updated) = serde_json::to_string(&notes) {
+                    let _ = fs::write(&path, &updated);
+                }
+            }
+        }
+    }
+    let _ = app_handle.emit("notes-changed", ());
+    Ok(closed)
+}
+
+#[tauri::command]
+fn quit_app(app_handle: tauri::AppHandle) {
+    app_handle.exit(0);
+}
+
+#[tauri::command]
+fn restart_app(app_handle: tauri::AppHandle) {
+    app_handle.restart();
 }
 
 #[tauri::command]
@@ -2330,7 +2688,12 @@ async fn export_notes_zip(app: tauri::AppHandle, notes_json: String) -> Result<S
         .into_path()
         .map_err(|e| format!("Invalid destination path: {}", e))?;
 
-    let count = portability::write_notes_zip(&notes_json, &dest)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let count = portability::write_notes_zip_with_attachments(
+        &notes_json,
+        &dest,
+        config_dir.as_deref(),
+    )?;
     Ok(serde_json::json!({
         "cancelled": false,
         "path": dest.to_string_lossy(),
@@ -2360,7 +2723,9 @@ async fn import_notes_zip(app: tauri::AppHandle) -> Result<String, String> {
         .into_path()
         .map_err(|e| format!("Invalid zip path: {}", e))?;
 
-    let (kind, notes) = portability::read_notes_zip(&src)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let (kind, notes) =
+        portability::read_notes_zip_with_attachments(&src, config_dir.as_deref())?;
     Ok(serde_json::json!({
         "cancelled": false,
         "path": src.to_string_lossy(),
@@ -2393,7 +2758,12 @@ async fn export_markdown_folder(
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let (count, created_dir) = portability::write_markdown_folder(&notes_json, &parent_dir)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let (count, created_dir) = portability::write_markdown_folder_with_attachments(
+        &notes_json,
+        &parent_dir,
+        config_dir.as_deref(),
+    )?;
     Ok(serde_json::json!({
         "cancelled": false,
         "dir": created_dir.to_string_lossy(),
@@ -2422,7 +2792,8 @@ async fn import_markdown_folder(app: tauri::AppHandle) -> Result<String, String>
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let notes = portability::read_markdown_folder(&dir)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let notes = portability::read_markdown_folder_with_attachments(&dir, config_dir.as_deref())?;
     Ok(serde_json::json!({
         "cancelled": false,
         "dir": dir.to_string_lossy(),
@@ -2599,6 +2970,10 @@ pub fn run() {
             get_autostart_enabled,
             set_autostart_enabled,
             open_dashboard,
+            hide_dashboard,
+            close_all_note_windows,
+            quit_app,
+            restart_app,
             apply_global_shortcut,
             get_app_info,
             get_platform_info,
@@ -2635,6 +3010,17 @@ pub fn run() {
             import_notes_zip,
             export_markdown_folder,
             import_markdown_folder,
+            list_local_snapshots,
+            create_local_snapshot,
+            restore_local_snapshot,
+            delete_local_snapshot,
+            save_note_attachment,
+            read_note_attachment,
+            delete_note_attachment,
+            save_note_attachment_from_path,
+            pick_and_save_note_attachment,
+            open_note_attachment,
+            focus_open_note_windows,
             send_reminder_notification
         ])
         .run(tauri::generate_context!())
