@@ -60,6 +60,9 @@ jobs:
       - name: Run frontend JS unit tests
         run: npm run test:js
 
+      - name: Verify release, docs & website media sync
+        run: npm run check:release
+
       - name: Cargo clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 

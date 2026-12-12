@@ -12,6 +12,7 @@
     "tauri": "tauri",
     "build:vendor": "node scripts/build-vendor.mjs && node scripts/bundle-fonts.mjs",
     "test:js": "node --test scripts/tests/*.test.mjs",
+    "check:release": "node scripts/verify-release-sync.mjs",
     "dev": "tauri dev",
     "build": "tauri build",
     "postinstall": "npm run build:vendor"
