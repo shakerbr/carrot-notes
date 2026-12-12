@@ -1,5 +1,6 @@
 import { invoke, listen, appWindow, state } from './dashboard/state.js';
 import { setupWindowResizeHandles } from './shared/window-resize.js';
+import { initPointerScroll } from './shared/pointer-scroll.js';
 import {
   applyPlatformLabelsToDOM,
   formatInAppShortcut,
@@ -41,6 +42,9 @@ import {
   importNotesZip,
   exportMarkdownFolder,
   importMarkdownFolder,
+  loadLocalSnapshots,
+  createLocalSnapshotNow,
+  initSnapshotsListDelegation,
 } from './dashboard/sync.js';
 import { startReminderScheduler } from './dashboard/reminders.js';
 import {
@@ -49,6 +53,7 @@ import {
 } from './dashboard/shortcuts.js';
 import { initAboutTab } from './dashboard/updates.js';
 import { initDashboardContextMenu } from './dashboard/context-menu.js';
+import { initCommandPalette } from './dashboard/command-palette.js';
 
 function switchTab(tabId) {
   document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
@@ -188,6 +193,21 @@ function wireDashboardEvents() {
   document.getElementById('import-zip-btn')?.addEventListener('click', () => importNotesZip());
   document.getElementById('export-md-folder-btn')?.addEventListener('click', () => exportMarkdownFolder());
   document.getElementById('import-md-folder-btn')?.addEventListener('click', () => importMarkdownFolder());
+  document.getElementById('create-snapshot-btn')?.addEventListener('click', () => createLocalSnapshotNow());
+  document.getElementById('refresh-snapshots-btn')?.addEventListener('click', () => loadLocalSnapshots());
+  ['snapshots-auto-toggle', 'snapshots-interval-select', 'snapshots-max-select', 'snapshots-on-delete-toggle'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      if (id === 'snapshots-auto-toggle') {
+        const autoOptionsEl = document.getElementById('snapshots-auto-options');
+        const toggleEl = document.getElementById('snapshots-auto-toggle');
+        if (autoOptionsEl && toggleEl) {
+          autoOptionsEl.style.display = toggleEl.checked ? '' : 'none';
+        }
+      }
+      saveSettings();
+    });
+  });
+  initSnapshotsListDelegation();
   initRestoreListDelegation();
 
   // Custom fonts, sizes, and colors
@@ -217,17 +237,50 @@ function initDashboard() {
     });
     setupWindowResizeHandles(appWindow);
   }
+  initPointerScroll();
 
   loadSettings().then(() => {
     loadAllNotes(true);
+    setTimeout(() => loadLocalSnapshots(), 250);
     setTimeout(() => startReminderScheduler(), 400);
     setTimeout(() => autoTestEnabledSyncProviders(), 600);
+  });
+
+  const commandPalette = initCommandPalette({
+    switchTab,
+    createNewNote,
+    toggleDashboardAlwaysOnTop,
+    createLocalSnapshotNow,
+    syncLocalNow,
+    syncAllNow: () => {
+      if (state.settings.localSync?.enabled) syncLocalNow();
+      if (state.settings.webdavSync?.enabled) syncWebdavNow();
+      if (state.settings.cloudSync?.enabled) syncCloudNow();
+    },
+    toggleTheme: () => {
+      const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+      document.querySelector(`.theme-segment[data-theme="${next}"]`)?.click();
+    },
+    toggleReadOnlyMode: () => {
+      const el = document.getElementById('read-only-mode-toggle');
+      if (el) {
+        el.checked = !el.checked;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    },
+    exportNotesZip,
+    importNotesZip,
+    exportMarkdownFolder,
+    importMarkdownFolder,
+    openShortcutsModal,
+    checkForUpdates: () => document.getElementById('check-updates-btn')?.click(),
   });
 
   if (listen) {
     listen('notes-changed', () => loadAllNotes(false));
     listen('create-note', () => createNewNote());
     listen('settings-changed', () => loadSettings());
+    listen('open-command-palette', () => commandPalette.open());
   }
 }
 

@@ -473,6 +473,84 @@
         <div id="portability-status" class="sync-status">Status: Standby</div>
       </div>
 
+      <!-- Local Auto-Save Snapshots -->
+      <div class="settings-card">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; margin-right: 6px;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Local Snapshots</span>
+          <span id="snapshots-count-badge" class="sync-health-badge" style="margin-left: auto;">0 saved</span>
+        </div>
+
+        <p class="restore-hint">Rolling local backups of your notes for 1-click rollback. Your current notes are always saved first before restoring.</p>
+
+        <div class="snapshot-auto-settings">
+          <div class="toggle-container snapshot-toggle-container">
+            <span class="toggle-label">Auto-save snapshots</span>
+            <label class="switch">
+              <input type="checkbox" id="snapshots-auto-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="snapshot-auto-grid" id="snapshots-auto-options">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="snapshots-interval-select">INTERVAL</label>
+              <select id="snapshots-interval-select">
+                <option value="5">Every 5 min</option>
+                <option value="15">Every 15 min</option>
+                <option value="30">Every 30 min</option>
+                <option value="60">Every 1 hour</option>
+                <option value="360">Every 6 hours</option>
+                <option value="720">Every 12 hours</option>
+                <option value="1440">Every 1 day</option>
+                <option value="10080">Every 1 week</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="snapshots-max-select">KEEP MAX</label>
+              <select id="snapshots-max-select">
+                <option value="10">10 snapshots</option>
+                <option value="25" selected>25 snapshots</option>
+                <option value="50">50 snapshots</option>
+                <option value="100">100 snapshots</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-container snapshot-toggle-container snapshot-toggle-divider">
+            <span class="toggle-label">Snapshot before deleting a note</span>
+            <label class="switch">
+              <input type="checkbox" id="snapshots-on-delete-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="portability-grid" style="margin-bottom: 10px;">
+          <button type="button" id="create-snapshot-btn" class="btn-action-primary">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span>Snapshot Now</span>
+          </button>
+          <button type="button" id="refresh-snapshots-btn" class="btn-action-secondary">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div id="snapshots-list" class="restore-list">
+          <div class="restore-empty">No local snapshots yet. Click Snapshot Now or edit a note to start history.</div>
+        </div>
+        <div id="snapshots-status" class="sync-status">Status: Standby</div>
+      </div>
+
       <!-- Restore from Sync -->
       <div class="settings-card">
         <div class="section-title">
@@ -669,6 +747,7 @@
             <select id="global-shortcut-action">
               <option value="create_note">Create New Note</option>
               <option value="toggle_dashboard">Toggle Dashboard</option>
+              <option value="command_palette">Open Command Palette (Quick Search)</option>
             </select>
           </div>
           <div id="global-shortcut-status" class="global-shortcut-status"></div>
@@ -1106,6 +1185,7 @@
         <div class="shortcuts-modal-body">
           <div class="shortcuts-group">
             <div class="shortcuts-group-title">Dashboard &amp; Global</div>
+            <div class="shortcut-row"><span>Command palette (quick search)</span><kbd data-platform-shortcut="Ctrl+K">Ctrl+K</kbd></div>
             <div class="shortcut-row"><span>Search notes</span><kbd data-platform-shortcut="Ctrl+F">Ctrl+F</kbd></div>
             <div class="shortcut-row"><span>Keyboard shortcuts</span><kbd>?</kbd></div>
             <div class="shortcut-row"><span>Global hotkey</span><kbd id="shortcuts-global-display">Not enabled</kbd></div>
@@ -1122,8 +1202,40 @@
             <div class="shortcuts-group-title">Formatting</div>
             <div class="shortcut-row"><span>Bold / Italic / Underline</span><kbd data-platform-shortcut="Ctrl+B / I / U">Ctrl+B / I / U</kbd></div>
             <div class="shortcut-row"><span>Strikethrough / Highlight</span><kbd data-platform-shortcut="Ctrl+Shift+X / H">Ctrl+Shift+X / H</kbd></div>
-            <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+9 / 8 / 7">Ctrl+Shift+9 / 8 / 7</kbd></div>
+            <div class="shortcut-row"><span>Inline code / Code block</span><kbd data-platform-shortcut="Ctrl+E / Ctrl+Alt+C">Ctrl+E / Ctrl+Alt+C</kbd></div>
+            <div class="shortcut-row"><span>Checklist / Bullet / Numbered</span><kbd data-platform-shortcut="Ctrl+Shift+C / L / O">Ctrl+Shift+C / L / O</kbd></div>
+            <div class="shortcut-row"><span>Insert image</span><kbd data-platform-shortcut="Ctrl+Shift+I">Ctrl+Shift+I</kbd></div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Command Palette (Ctrl+K / Global Quick-Search) -->
+    <div id="command-palette-overlay" class="custom-dialog-overlay cp-overlay" style="display: none;">
+      <div class="custom-dialog-box cp-box" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <div class="cp-input-row">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span id="cp-mode-badge" class="cp-mode-badge" style="display: none;"></span>
+          <input id="command-palette-input" class="cp-input" type="text" placeholder="Search notes, tags, or actions..." autocomplete="off" spellcheck="false" />
+          <kbd class="cp-esc-hint">Esc</kbd>
+        </div>
+        <div class="cp-scope-bar" id="cp-scope-bar">
+          <button type="button" class="cp-scope-chip" data-cp-prefix="">All</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix=">"><code>&gt;</code> Actions</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="@"><code>@</code> Titles</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="/"><code>/</code> Content</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="#"><code>#</code> Tags</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="*"><code>*</code> Pinned</button>
+          <button type="button" class="cp-scope-chip" data-cp-prefix="~"><code>~</code> Archived</button>
+        </div>
+        <div id="command-palette-list" class="cp-list"></div>
+        <div class="cp-footer">
+          <span>↑↓ Navigate</span>
+          <span>↵ Open</span>
+          <span># Filter tag</span>
         </div>
       </div>
     </div>

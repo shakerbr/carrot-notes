@@ -62,6 +62,12 @@
         mode: "manual",
         interval: 60
       },
+      localSnapshots: {
+        enabled: true,
+        intervalMinutes: 5,
+        maxCount: 25,
+        onDelete: true
+      },
       cloudSync: {
         enabled: false,
         endpoint: "",
@@ -95,6 +101,57 @@
         appWindow2.startResizeDragging(direction).catch(console.error);
       });
     });
+  }
+
+  // src/js/shared/pointer-scroll.js
+  function findScrollableAncestor(startNode, dy, dx) {
+    let el = startNode && startNode.nodeType === 1 ? startNode : startNode?.parentElement;
+    while (el && el !== document.documentElement && el !== document.body) {
+      const style = window.getComputedStyle(el);
+      const canScrollY = dy !== 0 && (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") && el.scrollHeight > el.clientHeight + 1;
+      const canScrollX = dx !== 0 && (style.overflowX === "auto" || style.overflowX === "scroll" || style.overflowX === "overlay") && el.scrollWidth > el.clientWidth + 1;
+      if (canScrollY || canScrollX) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function normalizeWheelDelta(delta, deltaMode, pageSize) {
+    if (deltaMode === 1) return delta * 32;
+    if (deltaMode === 2) return delta * pageSize;
+    return delta;
+  }
+  function initPointerScroll() {
+    let lastPointerX = null;
+    let lastPointerY = null;
+    const trackPointer = (e) => {
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    };
+    document.addEventListener("pointermove", trackPointer, { passive: true, capture: true });
+    document.addEventListener("mousemove", trackPointer, { passive: true, capture: true });
+    document.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.defaultPrevented || e.ctrlKey) return;
+        if (e.deltaY === 0 && e.deltaX === 0) return;
+        const x = lastPointerX !== null ? lastPointerX : e.clientX;
+        const y = lastPointerY !== null ? lastPointerY : e.clientY;
+        if (typeof x !== "number" || typeof y !== "number") return;
+        const hoveredEl = document.elementFromPoint(x, y);
+        if (!hoveredEl) return;
+        const hoveredScroller = findScrollableAncestor(hoveredEl, e.deltaY, e.deltaX);
+        if (!hoveredScroller) return;
+        const targetScroller = findScrollableAncestor(e.target, e.deltaY, e.deltaX);
+        if (hoveredScroller === targetScroller) return;
+        const dy = normalizeWheelDelta(e.deltaY, e.deltaMode, hoveredScroller.clientHeight || 400);
+        const dx = normalizeWheelDelta(e.deltaX, e.deltaMode, hoveredScroller.clientWidth || 400);
+        e.preventDefault();
+        hoveredScroller.scrollBy({ top: dy, left: dx, behavior: "instant" });
+      },
+      { passive: false }
+    );
   }
 
   // src/js/shared/platform.js
@@ -2378,6 +2435,123 @@ ${tagsText}`.toLowerCase();
       await showCustomAlert(String(err), "Import Failed");
     }
   }
+  function setSnapshotsStatus(message, color = "") {
+    const statusEl = document.getElementById("snapshots-status");
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.style.color = color;
+  }
+  function formatSnapshotTime(ms) {
+    if (!ms) return "Unknown time";
+    const d = new Date(ms);
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1e3));
+    let rel = "";
+    if (diffSec < 60) rel = "just now";
+    else if (diffSec < 3600) rel = `${Math.floor(diffSec / 60)}m ago`;
+    else if (diffSec < 86400) rel = `${Math.floor(diffSec / 3600)}h ago`;
+    else rel = `${Math.floor(diffSec / 86400)}d ago`;
+    return `${d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} (${rel})`;
+  }
+  function formatSnapshotBytes(bytes) {
+    if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  async function loadLocalSnapshots() {
+    const listEl = document.getElementById("snapshots-list");
+    const badgeEl = document.getElementById("snapshots-count-badge");
+    if (!listEl) return;
+    if (!invoke) {
+      listEl.innerHTML = '<div class="restore-empty">Local snapshots are only available in the desktop app.</div>';
+      return;
+    }
+    try {
+      const raw = await invoke("list_local_snapshots");
+      const items = JSON.parse(raw || "[]");
+      if (badgeEl) {
+        badgeEl.textContent = `${items.length} saved`;
+      }
+      if (!items.length) {
+        listEl.innerHTML = '<div class="restore-empty">No local snapshots yet. Click Snapshot Now or edit a note to start history.</div>';
+        return;
+      }
+      listEl.innerHTML = items.map((item) => {
+        const titles = Array.isArray(item.previewTitles) && item.previewTitles.length ? item.previewTitles.join(", ") : "Empty notes list";
+        const meta = `${item.noteCount} note${item.noteCount === 1 ? "" : "s"} \xB7 ${formatSnapshotBytes(item.sizeBytes)} \xB7 ${titles}`;
+        return `
+          <div class="restore-item snapshot-item">
+            <div class="restore-item-info">
+              <div class="restore-item-title">${escapeHtml(formatSnapshotTime(item.createdAt))}</div>
+              <div class="restore-item-meta" title="${escapeHtml(titles)}">${escapeHtml(meta)}</div>
+            </div>
+            <div class="snapshot-item-actions">
+              <button type="button" class="btn-restore no-drag" data-snapshot-restore="${escapeHtml(item.filename)}">Restore</button>
+              <button type="button" class="btn-snapshot-delete no-drag" data-snapshot-delete="${escapeHtml(item.filename)}" title="Delete snapshot" aria-label="Delete snapshot">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    } catch (err) {
+      setSnapshotsStatus(`Status: Error - ${err}`, "#ff4d4d");
+    }
+  }
+  async function createLocalSnapshotNow() {
+    if (!invoke) {
+      setSnapshotsStatus("Status: Only available in the desktop app", "#ff4d4d");
+      return;
+    }
+    setSnapshotsStatus("Status: Creating snapshot...");
+    try {
+      await invoke("create_local_snapshot");
+      setSnapshotsStatus(`Status: Snapshot saved - ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`, "#3cd69e");
+      await loadLocalSnapshots();
+    } catch (err) {
+      setSnapshotsStatus(`Status: Error - ${err}`, "#ff4d4d");
+    }
+  }
+  function initSnapshotsListDelegation() {
+    const listEl = document.getElementById("snapshots-list");
+    if (!listEl) return;
+    listEl.addEventListener("click", async (e) => {
+      const restoreBtn = e.target.closest("button[data-snapshot-restore]");
+      if (restoreBtn) {
+        const filename = restoreBtn.getAttribute("data-snapshot-restore");
+        if (!filename || !invoke) return;
+        const ok = await showCustomConfirm(
+          "Restore this snapshot? Your current notes will be automatically saved as a new snapshot first so you can undo anytime.",
+          "Restore Local Snapshot"
+        );
+        if (!ok) return;
+        setSnapshotsStatus("Status: Restoring snapshot...");
+        try {
+          await invoke("restore_local_snapshot", { filename });
+          await loadAllNotes(false);
+          await loadLocalSnapshots();
+          setSnapshotsStatus(`Status: Restored snapshot - ${(/* @__PURE__ */ new Date()).toLocaleTimeString()}`, "#3cd69e");
+        } catch (err) {
+          setSnapshotsStatus(`Status: Restore failed - ${err}`, "#ff4d4d");
+          await showCustomAlert(String(err), "Restore Failed");
+        }
+        return;
+      }
+      const delBtn = e.target.closest("button[data-snapshot-delete]");
+      if (delBtn) {
+        const filename = delBtn.getAttribute("data-snapshot-delete");
+        if (!filename || !invoke) return;
+        try {
+          await invoke("delete_local_snapshot", { filename });
+          await loadLocalSnapshots();
+          setSnapshotsStatus("Status: Snapshot deleted");
+        } catch (err) {
+          setSnapshotsStatus(`Status: Delete failed - ${err}`, "#ff4d4d");
+        }
+      }
+    });
+  }
 
   // src/js/dashboard/settings.js
   async function loadSettings() {
@@ -2522,6 +2696,25 @@ ${tagsText}`.toLowerCase();
     document.getElementById("default-width").value = s.defaultSize.width;
     document.getElementById("default-height").value = s.defaultSize.height;
     rebuildUIFontSelects();
+    s.localSnapshots = {
+      enabled: true,
+      intervalMinutes: 5,
+      maxCount: 25,
+      onDelete: true,
+      ...s.localSnapshots || {}
+    };
+    const snapAutoEl = document.getElementById("snapshots-auto-toggle");
+    if (snapAutoEl) {
+      const autoEnabled = s.localSnapshots.enabled !== false;
+      snapAutoEl.checked = autoEnabled;
+      document.getElementById("snapshots-interval-select").value = String(s.localSnapshots.intervalMinutes || 5);
+      document.getElementById("snapshots-max-select").value = String(s.localSnapshots.maxCount || 25);
+      document.getElementById("snapshots-on-delete-toggle").checked = s.localSnapshots.onDelete !== false;
+      const autoOptionsEl = document.getElementById("snapshots-auto-options");
+      if (autoOptionsEl) {
+        autoOptionsEl.style.display = autoEnabled ? "" : "none";
+      }
+    }
     document.getElementById("local-sync-toggle").checked = s.localSync.enabled;
     document.getElementById("local-sync-dir").value = s.localSync.dir || "";
     document.getElementById("local-sync-mode").value = s.localSync.mode;
@@ -2665,6 +2858,15 @@ ${tagsText}`.toLowerCase();
       s.webdavSync.password = document.getElementById("webdav-sync-password").value;
       s.webdavSync.mode = document.getElementById("webdav-sync-mode").value;
       s.webdavSync.interval = parseInt(document.getElementById("webdav-sync-interval").value, 10) || 60;
+    }
+    const snapAutoEl = document.getElementById("snapshots-auto-toggle");
+    if (snapAutoEl) {
+      s.localSnapshots = {
+        enabled: snapAutoEl.checked,
+        intervalMinutes: parseInt(document.getElementById("snapshots-interval-select").value, 10) || 5,
+        maxCount: parseInt(document.getElementById("snapshots-max-select").value, 10) || 25,
+        onDelete: document.getElementById("snapshots-on-delete-toggle").checked
+      };
     }
   }
   function setThemeMode(mode) {
@@ -3562,6 +3764,599 @@ ${tagsText}`.toLowerCase();
     window.addEventListener("resize", closeDashboardContextMenu);
   }
 
+  // src/js/dashboard/command-palette.js
+  function scoreFuzzyMatch(query, target) {
+    if (!query) return 1;
+    const q = query.toLowerCase();
+    const t = (target || "").toLowerCase();
+    if (!t) return 0;
+    if (t === q) return 1e3;
+    if (t.startsWith(q)) return 600 - Math.min(t.length - q.length, 100);
+    const subIdx = t.indexOf(q);
+    if (subIdx !== -1) {
+      const wordStart = subIdx === 0 || /[\s\-_/#]/.test(t[subIdx - 1]);
+      return (wordStart ? 450 : 300) - Math.min(subIdx, 100);
+    }
+    let qi = 0;
+    let score = 0;
+    let streak = 0;
+    for (let ti = 0; ti < t.length && qi < q.length; ti++) {
+      if (t[ti] === q[qi]) {
+        qi++;
+        streak++;
+        score += 10 + streak * 4;
+      } else {
+        streak = 0;
+      }
+    }
+    return qi === q.length ? score : 0;
+  }
+  function initCommandPalette(callbacks = {}) {
+    const overlay = document.getElementById("command-palette-overlay");
+    const input = document.getElementById("command-palette-input");
+    const listEl = document.getElementById("command-palette-list");
+    const modeBadge = document.getElementById("cp-mode-badge");
+    const scopeBar = document.getElementById("cp-scope-bar");
+    if (!overlay || !input || !listEl) {
+      return { open: () => {
+      }, close: () => {
+      }, isOpen: () => false };
+    }
+    const SCOPE_MODES = {
+      ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
+      "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
+      "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
+      "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
+      "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
+      "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
+    };
+    function parsePaletteQuery(raw) {
+      const trimmed = (raw || "").trimStart();
+      const first = trimmed[0];
+      if (first && SCOPE_MODES[first]) {
+        return {
+          prefix: first,
+          mode: SCOPE_MODES[first],
+          term: trimmed.slice(1).trim()
+        };
+      }
+      return {
+        prefix: "",
+        mode: null,
+        term: trimmed.trim()
+      };
+    }
+    function makeContentSnippet(plain, term) {
+      if (!plain) return "Empty note";
+      if (!term) return plain.slice(0, 76);
+      const idx = plain.toLowerCase().indexOf(term.toLowerCase());
+      if (idx === -1) return plain.slice(0, 76);
+      const start = Math.max(0, idx - 24);
+      const end = Math.min(plain.length, idx + term.length + 44);
+      return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
+    }
+    let activeIndex = 0;
+    let currentItems = [];
+    function isOpen() {
+      return overlay.style.display === "flex";
+    }
+    function close() {
+      overlay.style.display = "none";
+      input.value = "";
+      currentItems = [];
+      activeIndex = 0;
+    }
+    function buildActions() {
+      const isDark = document.body.classList.contains("dark-mode");
+      const isReadOnly = !!state.settings.readOnlyMode;
+      const actions = [
+        {
+          id: "act:new-note",
+          group: "Quick Actions",
+          priority: 100,
+          title: "Create New Note",
+          subtitle: "Open a new floating sticky note",
+          keywords: "new create sticky add note",
+          run: () => callbacks.createNewNote?.()
+        },
+        {
+          id: "act:focus-open-notes",
+          group: "Window & App",
+          priority: 95,
+          title: "Bring Open Notes to Front",
+          subtitle: "Unminimize and focus all currently open sticky notes",
+          keywords: "show focus raise bring front open notes windows",
+          run: () => {
+            if (invoke) invoke("focus_open_note_windows").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:open-all-notes",
+          group: "Window & App",
+          priority: 92,
+          title: "Open All Active Notes",
+          subtitle: "Launch floating windows for every active (non-archived) note",
+          keywords: "open all active notes show windows restore desktop",
+          run: () => {
+            for (const note of state.notes || []) {
+              if (!note.archived) openStickyWindow(note.id);
+            }
+          }
+        },
+        {
+          id: "act:close-all-notes",
+          group: "Window & App",
+          priority: 90,
+          title: "Close All Open Notes",
+          subtitle: "Close every floating sticky note window at once",
+          keywords: "close all notes windows hide clear desktop",
+          run: () => {
+            if (invoke) invoke("close_all_note_windows").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:sync-all",
+          group: "Quick Actions",
+          priority: 86,
+          title: "Sync All Enabled Targets Now",
+          subtitle: "Run Local Folder, WebDAV, and Cloud sync if enabled",
+          keywords: "sync all now local cloud webdav backup push pull",
+          run: () => {
+            callbacks.switchTab?.("sync");
+            callbacks.syncAllNow?.();
+          }
+        },
+        {
+          id: "act:snapshot",
+          group: "Quick Actions",
+          priority: 84,
+          title: "Create Local Snapshot Now",
+          subtitle: "Save an instant local backup point of all notes",
+          keywords: "snapshot backup history save version",
+          run: () => {
+            callbacks.switchTab?.("sync");
+            callbacks.createLocalSnapshotNow?.();
+          }
+        },
+        {
+          id: "act:toggle-theme",
+          group: "Quick Actions",
+          priority: 82,
+          title: isDark ? "Switch to Light Theme" : "Switch to Dark Theme",
+          subtitle: "Toggle dashboard appearance between Light and Dark mode",
+          keywords: "theme dark light mode appearance color",
+          run: () => callbacks.toggleTheme?.()
+        },
+        {
+          id: "act:hide-dashboard",
+          group: "Window & App",
+          priority: 78,
+          title: "Close / Hide Dashboard to Tray",
+          subtitle: "Minimize the dashboard window into the system tray",
+          keywords: "close hide minimize dashboard tray",
+          run: () => {
+            if (invoke) invoke("hide_dashboard").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:open-dashboard",
+          group: "Window & App",
+          priority: 76,
+          title: "Open / Focus Dashboard",
+          subtitle: "Bring the main Carrot Notes window to front",
+          keywords: "open show focus dashboard main window",
+          run: () => {
+            callbacks.switchTab?.("notes");
+            if (invoke) invoke("open_dashboard").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:toggle-archive",
+          group: "Quick Actions",
+          priority: 72,
+          title: state.showArchived ? "Show Active Notes" : "Show Archived Notes",
+          subtitle: "Toggle between active notes and Archive view",
+          keywords: "archive unarchive view filter",
+          run: () => {
+            callbacks.switchTab?.("notes");
+            state.showArchived = !state.showArchived;
+            renderNotesList();
+          }
+        },
+        {
+          id: "act:toggle-readonly",
+          group: "Quick Actions",
+          priority: 68,
+          title: isReadOnly ? "Disable Global Read-Only Mode" : "Enable Global Read-Only Mode",
+          subtitle: "Lock or unlock editing across all notes",
+          keywords: "read only readonly lock unlock protect notes",
+          run: () => callbacks.toggleReadOnlyMode?.()
+        },
+        {
+          id: "act:toggle-aot",
+          group: "Window & App",
+          priority: 64,
+          title: state.settings.dashboardAlwaysOnTop ? "Disable Dashboard Always on Top" : "Enable Dashboard Always on Top",
+          subtitle: "Keep the dashboard floating above other windows",
+          keywords: "pin float always on top aot",
+          run: () => callbacks.toggleDashboardAlwaysOnTop?.()
+        },
+        {
+          id: "act:tab-notes",
+          group: "Navigation",
+          priority: 60,
+          title: "Go to Notes",
+          subtitle: "Switch to the Notes dashboard tab",
+          keywords: "notes tab home dashboard",
+          run: () => callbacks.switchTab?.("notes")
+        },
+        {
+          id: "act:tab-sync",
+          group: "Navigation",
+          priority: 58,
+          title: "Go to Sync & Data",
+          subtitle: "Manage Local, Cloud, WebDAV sync, Export & Snapshots",
+          keywords: "sync backup cloud webdav export import snapshots",
+          run: () => callbacks.switchTab?.("sync")
+        },
+        {
+          id: "act:tab-settings",
+          group: "Navigation",
+          priority: 56,
+          title: "Go to Preferences",
+          subtitle: "Theme, fonts, colors, shortcuts, tray & startup",
+          keywords: "preferences settings theme colors fonts hotkey boot",
+          run: () => callbacks.switchTab?.("settings")
+        },
+        {
+          id: "act:tab-about",
+          group: "Navigation",
+          priority: 54,
+          title: "Go to About & Updates",
+          subtitle: "Version info and check for updates",
+          keywords: "about version updates",
+          run: () => callbacks.switchTab?.("about")
+        },
+        {
+          id: "act:shortcuts",
+          group: "Navigation",
+          priority: 52,
+          title: "Keyboard Shortcuts",
+          subtitle: "View all dashboard, editor, and window shortcuts",
+          keywords: "shortcuts keys help cheatsheet ?",
+          run: () => callbacks.openShortcutsModal?.()
+        },
+        {
+          id: "act:sync-local",
+          group: "Data & Sync",
+          priority: 48,
+          title: "Sync Local Folder Now",
+          subtitle: "Run local directory sync immediately",
+          keywords: "sync local folder directory",
+          run: () => {
+            callbacks.switchTab?.("sync");
+            callbacks.syncLocalNow?.();
+          }
+        },
+        {
+          id: "act:export-zip",
+          group: "Data & Sync",
+          priority: 46,
+          title: "Export Notes Backup (.zip)",
+          subtitle: "Save a full-fidelity .zip backup archive",
+          keywords: "export zip backup archive",
+          run: () => callbacks.exportNotesZip?.()
+        },
+        {
+          id: "act:import-zip",
+          group: "Data & Sync",
+          priority: 44,
+          title: "Import Notes Backup (.zip)",
+          subtitle: "Restore or merge notes from a .zip backup archive",
+          keywords: "import zip restore backup archive",
+          run: () => callbacks.importNotesZip?.()
+        },
+        {
+          id: "act:export-md",
+          group: "Data & Sync",
+          priority: 42,
+          title: "Export Markdown Folder (.md)",
+          subtitle: "Export notes and images as plain Markdown files",
+          keywords: "export markdown md folder obsidian",
+          run: () => callbacks.exportMarkdownFolder?.()
+        },
+        {
+          id: "act:import-md",
+          group: "Data & Sync",
+          priority: 40,
+          title: "Import Markdown Folder (.md)",
+          subtitle: "Import .md files from a folder into Carrot Notes",
+          keywords: "import markdown md folder obsidian",
+          run: () => callbacks.importMarkdownFolder?.()
+        },
+        {
+          id: "act:check-updates",
+          group: "Window & App",
+          priority: 36,
+          title: "Check for Updates",
+          subtitle: "Check GitHub Releases for a newer version",
+          keywords: "update upgrade release version",
+          run: () => {
+            callbacks.switchTab?.("about");
+            callbacks.checkForUpdates?.();
+          }
+        },
+        {
+          id: "act:restart-app",
+          group: "Window & App",
+          priority: 30,
+          title: "Restart Carrot Notes",
+          subtitle: "Relaunch the application cleanly",
+          keywords: "restart relaunch reboot reload app",
+          run: () => {
+            if (invoke) invoke("restart_app").catch(() => {
+            });
+          }
+        },
+        {
+          id: "act:quit-app",
+          group: "Window & App",
+          priority: 28,
+          title: "Quit Carrot Notes",
+          subtitle: "Exit the app completely (including system tray)",
+          keywords: "quit exit close shutdown app",
+          run: () => {
+            if (invoke) invoke("quit_app").catch(() => {
+            });
+          }
+        }
+      ];
+      if (state.selectedTag || state.showArchived) {
+        actions.unshift({
+          id: "act:clear-filters",
+          group: "Quick Actions",
+          priority: 105,
+          title: "Clear Active Note Filters",
+          subtitle: "Reset tag filter and return to active notes",
+          keywords: "clear reset filter tag archive show all",
+          run: () => {
+            callbacks.switchTab?.("notes");
+            state.selectedTag = null;
+            state.showArchived = false;
+            renderNotesList();
+          }
+        });
+      }
+      return actions;
+    }
+    function buildResults(rawQuery) {
+      const { prefix, mode, term } = parsePaletteQuery(rawQuery);
+      const modeId = mode ? mode.id : "all";
+      if (modeBadge) {
+        if (mode) {
+          modeBadge.textContent = mode.label;
+          modeBadge.style.display = "inline-block";
+        } else {
+          modeBadge.style.display = "none";
+        }
+      }
+      if (scopeBar) {
+        scopeBar.querySelectorAll(".cp-scope-chip").forEach((chip) => {
+          chip.classList.toggle("is-active", (chip.getAttribute("data-cp-prefix") || "") === prefix);
+        });
+      }
+      const wantNotes = modeId === "all" || modeId === "titles" || modeId === "content" || modeId === "pinned" || modeId === "archived";
+      const wantTags = modeId === "all" || modeId === "tags";
+      const wantActions = modeId === "all" || modeId === "actions";
+      const noteItems = [];
+      if (wantNotes) {
+        for (const note of state.notes || []) {
+          if (modeId === "pinned" && !note.pinned) continue;
+          if (modeId === "archived" && !note.archived) continue;
+          const title = (note.title || "Untitled Note").trim();
+          const plain = (window.CarrotMarkdown ? window.CarrotMarkdown.plainTextPreview(note.content || "") : note.content || "").replace(/\s+/g, " ").trim();
+          const tagsStr = Array.isArray(note.tags) ? note.tags.join(" ") : "";
+          let score = 0;
+          if (!term) {
+            score = (note.pinned ? 50 : 10) + (note.archived ? -5 : 0);
+            if (modeId === "content" && !plain) score = 0;
+          } else if (modeId === "titles") {
+            score = scoreFuzzyMatch(term, title);
+          } else if (modeId === "content") {
+            score = scoreFuzzyMatch(term, plain);
+          } else {
+            score = Math.max(
+              scoreFuzzyMatch(term, title) * 1.35,
+              scoreFuzzyMatch(term, tagsStr) * 1.1,
+              scoreFuzzyMatch(term, plain) * 0.75
+            );
+          }
+          if (score > 0) {
+            noteItems.push({
+              id: `note:${note.id}`,
+              group: note.archived ? "Archived Notes" : "Notes",
+              title,
+              subtitle: modeId === "content" ? makeContentSnippet(plain, term) : plain.slice(0, 72) || (note.archived ? "Archived note" : "Empty note"),
+              color: note.color || "#FF7A00",
+              badge: note.archived ? "Archived" : note.pinned ? "Pinned" : "",
+              score,
+              run: () => openStickyWindow(note.id)
+            });
+          }
+        }
+        noteItems.sort((a, b) => b.score - a.score);
+      }
+      const tagItems = [];
+      if (wantTags) {
+        const tagSet = /* @__PURE__ */ new Set();
+        for (const note of state.notes || []) {
+          for (const t of note.tags || []) {
+            if (t && typeof t === "string") tagSet.add(t);
+          }
+        }
+        for (const tag of tagSet) {
+          const score = term ? scoreFuzzyMatch(term, tag) : modeId === "tags" ? 100 : 0;
+          if (score > 0) {
+            tagItems.push({
+              id: `tag:${tag}`,
+              group: "Tags",
+              title: `#${tag}`,
+              subtitle: `Filter dashboard by #${tag}`,
+              score: modeId === "tags" ? score * 1.5 : score,
+              run: () => {
+                callbacks.switchTab?.("notes");
+                state.selectedTag = tag;
+                state.showArchived = false;
+                renderNotesList();
+              }
+            });
+          }
+        }
+        tagItems.sort((a, b) => b.score - a.score);
+      }
+      const actionItems = [];
+      if (wantActions) {
+        for (const act of buildActions()) {
+          const score = term ? Math.max(
+            scoreFuzzyMatch(term, act.title) * 1.25,
+            scoreFuzzyMatch(term, act.keywords) * 0.9,
+            scoreFuzzyMatch(term, act.subtitle) * 0.7
+          ) : act.priority ?? 10;
+          if (score > 0) {
+            actionItems.push({ ...act, score });
+          }
+        }
+        actionItems.sort((a, b) => b.score - a.score);
+      }
+      if (modeId === "actions") return actionItems.slice(0, 24);
+      if (modeId === "tags") return tagItems.slice(0, 20);
+      if (modeId !== "all") return noteItems.slice(0, 20);
+      if (!term) {
+        return [...actionItems.slice(0, 9), ...noteItems.slice(0, 5)];
+      }
+      return [...noteItems.slice(0, 10), ...tagItems.slice(0, 6), ...actionItems.slice(0, 8)].sort((a, b) => b.score - a.score).slice(0, 18);
+    }
+    function render() {
+      const parsed = parsePaletteQuery(input.value);
+      currentItems = buildResults(input.value);
+      if (activeIndex >= currentItems.length) {
+        activeIndex = Math.max(0, currentItems.length - 1);
+      }
+      if (!currentItems.length) {
+        const msg = parsed.mode ? parsed.mode.emptyMsg : "No matching notes, tags, or actions.";
+        listEl.innerHTML = `<div class="cp-empty">${escapeHtml(msg)}</div>`;
+        return;
+      }
+      listEl.innerHTML = currentItems.map((item, idx) => {
+        const dot = item.color ? `<span class="cp-dot" style="background:${escapeHtml(item.color)};"></span>` : `<span class="cp-kind-pill">${escapeHtml(item.group === "Tags" ? "#" : "\u203A")}</span>`;
+        const badge = item.badge ? `<span class="cp-badge">${escapeHtml(item.badge)}</span>` : `<span class="cp-group-label">${escapeHtml(item.group)}</span>`;
+        return `
+          <button type="button" class="cp-item${idx === activeIndex ? " is-selected" : ""}" data-cp-idx="${idx}">
+            ${dot}
+            <span class="cp-item-text">
+              <span class="cp-item-title">${escapeHtml(item.title)}</span>
+              <span class="cp-item-sub">${escapeHtml(item.subtitle || "")}</span>
+            </span>
+            ${badge}
+          </button>
+        `;
+      }).join("");
+      const activeEl = listEl.querySelector(".cp-item.is-selected");
+      if (activeEl && typeof activeEl.scrollIntoView === "function") {
+        activeEl.scrollIntoView({ block: "nearest" });
+      }
+    }
+    function executeActive() {
+      const item = currentItems[activeIndex];
+      if (!item) return;
+      close();
+      item.run?.();
+    }
+    function open() {
+      overlay.style.display = "flex";
+      activeIndex = 0;
+      input.value = "";
+      render();
+      requestAnimationFrame(() => {
+        input.focus();
+        input.select();
+      });
+    }
+    input.addEventListener("input", () => {
+      activeIndex = 0;
+      render();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (currentItems.length) {
+          activeIndex = (activeIndex + 1) % currentItems.length;
+          render();
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (currentItems.length) {
+          activeIndex = (activeIndex - 1 + currentItems.length) % currentItems.length;
+          render();
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        executeActive();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    });
+    listEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".cp-item");
+      if (!btn) return;
+      const idx = parseInt(btn.getAttribute("data-cp-idx"), 10);
+      if (!Number.isNaN(idx)) {
+        activeIndex = idx;
+        executeActive();
+      }
+    });
+    listEl.addEventListener("mousemove", (e) => {
+      const btn = e.target.closest(".cp-item");
+      if (!btn) return;
+      const idx = parseInt(btn.getAttribute("data-cp-idx"), 10);
+      if (!Number.isNaN(idx) && idx !== activeIndex) {
+        activeIndex = idx;
+        listEl.querySelectorAll(".cp-item.is-selected").forEach((el) => el.classList.remove("is-selected"));
+        btn.classList.add("is-selected");
+      }
+    });
+    if (scopeBar) {
+      scopeBar.addEventListener("click", (e) => {
+        const chip = e.target.closest(".cp-scope-chip");
+        if (!chip) return;
+        const nextPrefix = chip.getAttribute("data-cp-prefix") || "";
+        const { term } = parsePaletteQuery(input.value);
+        input.value = nextPrefix ? `${nextPrefix}${term ? " " + term : ""}` : term;
+        activeIndex = 0;
+        render();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      });
+    }
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      const isModK = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+      if (isModK) {
+        e.preventDefault();
+        if (isOpen()) close();
+        else open();
+      }
+    });
+    return { open, close, isOpen };
+  }
+
   // src/js/dashboard.js
   function switchTab(tabId) {
     document.querySelectorAll(".tab-content").forEach((el) => el.classList.remove("active"));
@@ -3677,6 +4472,21 @@ ${tagsText}`.toLowerCase();
     document.getElementById("import-zip-btn")?.addEventListener("click", () => importNotesZip());
     document.getElementById("export-md-folder-btn")?.addEventListener("click", () => exportMarkdownFolder());
     document.getElementById("import-md-folder-btn")?.addEventListener("click", () => importMarkdownFolder());
+    document.getElementById("create-snapshot-btn")?.addEventListener("click", () => createLocalSnapshotNow());
+    document.getElementById("refresh-snapshots-btn")?.addEventListener("click", () => loadLocalSnapshots());
+    ["snapshots-auto-toggle", "snapshots-interval-select", "snapshots-max-select", "snapshots-on-delete-toggle"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", () => {
+        if (id === "snapshots-auto-toggle") {
+          const autoOptionsEl = document.getElementById("snapshots-auto-options");
+          const toggleEl = document.getElementById("snapshots-auto-toggle");
+          if (autoOptionsEl && toggleEl) {
+            autoOptionsEl.style.display = toggleEl.checked ? "" : "none";
+          }
+        }
+        saveSettings();
+      });
+    });
+    initSnapshotsListDelegation();
     initRestoreListDelegation();
     document.getElementById("add-custom-font-btn")?.addEventListener("click", () => addCustomFont());
     document.getElementById("add-custom-font-size-btn")?.addEventListener("click", () => addCustomFontSize());
@@ -3700,15 +4510,47 @@ ${tagsText}`.toLowerCase();
       });
       setupWindowResizeHandles(appWindow);
     }
+    initPointerScroll();
     loadSettings().then(() => {
       loadAllNotes(true);
+      setTimeout(() => loadLocalSnapshots(), 250);
       setTimeout(() => startReminderScheduler(), 400);
       setTimeout(() => autoTestEnabledSyncProviders(), 600);
+    });
+    const commandPalette = initCommandPalette({
+      switchTab,
+      createNewNote,
+      toggleDashboardAlwaysOnTop,
+      createLocalSnapshotNow,
+      syncLocalNow,
+      syncAllNow: () => {
+        if (state.settings.localSync?.enabled) syncLocalNow();
+        if (state.settings.webdavSync?.enabled) syncWebdavNow();
+        if (state.settings.cloudSync?.enabled) syncCloudNow();
+      },
+      toggleTheme: () => {
+        const next = document.body.classList.contains("dark-mode") ? "light" : "dark";
+        document.querySelector(`.theme-segment[data-theme="${next}"]`)?.click();
+      },
+      toggleReadOnlyMode: () => {
+        const el = document.getElementById("read-only-mode-toggle");
+        if (el) {
+          el.checked = !el.checked;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      },
+      exportNotesZip,
+      importNotesZip,
+      exportMarkdownFolder,
+      importMarkdownFolder,
+      openShortcutsModal,
+      checkForUpdates: () => document.getElementById("check-updates-btn")?.click()
     });
     if (listen) {
       listen("notes-changed", () => loadAllNotes(false));
       listen("create-note", () => createNewNote());
       listen("settings-changed", () => loadSettings());
+      listen("open-command-palette", () => commandPalette.open());
     }
   }
   if (document.readyState === "loading") {
