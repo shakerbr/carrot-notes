@@ -556,4 +556,22 @@ mod tests {
         );
     }
 
+    #[test]
+    fn parse_semver_handles_prerelease_and_invalid_strings() {
+        assert_eq!(parse_semver("v1.2.3-beta.1+build.4"), Some((1, 2, 3)));
+        assert_eq!(parse_semver("0.4"), Some((0, 4, 0)));
+        assert_eq!(parse_semver("not-a-version"), None);
+    }
+
+    #[test]
+    fn select_release_asset_falls_back_to_msi_when_exe_missing() {
+        let assets = vec![serde_json::json!({
+            "name": "carrotnotes_0.4.0_x64_en-US.msi",
+            "browser_download_url": "https://example.com/carrotnotes.msi"
+        })];
+        assert_eq!(
+            select_release_asset(&assets, "windows").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_x64_en-US.msi".to_string())
+        );
+    }
 }

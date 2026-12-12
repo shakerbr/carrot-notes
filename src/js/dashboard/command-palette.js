@@ -1,7 +1,16 @@
 import { invoke, state, escapeHtml } from './state.js';
 import { openStickyWindow, renderNotesList } from './notes.js';
 
-function scoreFuzzyMatch(query, target) {
+export const SCOPE_MODES = {
+  '>': { id: 'actions', label: 'Actions', emptyMsg: 'No matching actions.' },
+  '@': { id: 'titles', label: 'Note Titles', emptyMsg: 'No notes match that title.' },
+  '/': { id: 'content', label: 'Note Content', emptyMsg: 'No notes contain that text.' },
+  '#': { id: 'tags', label: 'Tags', emptyMsg: 'No matching tags.' },
+  '*': { id: 'pinned', label: 'Pinned', emptyMsg: 'No matching pinned notes.' },
+  '~': { id: 'archived', label: 'Archived', emptyMsg: 'No matching archived notes.' },
+};
+
+export function scoreFuzzyMatch(query, target) {
   if (!query) return 1;
   const q = query.toLowerCase();
   const t = (target || '').toLowerCase();
@@ -29,6 +38,33 @@ function scoreFuzzyMatch(query, target) {
   return qi === q.length ? score : 0;
 }
 
+export function parsePaletteQuery(raw) {
+  const trimmed = (raw || '').trimStart();
+  const first = trimmed[0];
+  if (first && SCOPE_MODES[first]) {
+    return {
+      prefix: first,
+      mode: SCOPE_MODES[first],
+      term: trimmed.slice(1).trim(),
+    };
+  }
+  return {
+    prefix: '',
+    mode: null,
+    term: trimmed.trim(),
+  };
+}
+
+export function makeContentSnippet(plain, term) {
+  if (!plain) return 'Empty note';
+  if (!term) return plain.slice(0, 76);
+  const idx = plain.toLowerCase().indexOf(term.toLowerCase());
+  if (idx === -1) return plain.slice(0, 76);
+  const start = Math.max(0, idx - 24);
+  const end = Math.min(plain.length, idx + term.length + 44);
+  return (start > 0 ? '…' : '') + plain.slice(start, end) + (end < plain.length ? '…' : '');
+}
+
 export function initCommandPalette(callbacks = {}) {
   const overlay = document.getElementById('command-palette-overlay');
   const input = document.getElementById('command-palette-input');
@@ -37,42 +73,6 @@ export function initCommandPalette(callbacks = {}) {
   const scopeBar = document.getElementById('cp-scope-bar');
   if (!overlay || !input || !listEl) {
     return { open: () => {}, close: () => {}, isOpen: () => false };
-  }
-
-  const SCOPE_MODES = {
-    '>': { id: 'actions', label: 'Actions', emptyMsg: 'No matching actions.' },
-    '@': { id: 'titles', label: 'Note Titles', emptyMsg: 'No notes match that title.' },
-    '/': { id: 'content', label: 'Note Content', emptyMsg: 'No notes contain that text.' },
-    '#': { id: 'tags', label: 'Tags', emptyMsg: 'No matching tags.' },
-    '*': { id: 'pinned', label: 'Pinned', emptyMsg: 'No matching pinned notes.' },
-    '~': { id: 'archived', label: 'Archived', emptyMsg: 'No matching archived notes.' },
-  };
-
-  function parsePaletteQuery(raw) {
-    const trimmed = (raw || '').trimStart();
-    const first = trimmed[0];
-    if (first && SCOPE_MODES[first]) {
-      return {
-        prefix: first,
-        mode: SCOPE_MODES[first],
-        term: trimmed.slice(1).trim(),
-      };
-    }
-    return {
-      prefix: '',
-      mode: null,
-      term: trimmed.trim(),
-    };
-  }
-
-  function makeContentSnippet(plain, term) {
-    if (!plain) return 'Empty note';
-    if (!term) return plain.slice(0, 76);
-    const idx = plain.toLowerCase().indexOf(term.toLowerCase());
-    if (idx === -1) return plain.slice(0, 76);
-    const start = Math.max(0, idx - 24);
-    const end = Math.min(plain.length, idx + term.length + 44);
-    return (start > 0 ? '…' : '') + plain.slice(start, end) + (end < plain.length ? '…' : '');
   }
 
   let activeIndex = 0;
