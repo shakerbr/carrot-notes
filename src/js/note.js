@@ -30,6 +30,7 @@ import { openNoteFindBar, initNoteFindBar } from './note/find.js';
 import { setupDropdowns, initCarrotMenu, applyPinnedToolsUI } from './note/carrot-menu.js';
 import { initTagsAndReminders, refreshTagsUI, refreshReminderUI } from './note/tags-reminders.js';
 import { initNoteContextMenu } from './note/context-menu.js';
+import { initSelectionToolbar, updateSelectionToolbar, hideSelectionToolbar } from './note/selection-toolbar.js';
 
 function updateTemporaryIndicator() {
   const editTitleBtn = document.getElementById('edit-title-btn');
@@ -341,6 +342,7 @@ function updateReadOnlyUI() {
   if (lockHint) lockHint.style.display = state.settings.readOnlyMode ? '' : 'none';
   updateFormatStates();
   updateChecklistBar();
+  updateSelectionToolbar();
 }
 
 function onEditorDocChanged() {
@@ -476,15 +478,28 @@ function initWysiwygEditor(initialContent) {
         return false;
       },
     },
-    onUpdate: () => onEditorDocChanged(),
-    onSelectionUpdate: () => updateFormatStates(),
-    onFocus: () => updateFormatStates(),
-    onBlur: () => updateFormatStates(),
+    onUpdate: () => {
+      onEditorDocChanged();
+      updateSelectionToolbar();
+    },
+    onSelectionUpdate: () => {
+      updateFormatStates();
+      updateSelectionToolbar();
+    },
+    onFocus: () => {
+      updateFormatStates();
+      updateSelectionToolbar();
+    },
+    onBlur: () => {
+      updateFormatStates();
+      hideSelectionToolbar();
+    },
     onTransaction: () => updateFormatStates(),
   });
 
   applyEditorTypography();
   setupImageAttachments(editorHostEl);
+  initSelectionToolbar();
 }
 
 const attachmentDataUrlCache = new Map();
@@ -1378,6 +1393,7 @@ async function initNoteWindow() {
   if (lockHintInit) lockHintInit.style.display = state.settings.readOnlyMode ? '' : 'none';
   updateFormatStates();
   updateChecklistBar();
+  updateSelectionToolbar();
 }
 
 if (document.readyState === 'loading') {

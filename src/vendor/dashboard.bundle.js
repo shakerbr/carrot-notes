@@ -37,6 +37,7 @@
       notesInTaskbar: true,
       defaultAlwaysOnTop: false,
       enableShadeMode: true,
+      enableSelectionToolbar: true,
       enableChecklistProgress: true,
       defaultChecklistProgress: true,
       showArchiveInNoteMenu: true,
@@ -2706,6 +2707,10 @@ ${tagsText}`.toLowerCase();
     if (enableShadeEl) {
       enableShadeEl.checked = s.enableShadeMode !== false;
     }
+    const enableSelTbEl = document.getElementById("enable-selection-toolbar-toggle");
+    if (enableSelTbEl) {
+      enableSelTbEl.checked = s.enableSelectionToolbar !== false;
+    }
     const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
     if (enableChecklistEl) {
       const enabled = s.enableChecklistProgress !== void 0 ? s.enableChecklistProgress !== false : s.showChecklistProgress !== false;
@@ -2852,6 +2857,10 @@ ${tagsText}`.toLowerCase();
     const enableShadeEl = document.getElementById("enable-shade-toggle");
     if (enableShadeEl) {
       s.enableShadeMode = enableShadeEl.checked;
+    }
+    const enableSelTbEl = document.getElementById("enable-selection-toolbar-toggle");
+    if (enableSelTbEl) {
+      s.enableSelectionToolbar = enableSelTbEl.checked;
     }
     const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
     if (enableChecklistEl) {

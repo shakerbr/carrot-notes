@@ -68,6 +68,10 @@ function executeCarrotAction(action) {
     if (typeof window.__carrotToggleChecklistBar === 'function') {
       window.__carrotToggleChecklistBar();
     }
+  } else if (action === 'selection-toolbar') {
+    if (typeof window.__carrotToggleSelectionToolbar === 'function') {
+      window.__carrotToggleSelectionToolbar();
+    }
   } else if (action === 'archive') {
     if (typeof window.__carrotToggleArchive === 'function') {
       window.__carrotToggleArchive();
