@@ -8,6 +8,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added
+
+- **Start Minimized to Tray** toggle in Preferences — launch directly into the system tray while floating notes still restore
+- **Show Windows in Taskbar** toggle in Preferences — hide dashboard and note windows from the taskbar/pager for a tray-only workflow
+
 ### Fixed
 
 - Note windows persist changes against the on-disk notes file instead of stale in-window copies
