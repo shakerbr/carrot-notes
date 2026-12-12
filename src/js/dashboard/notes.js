@@ -42,18 +42,30 @@ function highlightSearchTermsInElement(rootEl, terms) {
   }
 }
 
-function getCardFontStyle(note) {
-  const family = note.fontFamily || state.settings?.defaultFont?.family || 'Caveat';
-  if (family === 'Inter') {
-    return "font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.45;";
+function applyCardTypography(el, note) {
+  if (!el) return;
+  const family = (note && note.fontFamily) || state.settings?.defaultFont?.family || 'Caveat';
+  if (family === 'Caveat') {
+    el.style.fontFamily = 'var(--font-hand)';
+    el.style.fontSize = '16px';
+    el.style.lineHeight = '1.38';
+  } else if (family === 'Inter') {
+    el.style.fontFamily = 'var(--font-ui)';
+    el.style.fontSize = '13px';
+    el.style.lineHeight = '1.45';
+  } else if (family === 'Roboto') {
+    el.style.fontFamily = "'Roboto', sans-serif";
+    el.style.fontSize = '13px';
+    el.style.lineHeight = '1.45';
+  } else if (family === 'Courier Prime') {
+    el.style.fontFamily = "'Courier Prime', monospace";
+    el.style.fontSize = '12.5px';
+    el.style.lineHeight = '1.45';
+  } else {
+    el.style.fontFamily = `'${family.replace(/'/g, "\\'")}', sans-serif`;
+    el.style.fontSize = '13px';
+    el.style.lineHeight = '1.45';
   }
-  if (family === 'Roboto') {
-    return "font-family: 'Roboto', sans-serif; font-size: 13px; line-height: 1.45;";
-  }
-  if (family === 'Courier Prime') {
-    return "font-family: 'Courier Prime', monospace; font-size: 12.5px; line-height: 1.45;";
-  }
-  return "font-family: 'Caveat', cursive; font-size: 16px; line-height: 1.38;";
 }
 
 function renderCardBodyHtml(content) {
@@ -369,7 +381,7 @@ export function renderNotesList() {
       </div>
       <div class="${noteAreaClass}"${noteAreaStyle ? ` style="${noteAreaStyle}"` : ''}>
         <div class="preview-title" style="font-size: 11px; font-weight:700; opacity:0.8;">${noteTitle}</div>
-        <div class="preview-body" style="${getCardFontStyle(note)}">${textContent}</div>
+        <div class="preview-body">${textContent}</div>
         ${tagsHtml}
       </div>
       <div class="preview-footer">
@@ -415,6 +427,7 @@ export function renderNotesList() {
     previewCard.dataset.noteId = note.id;
     const previewBodyEl = previewCard.querySelector('.preview-body');
     if (previewBodyEl) {
+      applyCardTypography(previewBodyEl, note);
       if (terms.length > 0 && note.content) {
         highlightSearchTermsInElement(previewBodyEl, terms);
       }
