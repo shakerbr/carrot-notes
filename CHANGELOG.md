@@ -18,6 +18,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - **Start Minimized to Tray** with 3-way target selector (`Dashboard` | `Notes` | `Both`) — choose whether startup minimizes the dashboard, keeps previously open note windows closed, or starts completely silent in the tray
 - **Default Always on Top** preference — automatically pin newly created notes Always on Top
 - **Show Windows in Taskbar** toggle in Preferences — hide dashboard and note windows from the taskbar/pager, applied live to all already-open windows without restarting (including Linux GTK/XWayland live remap)
+- **Cross-platform in-app updater** — added native in-app download + install with live progress bar for **Windows** (`.exe` NSIS preferred over `.msi`, launches installer & exits cleanly), **Linux `.rpm`** (Fedora/openSUSE via `dnf`/`zypper`/`rpm` + relaunch), and **macOS** (`.dmg` download + Finder mount), alongside existing `.deb` and `AppImage` support
+- **Installer icons across all targets** — included `64x64` & `512x512` PNGs in `bundle.icon` and explicit `bundle.windows.nsis.installerIcon` (`icons/icon.ico`) so Windows NSIS/MSI, macOS DMG, and Linux `.deb`/`.rpm`/`AppImage` all carry crisp Carrot Notes icons
 
 ### Changed
 
