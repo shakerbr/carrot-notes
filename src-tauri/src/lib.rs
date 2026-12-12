@@ -13,6 +13,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
+pub mod attachments;
 pub mod portability;
 mod snapshots;
 mod webdav;
@@ -360,6 +361,37 @@ fn restore_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Res
 }
 
 #[tauri::command]
+fn save_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+    base64_data: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::save_attachment(&config_dir, &note_id, &filename, &base64_data)
+}
+
+#[tauri::command]
+fn read_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<String, String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::read_attachment_data_url(&config_dir, &note_id, &filename)
+}
+
+#[tauri::command]
+fn delete_note_attachment(
+    app_handle: tauri::AppHandle,
+    note_id: String,
+    filename: String,
+) -> Result<(), String> {
+    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    attachments::delete_attachment(&config_dir, &note_id, &filename)
+}
+
+#[tauri::command]
 fn delete_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<(), String> {
     let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
     snapshots::delete_snapshot(&config_dir, &filename)
@@ -487,7 +519,11 @@ fn notes_json_for_sync(notes_json: &str) -> Result<String, String> {
 
 // Sync notes to local folder (temporary notes are excluded; deleted notes move to deleted/)
 #[tauri::command]
-fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), String> {
+fn sync_to_local_directory(
+    app_handle: tauri::AppHandle,
+    dir_path: String,
+    notes_json: String,
+) -> Result<(), String> {
     if dir_path.trim().is_empty() {
         return Err("Directory path is empty".to_string());
     }
@@ -514,6 +550,8 @@ fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), S
     fs::write(&backup_path, &notes_json)
         .map_err(|e| format!("Failed to write master backup file: {}", e))?;
 
+    let config_dir = app_handle.path().app_config_dir().ok();
+
     for note in &new_notes {
         let id = note.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
         let title = note
@@ -522,11 +560,39 @@ fn sync_to_local_directory(dir_path: String, notes_json: String) -> Result<(), S
             .unwrap_or("Untitled Note");
         let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
 
-        let filename = note_md_filename(title, id);
-        let file_path = target_dir.join(&filename);
+        let att_files = config_dir
+            .as_deref()
+            .map(|cfg| attachments::list_note_attachments(cfg, id))
+            .unwrap_or_default();
+
         remove_root_md_files_for_id(&target_dir, id)?;
-        fs::write(file_path, content)
-            .map_err(|e| format!("Failed to write markdown note: {}", e))?;
+
+        if !att_files.is_empty() {
+            let safe_title = {
+                let s = sanitize_filename(title);
+                if s.is_empty() { "Untitled Note".to_string() } else { s }
+            };
+            let bundle_dir = target_dir.join(format!("{}__{}", safe_title, id));
+            fs::create_dir_all(&bundle_dir)
+                .map_err(|e| format!("Failed to create note bundle folder: {}", e))?;
+            fs::write(bundle_dir.join("note.md"), content)
+                .map_err(|e| format!("Failed to write bundled markdown note: {}", e))?;
+            if let (Some(cfg), Ok(src_att)) = (
+                config_dir.as_deref(),
+                config_dir
+                    .as_deref()
+                    .map(|c| attachments::note_attachments_dir(c, id))
+                    .unwrap_or_else(|| Err(String::new())),
+            ) {
+                let _ = cfg;
+                let _ = attachments::copy_dir_attachments(&src_att, &bundle_dir);
+            }
+        } else {
+            let filename = note_md_filename(title, id);
+            let file_path = target_dir.join(&filename);
+            fs::write(file_path, content)
+                .map_err(|e| format!("Failed to write markdown note: {}", e))?;
+        }
     }
 
     Ok(())
@@ -2388,7 +2454,12 @@ async fn export_notes_zip(app: tauri::AppHandle, notes_json: String) -> Result<S
         .into_path()
         .map_err(|e| format!("Invalid destination path: {}", e))?;
 
-    let count = portability::write_notes_zip(&notes_json, &dest)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let count = portability::write_notes_zip_with_attachments(
+        &notes_json,
+        &dest,
+        config_dir.as_deref(),
+    )?;
     Ok(serde_json::json!({
         "cancelled": false,
         "path": dest.to_string_lossy(),
@@ -2418,7 +2489,9 @@ async fn import_notes_zip(app: tauri::AppHandle) -> Result<String, String> {
         .into_path()
         .map_err(|e| format!("Invalid zip path: {}", e))?;
 
-    let (kind, notes) = portability::read_notes_zip(&src)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let (kind, notes) =
+        portability::read_notes_zip_with_attachments(&src, config_dir.as_deref())?;
     Ok(serde_json::json!({
         "cancelled": false,
         "path": src.to_string_lossy(),
@@ -2451,7 +2524,12 @@ async fn export_markdown_folder(
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let (count, created_dir) = portability::write_markdown_folder(&notes_json, &parent_dir)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let (count, created_dir) = portability::write_markdown_folder_with_attachments(
+        &notes_json,
+        &parent_dir,
+        config_dir.as_deref(),
+    )?;
     Ok(serde_json::json!({
         "cancelled": false,
         "dir": created_dir.to_string_lossy(),
@@ -2480,7 +2558,8 @@ async fn import_markdown_folder(app: tauri::AppHandle) -> Result<String, String>
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let notes = portability::read_markdown_folder(&dir)?;
+    let config_dir = app.path().app_config_dir().ok();
+    let notes = portability::read_markdown_folder_with_attachments(&dir, config_dir.as_deref())?;
     Ok(serde_json::json!({
         "cancelled": false,
         "dir": dir.to_string_lossy(),
@@ -2697,6 +2776,9 @@ pub fn run() {
             create_local_snapshot,
             restore_local_snapshot,
             delete_local_snapshot,
+            save_note_attachment,
+            read_note_attachment,
+            delete_note_attachment,
             send_reminder_notification
         ])
         .run(tauri::generate_context!())
