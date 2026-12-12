@@ -1,0 +1,31 @@
+name: Feature Request
+description: Suggest a new feature or improvement for Carrot Notes
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea? Tell us about the problem or workflow you'd like to improve. For general questions or open-ended brainstorming, feel free to start a [GitHub Discussion](https://github.com/shakerbr/carrot-notes/discussions).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow or pain point does this address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Have you tried any workarounds or other approaches?
