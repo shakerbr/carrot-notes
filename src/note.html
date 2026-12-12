@@ -49,6 +49,7 @@
         </svg>
         </button>
         <div id="carrot-menu" class="dropdown-menu carrot-menu">
+          <!-- Actions -->
           <div class="carrot-menu-row" data-carrot-action="dashboard">
             <span class="carrot-menu-item-label">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
@@ -72,6 +73,20 @@
               </button>
             </span>
           </div>
+          <div class="carrot-menu-row" data-carrot-action="save">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              <span>Save Note</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut" data-shortcut-key="S">Ctrl+S</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="save" title="Pin to toolbar" aria-label="Pin Save Note to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-sep"></div>
+          <!-- Organize -->
           <div class="carrot-menu-row" data-carrot-action="tags">
             <span class="carrot-menu-item-label">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
@@ -86,34 +101,9 @@
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
               <span>Reminder</span>
             </span>
-            <span class="carrot-menu-right">
-              <span id="note-reminder-menu-dot" class="carrot-menu-dot" style="display: none;"></span>
-            </span>
           </div>
           <div class="carrot-menu-sep"></div>
-          <div class="carrot-menu-row" data-carrot-action="save">
-            <span class="carrot-menu-item-label">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-              <span>Save Note</span>
-            </span>
-            <span class="carrot-menu-right">
-              <span class="carrot-menu-shortcut" data-shortcut-key="S">Ctrl+S</span>
-              <button type="button" class="carrot-pin-btn" data-pin-tool="save" title="Pin to toolbar" aria-label="Pin Save Note to toolbar">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
-              </button>
-            </span>
-          </div>
-          <div class="carrot-menu-row" data-carrot-action="lock">
-            <span class="carrot-menu-item-label">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
-              <span>Read-Only Mode</span>
-            </span>
-            <span class="carrot-menu-right">
-              <button type="button" class="carrot-pin-btn" data-pin-tool="lock" title="Pin to toolbar" aria-label="Pin Read-Only Mode to toolbar">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
-              </button>
-            </span>
-          </div>
+          <!-- View & Window -->
           <div class="carrot-menu-row" data-carrot-action="aot">
             <span class="carrot-menu-item-label">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 2v6"></path><path d="M8 5l4-3 4 3"></path></svg>
@@ -125,7 +115,47 @@
               </button>
             </span>
           </div>
+          <div class="carrot-menu-row" id="carrot-shade-row" data-carrot-action="shade">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              <span id="carrot-shade-label">Roll Up Note</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span class="carrot-menu-shortcut">Dbl-Click</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="shade" title="Pin to toolbar" aria-label="Pin Roll Up Note to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" data-carrot-action="lock">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
+              <span>Read-Only Mode</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span id="carrot-lock-hint" class="carrot-menu-shortcut" style="display: none;">Strict</span>
+              <button type="button" class="carrot-pin-btn" data-pin-tool="lock" title="Pin to toolbar" aria-label="Pin Read-Only Mode to toolbar">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>
+              </button>
+            </span>
+          </div>
+          <div class="carrot-menu-row" id="carrot-checklist-row" data-carrot-action="checklist-bar">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+              <span>Checklist Progress</span>
+            </span>
+          </div>
           <div class="carrot-menu-sep"></div>
+          <!-- Lifecycle -->
+          <div class="carrot-menu-row" id="carrot-archive-row" data-carrot-action="archive">
+            <span class="carrot-menu-item-label">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+              <span id="carrot-archive-label">Archive Note</span>
+            </span>
+            <span class="carrot-menu-right">
+              <span id="carrot-archive-hint" class="carrot-menu-shortcut" style="display: none;">Close</span>
+            </span>
+          </div>
           <div class="carrot-menu-row carrot-menu-row-close" data-carrot-action="close">
             <span class="carrot-menu-item-label">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -375,6 +405,13 @@
           </svg>
         </button>
 
+        <!-- Roll-up / Shade toggle (unpinned by default; pinnable from Carrot menu) -->
+        <button id="shade-btn" class="btn-icon no-drag" data-tool-id="shade" title="Roll up note (double-click header)" aria-label="Roll up note" style="display: none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+
         <!-- Close note window -->
         <button id="close-btn" class="btn-icon btn-close no-drag" title="Close note window">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -615,6 +652,22 @@
 
     <!-- Markdown editor -->
     <div id="editor-host" class="note-editor-host"></div>
+
+    <!-- Checklist Progress Bar (auto-shown when note has checkboxes) -->
+    <div id="checklist-bar" class="note-checklist-bar no-drag" style="display: none;">
+      <div class="note-checklist-left">
+        <div class="note-checklist-track" aria-hidden="true">
+          <div id="checklist-bar-fill" class="note-checklist-fill"></div>
+        </div>
+        <span id="checklist-bar-text" class="note-checklist-text">0/0 done</span>
+      </div>
+      <button type="button" id="checklist-clear-btn" class="note-checklist-clear-btn" title="Remove completed checklist items" style="display: none;">
+        Clear completed
+      </button>
+    </div>
+
+    <!-- Link hover hint pill -->
+    <div id="link-hover-hint" class="note-link-hover-hint no-drag" style="display: none;"></div>
 
     <!-- Format Toast notification overlay -->
     <div id="format-toast"></div>

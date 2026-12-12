@@ -19,6 +19,7 @@ export const state = {
   typingTimer: null,
   isAlwaysOnTop: false,
   isLocked: false,
+  isShaded: false,
   isWindowDragging: false,
   settings: {
     defaultSize: { width: 280, height: 300 },
@@ -28,6 +29,11 @@ export const state = {
     autosaveInterval: 5,
     readOnlyMode: false,
     defaultReadOnly: false,
+    enableShadeMode: true,
+    enableChecklistProgress: true,
+    defaultChecklistProgress: true,
+    showArchiveInNoteMenu: true,
+    closeNoteOnArchive: true,
     customFonts: [],
     customFontSizes: [],
     colors: [

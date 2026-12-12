@@ -17,6 +17,7 @@
     notes: [],
     currentSearchQuery: "",
     activeTagFilter: null,
+    showArchived: false,
     localSyncTimer: null,
     cloudSyncTimer: null,
     webdavSyncTimer: null,
@@ -32,7 +33,14 @@
       dashboardAlwaysOnTop: false,
       startOnBoot: false,
       startInTray: false,
+      startInTrayMode: "both",
       notesInTaskbar: true,
+      defaultAlwaysOnTop: false,
+      enableShadeMode: true,
+      enableChecklistProgress: true,
+      defaultChecklistProgress: true,
+      showArchiveInNoteMenu: true,
+      closeNoteOnArchive: true,
       globalShortcut: {
         enabled: false,
         shortcut: "Alt+Shift+N",
@@ -526,13 +534,13 @@
     const enabled = gsToggle.checked;
     const shortcut = gsRecorder.dataset.shortcut || "Alt+Shift+N";
     const action = gsAction.value;
-    if (gsConfig) gsConfig.style.display = enabled ? "block" : "none";
+    if (gsConfig) gsConfig.style.display = enabled ? "flex" : "none";
     if (invoke) {
       try {
-        const msg = await invoke("apply_global_shortcut", { enabled, shortcut, action });
+        await invoke("apply_global_shortcut", { enabled, shortcut, action });
         if (gsStatus) {
-          gsStatus.textContent = enabled ? String(msg).replace(shortcut, formatShortcutForDisplay(shortcut)) : msg;
-          gsStatus.className = enabled ? "global-shortcut-status ok" : "global-shortcut-status";
+          gsStatus.textContent = "";
+          gsStatus.className = "global-shortcut-status";
         }
       } catch (e) {
         console.error("Failed to apply global shortcut:", e);
@@ -564,6 +572,9 @@
       recorder.classList.remove("recording");
       if (restoreLabel) {
         recorder.textContent = formatShortcutForDisplay(recorder.dataset.shortcut || "Alt+Shift+N");
+      }
+      if (statusEl && !statusEl.classList.contains("error")) {
+        statusEl.textContent = "";
       }
     };
     syncShortcutModPills(recorder.dataset.shortcut || "Alt+Shift+N");
@@ -708,6 +719,7 @@
     if (!bar) return;
     const tagCounts = /* @__PURE__ */ new Map();
     for (const n of state.notes) {
+      if (Boolean(n.archived) !== Boolean(state.showArchived)) continue;
       if (!Array.isArray(n.tags)) continue;
       for (const raw of n.tags) {
         const t = String(raw || "").trim().toLowerCase();
@@ -777,8 +789,13 @@
     const query = state.currentSearchQuery.trim();
     const terms = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
     const activeTag = state.activeTagFilter;
+    const archivedCount = state.notes.filter((n) => !!n.archived).length;
+    if (state.showArchived && archivedCount === 0) {
+      state.showArchived = false;
+    }
+    const viewNotes = state.showArchived ? state.notes.filter((n) => !!n.archived) : state.notes.filter((n) => !n.archived);
     const isFiltered = terms.length > 0 || activeTag !== null;
-    const filteredNotes = isFiltered ? state.notes.filter((n) => {
+    const filteredNotes = isFiltered ? viewNotes.filter((n) => {
       if (activeTag) {
         const noteTags = Array.isArray(n.tags) ? n.tags.map((t) => String(t).trim().toLowerCase()) : [];
         if (!noteTags.includes(activeTag)) return false;
@@ -791,15 +808,19 @@ ${tagsText}`.toLowerCase();
         return terms.every((term) => haystack.includes(term));
       }
       return true;
-    }) : state.notes;
+    }) : viewNotes;
     if (statsBar) {
-      const floatingCount = state.notes.filter((n) => n.isOpen).length;
-      const pinnedTotal = state.notes.filter((n) => n.pinned).length;
+      const floatingCount = viewNotes.filter((n) => n.isOpen).length;
+      const pinnedTotal = viewNotes.filter((n) => n.pinned).length;
       const pills = [];
-      if (isFiltered) {
-        pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${state.notes.length} match${filteredNotes.length === 1 ? "" : "es"}</span>`);
+      const archiveIconSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>';
+      if (state.showArchived) {
+        pills.push(`<span class="notes-stat-pill">${filteredNotes.length} archived</span>`);
+        pills.push(`<button type="button" id="archive-filter-pill" class="archive-view-btn active" title="Return to active notes">\u2190 Active (${state.notes.length - archivedCount})</button>`);
+      } else if (isFiltered) {
+        pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${viewNotes.length} match${filteredNotes.length === 1 ? "" : "es"}</span>`);
       } else {
-        pills.push(`<span class="notes-stat-pill">${state.notes.length} ${state.notes.length === 1 ? "note" : "notes"}</span>`);
+        pills.push(`<span class="notes-stat-pill">${viewNotes.length} ${viewNotes.length === 1 ? "note" : "notes"}</span>`);
         if (floatingCount > 0) {
           pills.push(`<span class="notes-stat-pill accent">${floatingCount} floating</span>`);
         }
@@ -807,8 +828,16 @@ ${tagsText}`.toLowerCase();
           pills.push(`<span class="notes-stat-pill">${pinnedTotal} pinned</span>`);
         }
       }
+      if (!state.showArchived && archivedCount > 0) {
+        pills.push(`<button type="button" id="archive-filter-pill" class="archive-view-btn" title="View archived notes">${archiveIconSvg}<span>Archive (${archivedCount})</span></button>`);
+      }
       statsBar.innerHTML = pills.join("");
       statsBar.style.display = "flex";
+      document.getElementById("archive-filter-pill")?.addEventListener("click", () => {
+        state.showArchived = !state.showArchived;
+        state.activeTagFilter = null;
+        renderNotesList();
+      });
     }
     if (filteredNotes.length === 0) {
       pinnedSection.style.display = "none";
@@ -818,8 +847,12 @@ ${tagsText}`.toLowerCase();
           searchEmptySubtitle.textContent = `No notes in #${activeTag} matching "${query}".`;
         } else if (activeTag) {
           searchEmptySubtitle.textContent = `No notes tagged #${activeTag}.`;
-        } else {
+        } else if (query) {
           searchEmptySubtitle.textContent = `No notes matching "${query}".`;
+        } else if (!state.showArchived && archivedCount > 0) {
+          searchEmptySubtitle.textContent = `All ${archivedCount} note${archivedCount === 1 ? " is" : "s are"} archived. Click "${archivedCount} archived" above to view them.`;
+        } else {
+          searchEmptySubtitle.textContent = "No notes to display.";
         }
       }
       if (searchEmptyState) searchEmptyState.style.display = "flex";
@@ -853,7 +886,9 @@ ${tagsText}`.toLowerCase();
       const isOpen = note.isOpen || false;
       const rawPreview = note.content ? escapeHtml(formatNotePreview(note.content)) : "Empty note...";
       const textContent = note.content ? highlightSearchTerms(rawPreview, terms) : rawPreview;
-      const statusHtml = `<span class="status-badge ${isOpen ? "active" : "archived"}">${isOpen ? "Floating" : "Archived"}</span>`;
+      const statusLabel = note.archived ? "Archived" : isOpen ? "Floating" : "Saved";
+      const statusClass = note.archived ? "archived" : isOpen ? "active" : "archived";
+      const statusHtml = `<span class="status-badge ${statusClass}">${statusLabel}</span>`;
       const tempHtml = note.isTemporary ? '<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>' : "";
       let reminderHtml = "";
       const remList = Array.isArray(note.reminders) ? note.reminders.filter((r) => r && typeof r.at === "number").sort((a, b) => a.at - b.at) : typeof note.reminderAt === "number" ? [{ id: "rem_legacy", at: note.reminderAt, fired: Boolean(note.reminderFired) }] : [];
@@ -910,10 +945,10 @@ ${tagsText}`.toLowerCase();
               <line x1="15" y1="9" x2="9" y2="15"></line>
             </svg>
           ` : `
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <polyline points="9 11 12 14 22 4"></polyline>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
           `}
         </button>
@@ -921,6 +956,13 @@ ${tagsText}`.toLowerCase();
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
+        <button class="preview-action-btn no-drag ${note.archived ? "archived-active" : ""}" data-action="archive" title="${note.archived ? "Unarchive Note" : "Archive Note"}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
           </svg>
         </button>
         <button class="preview-action-btn delete-btn no-drag" data-action="delete" title="Delete Note">
@@ -939,6 +981,7 @@ ${tagsText}`.toLowerCase();
       previewCard.querySelector('[data-action="rename"]')?.addEventListener("click", (e) => renameStickyNoteInline(e, note.id));
       previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener("click", (e) => toggleStickyWindowState(e, note.id));
       previewCard.querySelector('[data-action="duplicate"]')?.addEventListener("click", (e) => duplicateStickyNote(e, note.id));
+      previewCard.querySelector('[data-action="archive"]')?.addEventListener("click", (e) => toggleArchiveStickyNote(e, note.id));
       previewCard.querySelector('[data-action="delete"]')?.addEventListener("click", (e) => deleteStickyNote(e, note.id));
       previewCard.addEventListener("click", (e) => {
         if (e.target.closest(".no-drag") || e.target.closest("input") || e.target.closest("button")) {
@@ -957,11 +1000,29 @@ ${tagsText}`.toLowerCase();
         state.notes = JSON.parse(jsonString || "[]");
         renderNotesList();
         if (openPrevious) {
-          state.notes.forEach((note) => {
-            if (note.isOpen) {
-              openStickyWindow(note.id, false);
+          const trayMode = state.settings.startInTrayMode || "both";
+          const suppressOnTrayStart = Boolean(
+            state.settings.startInTray && (trayMode === "notes" || trayMode === "both")
+          );
+          if (suppressOnTrayStart) {
+            let changed = false;
+            state.notes.forEach((note) => {
+              if (note.isOpen) {
+                note.isOpen = false;
+                changed = true;
+              }
+            });
+            if (changed) {
+              renderNotesList();
+              persistNotes();
             }
-          });
+          } else {
+            state.notes.forEach((note) => {
+              if (note.isOpen) {
+                openStickyWindow(note.id, false);
+              }
+            });
+          }
         }
       } catch (e) {
         console.error(e);
@@ -1015,6 +1076,23 @@ ${tagsText}`.toLowerCase();
       loadAllNotes(false);
     }
   }
+  function toggleArchiveStickyNote(e, id) {
+    if (e) e.stopPropagation();
+    const note = state.notes.find((n) => n.id === id);
+    if (!note) return;
+    note.archived = !note.archived;
+    if (note.archived) {
+      note.pinned = false;
+      if (note.isOpen && state.settings.closeNoteOnArchive !== false) {
+        note.isOpen = false;
+        if (invoke) {
+          invoke("close_note_window", { id }).catch(console.error);
+        }
+      }
+    }
+    persistNotes();
+    loadAllNotes(false);
+  }
   function clearNoteReminder(e, id) {
     if (e) e.stopPropagation();
     const note = state.notes.find((n) => n.id === id);
@@ -1041,9 +1119,10 @@ ${tagsText}`.toLowerCase();
       theme: defaultColor,
       rotation: (Math.random() * 3 - 1.5).toFixed(2),
       pinned: false,
-      alwaysOnTop: false,
+      alwaysOnTop: Boolean(state.settings.defaultAlwaysOnTop),
       isOpen: true,
       isTemporary: true,
+      showChecklistProgress: state.settings.defaultChecklistProgress !== false,
       tags: [],
       fontFamily: state.settings.defaultFont.family,
       fontSize: state.settings.defaultFont.size,
@@ -2359,6 +2438,26 @@ ${tagsText}`.toLowerCase();
     applyDashboardAlwaysOnTop(state.settings.dashboardAlwaysOnTop);
     saveSettings();
   }
+  function normalizeStartInTrayMode(value) {
+    if (value === "dashboard" || value === "notes" || value === "both") return value;
+    return "both";
+  }
+  function updateStartInTrayModeUI() {
+    const mode = normalizeStartInTrayMode(state.settings.startInTrayMode);
+    const container = document.getElementById("start-in-tray-mode-segmented");
+    if (!container) return;
+    container.dataset.trayMode = mode;
+    container.querySelectorAll(".theme-segment[data-tray-mode]").forEach((btn) => {
+      const active = btn.dataset.trayMode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+  }
+  function setStartInTrayMode(mode) {
+    state.settings.startInTrayMode = normalizeStartInTrayMode(mode);
+    updateStartInTrayModeUI();
+    saveSettings();
+  }
   function populateSettingsUI() {
     const s = state.settings;
     updateThemeSegmentedUI();
@@ -2370,9 +2469,36 @@ ${tagsText}`.toLowerCase();
     if (startInTrayEl) {
       startInTrayEl.checked = !!s.startInTray;
     }
+    s.startInTrayMode = normalizeStartInTrayMode(s.startInTrayMode);
+    updateStartInTrayModeUI();
     const notesTaskbarEl = document.getElementById("notes-taskbar-toggle");
     if (notesTaskbarEl) {
       notesTaskbarEl.checked = s.notesInTaskbar !== false;
+    }
+    const defaultAotEl = document.getElementById("default-aot-toggle");
+    if (defaultAotEl) {
+      defaultAotEl.checked = !!s.defaultAlwaysOnTop;
+    }
+    const enableShadeEl = document.getElementById("enable-shade-toggle");
+    if (enableShadeEl) {
+      enableShadeEl.checked = s.enableShadeMode !== false;
+    }
+    const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
+    if (enableChecklistEl) {
+      const enabled = s.enableChecklistProgress !== void 0 ? s.enableChecklistProgress !== false : s.showChecklistProgress !== false;
+      enableChecklistEl.checked = enabled;
+    }
+    const defaultChecklistEl = document.getElementById("default-checklist-progress-toggle");
+    if (defaultChecklistEl) {
+      defaultChecklistEl.checked = s.defaultChecklistProgress !== false;
+    }
+    const showArchiveMenuEl = document.getElementById("show-archive-note-menu-toggle");
+    if (showArchiveMenuEl) {
+      showArchiveMenuEl.checked = s.showArchiveInNoteMenu !== false;
+    }
+    const closeOnArchiveEl = document.getElementById("close-note-on-archive-toggle");
+    if (closeOnArchiveEl) {
+      closeOnArchiveEl.checked = s.closeNoteOnArchive !== false;
     }
     const gs = s.globalShortcut || { enabled: false, shortcut: "Alt+Shift+N", action: "create_note" };
     s.globalShortcut = gs;
@@ -2388,7 +2514,7 @@ ${tagsText}`.toLowerCase();
       syncShortcutModPills(sc);
     }
     if (gsAction) gsAction.value = gs.action || "create_note";
-    if (gsConfig) gsConfig.style.display = gs.enabled ? "block" : "none";
+    if (gsConfig) gsConfig.style.display = gs.enabled ? "flex" : "none";
     document.getElementById("strict-readonly-toggle").checked = s.readOnlyMode;
     document.getElementById("default-readonly-toggle").checked = s.defaultReadOnly || false;
     document.getElementById("autosave-toggle").checked = s.autosave;
@@ -2424,9 +2550,30 @@ ${tagsText}`.toLowerCase();
       document.getElementById("webdav-sync-interval").value = s.webdavSync.interval || 60;
     }
     updateIntervalVisibility();
+    updateDependentPreferenceGroups();
     updateSyncDisabledStates();
     renderColorManager();
     renderCustomFontsAndSizes();
+  }
+  function updateDependentPreferenceGroups() {
+    const s = state.settings;
+    const checklistEnabled = s.enableChecklistProgress !== void 0 ? s.enableChecklistProgress !== false : s.showChecklistProgress !== false;
+    const defaultChecklistGroup = document.getElementById("default-checklist-progress-group");
+    if (defaultChecklistGroup) {
+      defaultChecklistGroup.style.display = checklistEnabled ? "flex" : "none";
+    }
+    const closeOnArchiveGroup = document.getElementById("close-note-on-archive-group");
+    if (closeOnArchiveGroup) {
+      closeOnArchiveGroup.style.display = s.showArchiveInNoteMenu !== false ? "flex" : "none";
+    }
+    const trayModeGroup = document.getElementById("start-in-tray-mode-group");
+    if (trayModeGroup) {
+      trayModeGroup.style.display = s.startInTray ? "block" : "none";
+    }
+    const startInTrayRow = document.getElementById("start-in-tray-row");
+    if (startInTrayRow) {
+      startInTrayRow.classList.toggle("pref-row-no-border", !!s.startInTray);
+    }
   }
   function readSettingsFromUI() {
     const s = state.settings;
@@ -2442,9 +2589,43 @@ ${tagsText}`.toLowerCase();
     if (startInTrayEl) {
       s.startInTray = startInTrayEl.checked;
     }
+    const activeTrayModeBtn = document.querySelector("#start-in-tray-mode-segmented .theme-segment.active");
+    if (activeTrayModeBtn) {
+      s.startInTrayMode = normalizeStartInTrayMode(activeTrayModeBtn.dataset.trayMode);
+    }
+    const defaultAotEl = document.getElementById("default-aot-toggle");
+    if (defaultAotEl) {
+      s.defaultAlwaysOnTop = defaultAotEl.checked;
+    }
     const notesTaskbarEl = document.getElementById("notes-taskbar-toggle");
     if (notesTaskbarEl) {
+      const prevTaskbar = s.notesInTaskbar !== false;
       s.notesInTaskbar = notesTaskbarEl.checked;
+      if (invoke && prevTaskbar !== s.notesInTaskbar) {
+        invoke("set_all_windows_skip_taskbar", { skipTaskbar: !s.notesInTaskbar }).catch((err) => {
+          console.error("set_all_windows_skip_taskbar failed:", err);
+        });
+      }
+    }
+    const enableShadeEl = document.getElementById("enable-shade-toggle");
+    if (enableShadeEl) {
+      s.enableShadeMode = enableShadeEl.checked;
+    }
+    const enableChecklistEl = document.getElementById("enable-checklist-progress-toggle");
+    if (enableChecklistEl) {
+      s.enableChecklistProgress = enableChecklistEl.checked;
+    }
+    const defaultChecklistEl = document.getElementById("default-checklist-progress-toggle");
+    if (defaultChecklistEl) {
+      s.defaultChecklistProgress = defaultChecklistEl.checked;
+    }
+    const showArchiveMenuEl = document.getElementById("show-archive-note-menu-toggle");
+    if (showArchiveMenuEl) {
+      s.showArchiveInNoteMenu = showArchiveMenuEl.checked;
+    }
+    const closeOnArchiveEl = document.getElementById("close-note-on-archive-toggle");
+    if (closeOnArchiveEl) {
+      s.closeNoteOnArchive = closeOnArchiveEl.checked;
     }
     const gsToggle = document.getElementById("global-shortcut-toggle");
     const gsRecorder = document.getElementById("global-shortcut-recorder");
@@ -2505,6 +2686,8 @@ ${tagsText}`.toLowerCase();
         console.error("Failed to update start on boot:", e);
         el.checked = !desired;
         state.settings.startOnBoot = !desired;
+        const msg = typeof e === "string" ? e : e?.message || "Could not update system startup setting.";
+        showCustomAlert("Start on Boot", msg);
         return;
       }
     } else {
@@ -2515,6 +2698,7 @@ ${tagsText}`.toLowerCase();
   function saveSettings() {
     readSettingsFromUI();
     updateIntervalVisibility();
+    updateDependentPreferenceGroups();
     updateSyncDisabledStates();
     const settingsJson = JSON.stringify(state.settings);
     localStorage.setItem("carrotnotes_settings", settingsJson);
@@ -3009,18 +3193,22 @@ ${tagsText}`.toLowerCase();
     const aboutBtn = document.getElementById("about-check-update-btn");
     const statusEl = document.getElementById("about-update-status");
     const msgEl = document.getElementById("update-banner-msg");
+    const mode = state.latestUpdateInfo.installMode || "browser";
+    const isBrowserFallback = mode === "browser" || mode === "flatpak";
     if (bannerBtn) {
       bannerBtn.disabled = true;
-      bannerBtn.textContent = "Starting...";
+      bannerBtn.textContent = isBrowserFallback ? "Opening..." : "Starting...";
     }
     if (dismissBtn) dismissBtn.style.display = "none";
     if (aboutBtn) {
       aboutBtn.disabled = true;
-      aboutBtn.textContent = "Starting...";
+      aboutBtn.textContent = isBrowserFallback ? "Opening..." : "Starting...";
     }
-    if (statusEl) statusEl.textContent = "Connecting to GitHub...";
-    if (msgEl) msgEl.textContent = `Downloading v${state.latestUpdateInfo.latestVersion}...`;
-    setUpdateProgressBars(true, 0, true);
+    if (statusEl) statusEl.textContent = isBrowserFallback ? "Opening download page..." : "Connecting to GitHub...";
+    if (!isBrowserFallback) {
+      if (msgEl) msgEl.textContent = `Downloading v${state.latestUpdateInfo.latestVersion}...`;
+      setUpdateProgressBars(true, 0, true);
+    }
     try {
       const result = await invoke("install_update", {
         downloadUrl: state.latestUpdateInfo.downloadUrl,
@@ -3147,7 +3335,8 @@ ${tagsText}`.toLowerCase();
     plus: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
     search: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
     pin: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-.44-1.24l-2.78-3.55A2 2 0 0 1 15 9.21V5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v4.21a2 2 0 0 1-.78 1.24L5.44 14a2 2 0 0 0-.44 1.24V17z"></path></svg>',
-    window: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line></svg>',
+    window: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>',
+    closeWindow: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>',
     copy: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
     cut: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>',
     paste: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>',
@@ -3155,6 +3344,7 @@ ${tagsText}`.toLowerCase();
     edit: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
     bellOff: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"></path><path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path><path d="M18 8a6 6 0 0 0-9.33-5"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>',
     trash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>',
     tab: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>'
   };
   function getMenuEl() {
@@ -3280,7 +3470,7 @@ ${tagsText}`.toLowerCase();
         const note = state.notes.find((n) => n.id === noteId);
         if (note) {
           addItem(menu, {
-            icon: ICONS.window,
+            icon: note.isOpen ? ICONS.closeWindow : ICONS.window,
             label: note.isOpen ? "Close Note Window" : "Float Note",
             onClick: () => toggleStickyWindowState(null, noteId)
           });
@@ -3301,6 +3491,11 @@ ${tagsText}`.toLowerCase();
             icon: ICONS.copy,
             label: "Duplicate Note",
             onClick: () => duplicateStickyNote(null, noteId)
+          });
+          addItem(menu, {
+            icon: ICONS.archive,
+            label: note.archived ? "Unarchive Note" : "Archive Note",
+            onClick: () => toggleArchiveStickyNote(null, noteId)
           });
           const hasReminders = Array.isArray(note.reminders) && note.reminders.length > 0 || typeof note.reminderAt === "number";
           if (hasReminders) {
@@ -3375,7 +3570,51 @@ ${tagsText}`.toLowerCase();
     });
     document.getElementById(tabId)?.classList.add("active");
   }
+  function openShortcutsModal() {
+    const overlay = document.getElementById("shortcuts-modal-overlay");
+    if (!overlay) return;
+    overlay.querySelectorAll("[data-platform-shortcut]").forEach((el) => {
+      const raw = el.getAttribute("data-platform-shortcut");
+      if (raw) el.textContent = formatInAppShortcut(raw);
+    });
+    const globalDisplay = document.getElementById("shortcuts-global-display");
+    if (globalDisplay) {
+      const gs = state.settings.globalShortcut;
+      globalDisplay.textContent = gs && gs.enabled && gs.shortcut ? formatShortcutForDisplay(gs.shortcut) : "Off (set in Preferences)";
+    }
+    overlay.style.display = "flex";
+  }
+  function closeShortcutsModal() {
+    const overlay = document.getElementById("shortcuts-modal-overlay");
+    if (overlay) overlay.style.display = "none";
+  }
   function wireDashboardEvents() {
+    document.getElementById("shortcuts-help-btn")?.addEventListener("click", () => {
+      openShortcutsModal();
+    });
+    document.getElementById("shortcuts-modal-close")?.addEventListener("click", () => {
+      closeShortcutsModal();
+    });
+    document.getElementById("shortcuts-modal-overlay")?.addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeShortcutsModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      const overlay = document.getElementById("shortcuts-modal-overlay");
+      if (e.key === "Escape" && overlay && overlay.style.display !== "none") {
+        closeShortcutsModal();
+        return;
+      }
+      const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+      const isTyping = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === "?") {
+        e.preventDefault();
+        if (overlay && overlay.style.display !== "none") {
+          closeShortcutsModal();
+        } else {
+          openShortcutsModal();
+        }
+      }
+    });
     document.getElementById("dashboard-aot-btn")?.addEventListener("click", () => {
       toggleDashboardAlwaysOnTop();
     });
@@ -3388,9 +3627,27 @@ ${tagsText}`.toLowerCase();
     document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
+    document.querySelectorAll("#prefs-section-nav .prefs-nav-pill[data-pref-filter]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const target = pill.dataset.prefFilter || "all";
+        document.querySelectorAll("#prefs-section-nav .prefs-nav-pill").forEach((p) => {
+          const active = p === pill;
+          p.classList.toggle("active", active);
+          p.setAttribute("aria-selected", String(active));
+        });
+        document.querySelectorAll("#tab-preferences .pref-card[data-pref-section]").forEach((card) => {
+          const match = target === "all" || card.dataset.prefSection === target;
+          card.style.display = match ? "" : "none";
+        });
+        document.getElementById("tab-preferences")?.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
     document.getElementById("create-note-btn")?.addEventListener("click", () => createNewNote());
     document.querySelectorAll("#theme-mode-segmented .theme-segment[data-theme]").forEach((btn) => {
       btn.addEventListener("click", () => setThemeMode(btn.dataset.theme));
+    });
+    document.querySelectorAll("#start-in-tray-mode-segmented .theme-segment[data-tray-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setStartInTrayMode(btn.dataset.trayMode));
     });
     document.getElementById("start-on-boot-toggle")?.addEventListener("change", () => toggleStartOnBoot());
     document.getElementById("global-shortcut-toggle")?.addEventListener("change", () => updateGlobalShortcutSetting());

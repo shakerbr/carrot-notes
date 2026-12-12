@@ -76,16 +76,14 @@ export async function updateGlobalShortcutSetting() {
   const enabled = gsToggle.checked;
   const shortcut = gsRecorder.dataset.shortcut || 'Alt+Shift+N';
   const action = gsAction.value;
-  if (gsConfig) gsConfig.style.display = enabled ? 'block' : 'none';
+  if (gsConfig) gsConfig.style.display = enabled ? 'flex' : 'none';
 
   if (invoke) {
     try {
-      const msg = await invoke('apply_global_shortcut', { enabled, shortcut, action });
+      await invoke('apply_global_shortcut', { enabled, shortcut, action });
       if (gsStatus) {
-        gsStatus.textContent = enabled
-          ? String(msg).replace(shortcut, formatShortcutForDisplay(shortcut))
-          : msg;
-        gsStatus.className = enabled ? 'global-shortcut-status ok' : 'global-shortcut-status';
+        gsStatus.textContent = '';
+        gsStatus.className = 'global-shortcut-status';
       }
     } catch (e) {
       console.error('Failed to apply global shortcut:', e);
@@ -121,6 +119,9 @@ export function initGlobalShortcutRecorder() {
     recorder.classList.remove('recording');
     if (restoreLabel) {
       recorder.textContent = formatShortcutForDisplay(recorder.dataset.shortcut || 'Alt+Shift+N');
+    }
+    if (statusEl && !statusEl.classList.contains('error')) {
+      statusEl.textContent = '';
     }
   };
 
