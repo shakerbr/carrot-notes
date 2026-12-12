@@ -6,13 +6,14 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
-## [Unreleased]
+## [0.3.4] — 2026-12-12
 
 ### Added
 
-- **Inline images & attachments (Per-Note Bundle Folders)** — paste (`Ctrl+V` / `⌘+V`) or drag-and-drop images directly into floating notes; stored cleanly per-note (`attachments/<noteId>/img-*.png`) with standard relative Markdown `![alt](img-*.png)`, click-to-expand preview, hover remove button, and per-note `<Title>__<id>/note.md` + sibling image bundle folders across local directory sync, `.zip` backup export/import, and Markdown folder export/import (with backwards-compatible legacy flat `.md` import)
-- **Global Quick-Search / Command Palette** — press `Ctrl+K` / `⌘+K` in the dashboard (or assign **Open Command Palette (Quick Search)** to your Global Hotkey in Preferences) for instant fuzzy jumping across active/archived notes, `#tags`, and quick actions
-- **Local Auto-Save Backup Snapshots** — rolling local backups of `notes.json` (up to 25 snapshots, auto-throttled every 5 minutes plus immediate pre-deletion safety captures) with a **Local Snapshots** history card in **Sync & Data** for 1-click rollback (saving a pre-restore safety snapshot first)
+- **Inline images & attachments (Per-Note Bundle Folders)** — paste (`Ctrl+V` / `⌘+V`, including copied image files from OS file managers), drag-and-drop, or pick via **Formatting → Insert Image** (`Ctrl+Shift+I` / `⌘+Shift+I`); includes an in-note **Image Preview Lightbox** with **Open Full Size** in the system viewer, hover remove button, per-note `<Title>__<id>/note.md` bundle folders across local sync and exports, full attachment sync & stale-image cleanup across **Local Sync, WebDAV, and Cloud Server**, and **snapshot-aware local retention** so restoring an older snapshot keeps its images intact
+- **Global Quick-Search / Command Palette** — press `Ctrl+K` / `⌘+K` in the dashboard (or assign **Open Command Palette (Quick Search)** to your Global Hotkey in Preferences) with Quick Actions first, full window/app actions (Open/Hide Dashboard, Bring Open Notes to Front, Open/Close All Notes, Sync All, Theme & Read-Only toggles, Restart, Quit), and optional scope prefixes / clickable filter chips (`>` Actions, `@` Titles, `/` Content snippets, `#` Tags, `*` Pinned, `~` Archived)
+- **Local Auto-Save Backup Snapshots** — rolling local backups of `notes.json` with configurable automation switches (**Auto-save snapshots**, **Snapshot before deleting a note**), interval selector (`5 min` up to `1 week`), `Keep Max` cap, scrollable history list, and 1-click rollback (saving a pre-restore safety snapshot first)
+- **Inline Code & Fenced Code Blocks** — added **Inline Code** (`Ctrl+E`) and **Code Block** (`Ctrl+Alt+C`) to the Formatting menu, right-click menu, keyboard shortcuts modal, and paste handler (pasting `` ```lang\n...\n``` `` auto-converts into a styled code block)
 
 ### Changed
 
@@ -21,7 +22,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 ### Fixed
 
 - **Windows touchpad two-finger scroll following pointer position** — added a pointer-aware wheel router so two-finger scrolling always scrolls the scrollable container under the cursor (Preferences, Archive, Keyboard Shortcuts modal, Carrot logo menu, dropdowns) even when WebView2 dispatches wheel events to the last-clicked header/tab button
-- **Keyboard Shortcuts modal scrollbar** — removed `scrollbar-width`/`scrollbar-color` override and matched the custom 14px inset pill scrollbar with accent hover used across the rest of the app
+- **Unified custom scrollbars across the app** — matched custom inset pill scrollbars across Keyboard Shortcuts modal, custom `<select>` dropdown menus, Local Snapshots, Restore/Conflict lists, and note reminder popovers
 - **`Shift+Enter` / `Ctrl+Enter` line break cursor & auto-scroll** — replaced TipTap's nested `setHardBreak()` chain with a single atomic ProseMirror transaction + `scrollIntoView`, immediate browser caret blink reset, and viewport check so the caret appears solid immediately and scrolls into view just like `Enter`
 
 ---
