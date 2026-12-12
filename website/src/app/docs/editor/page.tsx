@@ -67,7 +67,7 @@ export default function EditorGuidePage() {
           </li>
         </ul>
 
-        <CodeBlock code={MARKDOWN_SAMPLE} lang="markdown" />
+        <CodeBlock>{MARKDOWN_SAMPLE}</CodeBlock>
       </section>
 
       <section className="section">
