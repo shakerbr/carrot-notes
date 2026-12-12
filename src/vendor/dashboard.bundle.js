@@ -31,6 +31,8 @@
       theme: "system",
       dashboardAlwaysOnTop: false,
       startOnBoot: false,
+      startInTray: false,
+      notesInTaskbar: true,
       globalShortcut: {
         enabled: false,
         shortcut: "Alt+Shift+N",
@@ -2364,6 +2366,14 @@ ${tagsText}`.toLowerCase();
     if (startOnBootEl) {
       startOnBootEl.checked = !!s.startOnBoot;
     }
+    const startInTrayEl = document.getElementById("start-in-tray-toggle");
+    if (startInTrayEl) {
+      startInTrayEl.checked = !!s.startInTray;
+    }
+    const notesTaskbarEl = document.getElementById("notes-taskbar-toggle");
+    if (notesTaskbarEl) {
+      notesTaskbarEl.checked = s.notesInTaskbar !== false;
+    }
     const gs = s.globalShortcut || { enabled: false, shortcut: "Alt+Shift+N", action: "create_note" };
     s.globalShortcut = gs;
     const gsToggle = document.getElementById("global-shortcut-toggle");
@@ -2427,6 +2437,14 @@ ${tagsText}`.toLowerCase();
     const startOnBootEl = document.getElementById("start-on-boot-toggle");
     if (startOnBootEl) {
       s.startOnBoot = startOnBootEl.checked;
+    }
+    const startInTrayEl = document.getElementById("start-in-tray-toggle");
+    if (startInTrayEl) {
+      s.startInTray = startInTrayEl.checked;
+    }
+    const notesTaskbarEl = document.getElementById("notes-taskbar-toggle");
+    if (notesTaskbarEl) {
+      s.notesInTaskbar = notesTaskbarEl.checked;
     }
     const gsToggle = document.getElementById("global-shortcut-toggle");
     const gsRecorder = document.getElementById("global-shortcut-recorder");
