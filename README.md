@@ -48,7 +48,10 @@ No account required. No vendor lock-in. Optional sync to a folder or your own se
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" width="760" alt="Carrot Notes demo — instant search, Carrot menu, in-note find, and themes">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/demo-dark.gif">
+    <img src="docs/screenshots/demo.gif" width="760" alt="Carrot Notes demo — instant search, Carrot menu, in-note find, and themes">
+  </picture>
 </p>
 
 ### Dashboard
@@ -79,7 +82,10 @@ Each note is its own window. Pick a theme, resize, and keep it on your desktop.
 Attach multiple reminders and `#tags` to any note — with an on-demand reminders bar, custom date & time picker, and native desktop notifications.
 
 <p align="center">
-  <img src="docs/screenshots/note-reminders-tags.png" width="320" alt="Floating note with Reminders bar and checklist">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/note-reminders-tags-dark.png">
+    <img src="docs/screenshots/note-reminders-tags.png" width="320" alt="Floating note with Reminders bar and checklist">
+  </picture>
 </p>
 
 ### Sync & Cloud
@@ -115,7 +121,7 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 ### Notes & editor
 
 - Independent floating note windows with **Roll-Up / Shade mode** and custom right-click menus
-- WYSIWYG editing — bold, italic, underline, strikethrough, **highlight**, **inline code**, and **fenced code blocks**
+- Rich visual editing (powered by Tiptap, saved as plain Markdown) — bold, italic, underline, strikethrough, **highlight**, **inline code**, and **fenced code blocks**
 - **Floating Selection Formatting Toolbar** (`Ctrl+Shift+T`) for instant text styling
 - **Inline images & attachments** — paste, drag-and-drop, or pick (`Ctrl+Shift+I`) with in-note lightbox & OS viewer
 - **Tags & multi-reminders** per note with native desktop notifications

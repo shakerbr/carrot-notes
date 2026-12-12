@@ -312,7 +312,7 @@ export default function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onInputKeyDown}
-            placeholder="Search docs, actions, or downloads… (try #docs, >actions, @downloads)"
+            placeholder="Search docs, actions, or downloads…"
             className="cp-input"
           />
           <kbd className="cp-esc">Esc</kbd>
