@@ -147,12 +147,17 @@ export async function runUpdateInstall() {
   const statusEl = document.getElementById('about-update-status');
   const msgEl = document.getElementById('update-banner-msg');
 
-  if (bannerBtn) { bannerBtn.disabled = true; bannerBtn.textContent = 'Starting...'; }
+  const mode = state.latestUpdateInfo.installMode || 'browser';
+  const isBrowserFallback = mode === 'browser' || mode === 'flatpak';
+
+  if (bannerBtn) { bannerBtn.disabled = true; bannerBtn.textContent = isBrowserFallback ? 'Opening...' : 'Starting...'; }
   if (dismissBtn) dismissBtn.style.display = 'none';
-  if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = 'Starting...'; }
-  if (statusEl) statusEl.textContent = 'Connecting to GitHub...';
-  if (msgEl) msgEl.textContent = `Downloading v${state.latestUpdateInfo.latestVersion}...`;
-  setUpdateProgressBars(true, 0, true);
+  if (aboutBtn) { aboutBtn.disabled = true; aboutBtn.textContent = isBrowserFallback ? 'Opening...' : 'Starting...'; }
+  if (statusEl) statusEl.textContent = isBrowserFallback ? 'Opening download page...' : 'Connecting to GitHub...';
+  if (!isBrowserFallback) {
+    if (msgEl) msgEl.textContent = `Downloading v${state.latestUpdateInfo.latestVersion}...`;
+    setUpdateProgressBars(true, 0, true);
+  }
 
   try {
     const result = await invoke('install_update', {

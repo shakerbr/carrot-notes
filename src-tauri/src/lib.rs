@@ -1535,9 +1535,20 @@ fn detect_install_mode() -> &'static str {
         if Path::new("/usr/bin/dpkg").exists() {
             return "deb";
         }
+        if Path::new("/usr/bin/rpm").exists() {
+            return "rpm";
+        }
         "browser"
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
+    {
+        "windows"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "dmg"
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
     {
         "browser"
     }
@@ -1562,6 +1573,10 @@ fn select_release_asset(
     match install_mode {
         "appimage" => find_matching(&|n| n.ends_with(".appimage")),
         "deb" => find_matching(&|n| n.ends_with(".deb")),
+        "rpm" => find_matching(&|n| n.ends_with(".rpm")),
+        "windows" => find_matching(&|n| n.ends_with(".exe"))
+            .or_else(|| find_matching(&|n| n.ends_with(".msi"))),
+        "dmg" => find_matching(&|n| n.ends_with(".dmg")),
         _ => {
             #[cfg(target_os = "macos")]
             {
@@ -1569,11 +1584,12 @@ fn select_release_asset(
             }
             #[cfg(target_os = "windows")]
             {
-                find_matching(&|n| n.ends_with(".exe") || n.ends_with(".msi"))
+                find_matching(&|n| n.ends_with(".exe"))
+                    .or_else(|| find_matching(&|n| n.ends_with(".msi")))
             }
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             {
-                find_matching(&|n| n.ends_with(".appimage") || n.ends_with(".deb"))
+                find_matching(&|n| n.ends_with(".appimage") || n.ends_with(".deb") || n.ends_with(".rpm"))
             }
         }
     }
@@ -1828,6 +1844,155 @@ async fn install_update(
                 .spawn();
             app_handle.exit(0);
             return Ok("Update installed and relaunching".to_string());
+        }
+
+        if install_mode == "rpm" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Installing RPM package (authenticate if prompted)...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let rpm_path = std::env::temp_dir().join(safe_name);
+            fs::write(&rpm_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let rpm_str = rpm_path.to_string_lossy().into_owned();
+            let status = if Path::new("/usr/bin/dnf").exists() {
+                std::process::Command::new("pkexec")
+                    .args(["dnf", "install", "-y", &rpm_str])
+                    .status()
+            } else if Path::new("/usr/bin/zypper").exists() {
+                std::process::Command::new("pkexec")
+                    .args(["zypper", "--non-interactive", "install", "--allow-unsigned-rpm", &rpm_str])
+                    .status()
+            } else {
+                std::process::Command::new("pkexec")
+                    .args(["rpm", "-Uvh", &rpm_str])
+                    .status()
+            }
+            .map_err(|e| {
+                let msg = format!("Failed to launch installer: {}", e);
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let _ = fs::remove_file(&rpm_path);
+
+            if !status.success() {
+                let msg = "Package installation was cancelled or failed".to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                return Err(msg);
+            }
+
+            emit_progress("restarting", downloaded, total_bytes.or(Some(downloaded)), "Restarting Carrot Notes...");
+            let relaunch_bin = if Path::new("/usr/bin/carrotnotes").exists() {
+                PathBuf::from("/usr/bin/carrotnotes")
+            } else {
+                std::env::current_exe().unwrap_or_else(|_| PathBuf::from("carrotnotes"))
+            };
+            let _ = std::process::Command::new(relaunch_bin)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
+            app_handle.exit(0);
+            return Ok("Update installed and relaunching".to_string());
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if install_mode == "windows" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Launching Windows installer...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let installer_path = std::env::temp_dir().join(&safe_name);
+            fs::write(&installer_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let launch_res = if safe_name.to_lowercase().ends_with(".msi") {
+                std::process::Command::new("msiexec")
+                    .args(["/i", &installer_path.to_string_lossy()])
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+            } else {
+                std::process::Command::new(&installer_path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+            };
+
+            launch_res.map_err(|e| {
+                let msg = format!("Failed to launch installer: {}", e);
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            emit_progress(
+                "restarting",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Closing Carrot Notes to complete update...",
+            );
+            app_handle.exit(0);
+            return Ok("Installer launched".to_string());
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if install_mode == "dmg" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Opening update disk image...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let dmg_path = std::env::temp_dir().join(&safe_name);
+            fs::write(&dmg_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            std::process::Command::new("open")
+                .arg(&dmg_path)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|e| {
+                    let msg = format!("Failed to open disk image: {}", e);
+                    emit_progress("error", downloaded, total_bytes, &msg);
+                    msg
+                })?;
+
+            return Ok("Opened disk image — drag Carrot Notes to Applications to finish updating".to_string());
         }
     }
 
@@ -2511,5 +2676,38 @@ mod tests {
         assert!(is_newer_version("0.9.9", "1.0.0"));
         assert!(!is_newer_version("0.1.2", "v0.1.2"));
         assert!(!is_newer_version("0.2.0", "0.1.9"));
+    }
+
+    #[test]
+    fn select_release_asset_matches_each_platform_and_prefers_nsis_exe() {
+        let assets = vec![
+            serde_json::json!({ "name": "carrotnotes_0.4.0_x64_en-US.msi", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.msi" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_x64-setup.exe", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes-setup.exe" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_amd64.deb", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.deb" }),
+            serde_json::json!({ "name": "carrotnotes-0.4.0-1.x86_64.rpm", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.rpm" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_amd64.AppImage", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.AppImage" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_universal.dmg", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.dmg" }),
+        ];
+
+        assert_eq!(
+            select_release_asset(&assets, "windows").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_x64-setup.exe".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "deb").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_amd64.deb".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "rpm").map(|(n, _)| n),
+            Some("carrotnotes-0.4.0-1.x86_64.rpm".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "appimage").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_amd64.AppImage".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "dmg").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_universal.dmg".to_string())
+        );
     }
 }
