@@ -254,6 +254,103 @@ pub fn save_attachment_from_path(
     Ok((filename, data_url, alt))
 }
 
+pub fn save_attachment_bytes_exact(
+    config_dir: &Path,
+    note_id: &str,
+    filename: &str,
+    bytes: &[u8],
+) -> Result<(), String> {
+    if !is_valid_attachment_filename(filename) {
+        return Err("Invalid attachment filename".to_string());
+    }
+    if bytes.is_empty() || bytes.len() > MAX_ATTACHMENT_BYTES {
+        return Err("Invalid attachment size".to_string());
+    }
+    let dir = note_attachments_dir(config_dir, note_id)?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Failed to create attachments dir: {}", e))?;
+    fs::write(dir.join(filename), bytes)
+        .map_err(|e| format!("Failed to write attachment: {}", e))
+}
+
+pub fn save_attachment_data_url_exact(
+    config_dir: &Path,
+    note_id: &str,
+    filename: &str,
+    data_url: &str,
+) -> Result<(), String> {
+    let b64_part = data_url
+        .split_once(',')
+        .map(|(_, right)| right)
+        .unwrap_or(data_url);
+    let bytes = base64_decode(b64_part)?;
+    save_attachment_bytes_exact(config_dir, note_id, filename, &bytes)
+}
+
+/// For Cloud JSON sync push: embeds ONLY currently referenced attachments inside
+/// each note's `attachments` map. Removed images are omitted automatically.
+pub fn embed_referenced_attachments_in_notes_json(
+    config_dir: &Path,
+    notes_json: &str,
+) -> Result<String, String> {
+    let mut notes: Vec<serde_json::Value> = serde_json::from_str(notes_json)
+        .map_err(|e| format!("Invalid notes JSON: {}", e))?;
+    for note in &mut notes {
+        let Some(obj) = note.as_object_mut() else {
+            continue;
+        };
+        obj.remove("attachments");
+        let Some(note_id) = obj.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()) else {
+            continue;
+        };
+        let content = obj
+            .get("content")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let referenced = extract_referenced_attachments(content);
+        if referenced.is_empty() {
+            continue;
+        }
+        let mut att_map = serde_json::Map::new();
+        for fname in list_note_attachments(config_dir, &note_id) {
+            if referenced.contains(&fname) {
+                if let Ok(data_url) = read_attachment_data_url(config_dir, &note_id, &fname) {
+                    att_map.insert(fname, serde_json::Value::String(data_url));
+                }
+            }
+        }
+        if !att_map.is_empty() {
+            obj.insert("attachments".to_string(), serde_json::Value::Object(att_map));
+        }
+    }
+    serde_json::to_string(&notes).map_err(|e| e.to_string())
+}
+
+/// For Cloud JSON sync pull/restore: writes any embedded `attachments` map files
+/// to local storage and strips the inline base64 map from the note objects.
+pub fn extract_and_strip_embedded_attachments(
+    config_dir: &Path,
+    notes: &mut [serde_json::Value],
+) {
+    for note in notes {
+        let Some(obj) = note.as_object_mut() else {
+            continue;
+        };
+        let Some(att_val) = obj.remove("attachments") else {
+            continue;
+        };
+        let Some(note_id) = obj.get("id").and_then(|v| v.as_str()).map(|s| s.to_string()) else {
+            continue;
+        };
+        if let Some(att_map) = att_val.as_object() {
+            for (fname, val) in att_map {
+                if let Some(data_url) = val.as_str() {
+                    let _ = save_attachment_data_url_exact(config_dir, &note_id, fname, data_url);
+                }
+            }
+        }
+    }
+}
+
 pub fn read_attachment_data_url(
     config_dir: &Path,
     note_id: &str,

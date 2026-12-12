@@ -1,7 +1,15 @@
+use std::collections::{BTreeMap, HashSet};
+use std::fs;
+use std::path::Path;
+
 use reqwest::Method;
 use serde_json::Value;
 
+use crate::attachments;
+
 const WEBDAV_BACKUP_FILE: &str = "carrotnotes_backup.json";
+const WEBDAV_ATTACHMENTS_DIR: &str = "attachments";
+const WEBDAV_ATTACHMENTS_MANIFEST: &str = "attachments/manifest.json";
 
 /// Normalize a WebDAV directory URL (strip trailing slashes) and append a relative file path.
 pub fn build_webdav_file_url(base_url: &str, filename: &str) -> Result<String, String> {
@@ -113,22 +121,230 @@ pub async fn pull_notes(
         .ok_or_else(|| "Remote WebDAV backup must be a JSON array".to_string())
 }
 
-/// Push filtered notes JSON to `<base_url>/carrotnotes_backup.json`, auto-creating the folder via MKCOL if needed.
-pub async fn push_notes(
+async fn webdav_mkcol(client: &reqwest::Client, url: &str, username: &str, password: &str) {
+    if let Ok(mkcol) = Method::from_bytes(b"MKCOL") {
+        let _ = apply_basic_auth(client.request(mkcol, url), username, password)
+            .send()
+            .await;
+    }
+}
+
+async fn fetch_remote_manifest(
+    client: &reqwest::Client,
+    base_url: &str,
+    username: &str,
+    password: &str,
+) -> BTreeMap<String, Vec<String>> {
+    let Ok(url) = build_webdav_file_url(base_url, WEBDAV_ATTACHMENTS_MANIFEST) else {
+        return BTreeMap::new();
+    };
+    let Ok(res) = apply_basic_auth(
+        client.get(&url).header("Accept", "application/json"),
+        username,
+        password,
+    )
+    .send()
+    .await
+    else {
+        return BTreeMap::new();
+    };
+    if !res.status().is_success() {
+        return BTreeMap::new();
+    }
+    let Ok(body) = res.text().await else {
+        return BTreeMap::new();
+    };
+    serde_json::from_str::<BTreeMap<String, Vec<String>>>(&body).unwrap_or_default()
+}
+
+/// Pull notes and download any missing referenced attachments from WebDAV.
+pub async fn pull_notes_with_attachments(
+    base_url: &str,
+    username: &str,
+    password: &str,
+    config_dir: Option<&Path>,
+) -> Result<Vec<Value>, String> {
+    let notes = pull_notes(base_url, username, password).await?;
+    let Some(cfg) = config_dir else {
+        return Ok(notes);
+    };
+    let client = build_client()?;
+    for note in &notes {
+        let Some(note_id) = note.get("id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Ok(safe_id) = attachments::sanitize_note_id(note_id) else {
+            continue;
+        };
+        let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
+        let referenced = attachments::extract_referenced_attachments(content);
+        if referenced.is_empty() {
+            continue;
+        }
+        let existing: HashSet<String> = attachments::list_note_attachments(cfg, note_id)
+            .into_iter()
+            .collect();
+        for fname in referenced {
+            if existing.contains(&fname) {
+                continue;
+            }
+            let rel = format!("{}/{}/{}", WEBDAV_ATTACHMENTS_DIR, safe_id, fname);
+            let Ok(file_url) = build_webdav_file_url(base_url, &rel) else {
+                continue;
+            };
+            if let Ok(res) = apply_basic_auth(client.get(&file_url), username, password)
+                .send()
+                .await
+            {
+                if res.status().is_success() {
+                    if let Ok(bytes) = res.bytes().await {
+                        let _ =
+                            attachments::save_attachment_bytes_exact(cfg, note_id, &fname, &bytes);
+                    }
+                }
+            }
+        }
+    }
+    Ok(notes)
+}
+
+/// Push filtered notes JSON to `<base_url>/carrotnotes_backup.json`, upload newly
+/// referenced attachments, and DELETE any stale/removed attachments from WebDAV.
+pub async fn push_notes_with_attachments(
     base_url: &str,
     username: &str,
     password: &str,
     filtered_notes_json: &str,
+    config_dir: Option<&Path>,
 ) -> Result<String, String> {
     let trimmed = base_url.trim().trim_end_matches('/');
     let file_url = build_webdav_file_url(trimmed, WEBDAV_BACKUP_FILE)?;
     let client = build_client()?;
 
-    // Best-effort MKCOL in case the target folder doesn't exist yet (405/301/201 are all fine)
-    if let Ok(mkcol) = Method::from_bytes(b"MKCOL") {
-        let _ = apply_basic_auth(client.request(mkcol, format!("{}/", trimmed)), username, password)
-            .send()
-            .await;
+    webdav_mkcol(&client, &format!("{}/", trimmed), username, password).await;
+
+    // Sync attachments (upload new, delete removed) when config_dir is provided
+    if let Some(cfg) = config_dir {
+        if let Ok(notes) = serde_json::from_str::<Vec<Value>>(filtered_notes_json) {
+            let mut desired: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            for note in &notes {
+                let Some(note_id) = note.get("id").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let Ok(safe_id) = attachments::sanitize_note_id(note_id) else {
+                    continue;
+                };
+                let content = note.get("content").and_then(|v| v.as_str()).unwrap_or("");
+                let referenced = attachments::extract_referenced_attachments(content);
+                let mut files: Vec<String> = attachments::list_note_attachments(cfg, note_id)
+                    .into_iter()
+                    .filter(|f| referenced.contains(f))
+                    .collect();
+                files.sort();
+                if !files.is_empty() {
+                    desired.insert(safe_id, files);
+                }
+            }
+
+            let remote_manifest = fetch_remote_manifest(&client, trimmed, username, password).await;
+
+            // 1. Upload any attachments not yet present in remote manifest
+            if !desired.is_empty() {
+                if let Ok(att_root_url) = build_webdav_file_url(trimmed, WEBDAV_ATTACHMENTS_DIR) {
+                    webdav_mkcol(&client, &format!("{}/", att_root_url), username, password).await;
+                }
+                for (safe_id, files) in &desired {
+                    let existing_remote: HashSet<&str> = remote_manifest
+                        .get(safe_id)
+                        .map(|v| v.iter().map(|s| s.as_str()).collect())
+                        .unwrap_or_default();
+                    let missing: Vec<&String> = files
+                        .iter()
+                        .filter(|f| !existing_remote.contains(f.as_str()))
+                        .collect();
+                    if missing.is_empty() {
+                        continue;
+                    }
+                    let note_dir_rel = format!("{}/{}", WEBDAV_ATTACHMENTS_DIR, safe_id);
+                    if let Ok(note_dir_url) = build_webdav_file_url(trimmed, &note_dir_rel) {
+                        webdav_mkcol(&client, &format!("{}/", note_dir_url), username, password)
+                            .await;
+                    }
+                    if let Ok(local_dir) = attachments::note_attachments_dir(cfg, safe_id) {
+                        for fname in missing {
+                            let local_path = local_dir.join(fname);
+                            if let Ok(bytes) = fs::read(&local_path) {
+                                let rel =
+                                    format!("{}/{}/{}", WEBDAV_ATTACHMENTS_DIR, safe_id, fname);
+                                if let Ok(put_url) = build_webdav_file_url(trimmed, &rel) {
+                                    let _ = apply_basic_auth(
+                                        client
+                                            .put(&put_url)
+                                            .header(
+                                                "Content-Type",
+                                                attachments::mime_for_filename(fname),
+                                            )
+                                            .body(bytes),
+                                        username,
+                                        password,
+                                    )
+                                    .send()
+                                    .await;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Delete stale/removed attachments from WebDAV
+            for (safe_id, old_files) in &remote_manifest {
+                let keep: HashSet<&str> = desired
+                    .get(safe_id)
+                    .map(|v| v.iter().map(|s| s.as_str()).collect())
+                    .unwrap_or_default();
+                for old_fname in old_files {
+                    if !keep.contains(old_fname.as_str()) {
+                        let rel = format!("{}/{}/{}", WEBDAV_ATTACHMENTS_DIR, safe_id, old_fname);
+                        if let Ok(del_url) = build_webdav_file_url(trimmed, &rel) {
+                            let _ = apply_basic_auth(client.delete(&del_url), username, password)
+                                .send()
+                                .await;
+                        }
+                    }
+                }
+                if keep.is_empty() {
+                    let rel_dir = format!("{}/{}/", WEBDAV_ATTACHMENTS_DIR, safe_id);
+                    if let Ok(del_dir_url) = build_webdav_file_url(trimmed, &rel_dir) {
+                        let _ = apply_basic_auth(client.delete(&del_dir_url), username, password)
+                            .send()
+                            .await;
+                    }
+                }
+            }
+
+            // 3. Update or clean up manifest.json
+            if let Ok(manifest_url) = build_webdav_file_url(trimmed, WEBDAV_ATTACHMENTS_MANIFEST) {
+                if desired.is_empty() {
+                    if !remote_manifest.is_empty() {
+                        let _ = apply_basic_auth(client.delete(&manifest_url), username, password)
+                            .send()
+                            .await;
+                    }
+                } else if let Ok(manifest_json) = serde_json::to_string(&desired) {
+                    let _ = apply_basic_auth(
+                        client
+                            .put(&manifest_url)
+                            .header("Content-Type", "application/json")
+                            .body(manifest_json),
+                        username,
+                        password,
+                    )
+                    .send()
+                    .await;
+                }
+            }
+        }
     }
 
     let res = apply_basic_auth(
@@ -156,14 +372,36 @@ pub async fn push_notes(
     }
 }
 
-/// Delete `<base_url>/carrotnotes_backup.json` from WebDAV. Treats 404 as already removed.
+/// Delete `<base_url>/carrotnotes_backup.json` and any synced `attachments/` from WebDAV. Treats 404 as already removed.
 pub async fn delete_backup(
     base_url: &str,
     username: &str,
     password: &str,
 ) -> Result<String, String> {
-    let file_url = build_webdav_file_url(base_url, WEBDAV_BACKUP_FILE)?;
+    let trimmed = base_url.trim().trim_end_matches('/');
+    let file_url = build_webdav_file_url(trimmed, WEBDAV_BACKUP_FILE)?;
     let client = build_client()?;
+
+    // Clean up remote attachments directory and manifest first (best-effort)
+    let remote_manifest = fetch_remote_manifest(&client, trimmed, username, password).await;
+    for (safe_id, files) in &remote_manifest {
+        for fname in files {
+            let rel = format!("{}/{}/{}", WEBDAV_ATTACHMENTS_DIR, safe_id, fname);
+            if let Ok(u) = build_webdav_file_url(trimmed, &rel) {
+                let _ = apply_basic_auth(client.delete(&u), username, password).send().await;
+            }
+        }
+        let dir_rel = format!("{}/{}/", WEBDAV_ATTACHMENTS_DIR, safe_id);
+        if let Ok(u) = build_webdav_file_url(trimmed, &dir_rel) {
+            let _ = apply_basic_auth(client.delete(&u), username, password).send().await;
+        }
+    }
+    if let Ok(u) = build_webdav_file_url(trimmed, WEBDAV_ATTACHMENTS_MANIFEST) {
+        let _ = apply_basic_auth(client.delete(&u), username, password).send().await;
+    }
+    if let Ok(u) = build_webdav_file_url(trimmed, &format!("{}/", WEBDAV_ATTACHMENTS_DIR)) {
+        let _ = apply_basic_auth(client.delete(&u), username, password).send().await;
+    }
 
     let res = apply_basic_auth(client.delete(&file_url), username, password)
         .send()
@@ -172,7 +410,7 @@ pub async fn delete_backup(
 
     let status = res.status();
     if status.is_success() || status.as_u16() == 404 {
-        Ok("All synced notes removed from WebDAV".to_string())
+        Ok("All synced notes and attachments removed from WebDAV".to_string())
     } else {
         let body = res.text().await.unwrap_or_default();
         Err(format!(
