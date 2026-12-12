@@ -7,7 +7,7 @@ use tauri::{
     webview::{Color, PageLoadEvent},
     Emitter, Manager,
 };
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use auto_launch::AutoLaunchBuilder;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -891,8 +891,40 @@ fn set_always_on_top(
     apply_always_on_top(&window, always_on_top, note_id.as_deref())
 }
 
+#[tauri::command]
+fn set_all_windows_skip_taskbar(
+    app_handle: tauri::AppHandle,
+    skip_taskbar: bool,
+) -> Result<(), String> {
+    let dashboard_aot = load_dashboard_always_on_top(&app_handle);
+    for (label, win) in app_handle.webview_windows() {
+        let win_clone = win.clone();
+        let note_id = label.strip_prefix("note_").map(|s| s.to_string());
+        let note_aot = note_id
+            .as_deref()
+            .and_then(|id| load_note_window_prefs(&app_handle, id))
+            .and_then(|p| p.always_on_top)
+            .unwrap_or(false);
+        let should_aot = if label == "main" {
+            dashboard_aot
+        } else {
+            note_aot
+        };
+        let _ = win.run_on_main_thread(move || {
+            let _ = win_clone.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::apply_taskbar_visibility_live(&win_clone, skip_taskbar);
+            if should_aot {
+                let _ = apply_always_on_top(&win_clone, true, note_id.as_deref());
+            }
+        });
+    }
+    Ok(())
+}
+
 const NOTE_MIN_WIDTH: f64 = 240.0;
 const NOTE_MIN_HEIGHT: f64 = 280.0;
+const NOTE_SHADED_HEIGHT: f64 = 48.0;
 
 fn app_window_icon() -> Option<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))
@@ -900,8 +932,38 @@ fn app_window_icon() -> Option<tauri::image::Image<'static>> {
         .ok()
 }
 
-fn note_min_size() -> tauri::Size {
-    tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT))
+fn note_min_size_for(shaded: bool) -> tauri::Size {
+    let min_h = if shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        NOTE_MIN_HEIGHT
+    };
+    tauri::Size::Logical(tauri::LogicalSize::new(NOTE_MIN_WIDTH, min_h))
+}
+
+#[tauri::command]
+fn set_note_shaded(
+    window: tauri::WebviewWindow,
+    shaded: bool,
+    expanded_height: Option<f64>,
+) -> Result<(), String> {
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let current_w = window
+        .inner_size()
+        .map(|s| (s.width as f64 / scale).max(NOTE_MIN_WIDTH))
+        .unwrap_or(280.0);
+    let target_h = if shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        expanded_height.unwrap_or(300.0).max(NOTE_MIN_HEIGHT)
+    };
+    let _ = window.set_min_size(Some(note_min_size_for(shaded)));
+    window
+        .set_size(tauri::Size::Logical(tauri::LogicalSize::new(
+            current_w, target_h,
+        )))
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Clone, Copy)]
@@ -911,6 +973,7 @@ struct NoteWindowPrefs {
     width: f64,
     height: f64,
     always_on_top: bool,
+    shaded: bool,
 }
 
 fn load_default_note_size(app_handle: &tauri::AppHandle) -> (f64, f64) {
@@ -942,6 +1005,7 @@ struct StoredNoteWindowPrefs {
     width: Option<f64>,
     height: Option<f64>,
     always_on_top: Option<bool>,
+    shaded: Option<bool>,
 }
 
 fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<StoredNoteWindowPrefs> {
@@ -960,6 +1024,7 @@ fn load_note_window_prefs(app_handle: &tauri::AppHandle, id: &str) -> Option<Sto
             width: note.get("width").and_then(|v| v.as_f64()),
             height: note.get("height").and_then(|v| v.as_f64()),
             always_on_top: note.get("alwaysOnTop").and_then(|v| v.as_bool()),
+            shaded: note.get("shaded").and_then(|v| v.as_bool()),
         })
 }
 
@@ -981,10 +1046,15 @@ fn resolve_note_window_prefs(
         .or_else(|| stored.as_ref().and_then(|s| s.width))
         .unwrap_or(default_w)
         .max(NOTE_MIN_WIDTH);
-    let resolved_h = height
-        .or_else(|| stored.as_ref().and_then(|s| s.height))
-        .unwrap_or(default_h)
-        .max(NOTE_MIN_HEIGHT);
+    let resolved_shaded = stored.as_ref().and_then(|s| s.shaded).unwrap_or(false);
+    let resolved_h = if resolved_shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        height
+            .or_else(|| stored.as_ref().and_then(|s| s.height))
+            .unwrap_or(default_h)
+            .max(NOTE_MIN_HEIGHT)
+    };
     let resolved_aot = always_on_top
         .or_else(|| stored.as_ref().and_then(|s| s.always_on_top))
         .unwrap_or(false);
@@ -995,11 +1065,12 @@ fn resolve_note_window_prefs(
         width: resolved_w,
         height: resolved_h,
         always_on_top: resolved_aot,
+        shaded: resolved_shaded,
     }
 }
 
 fn apply_note_geometry(win: &tauri::WebviewWindow, prefs: NoteWindowPrefs) {
-    let _ = win.set_min_size(Some(note_min_size()));
+    let _ = win.set_min_size(Some(note_min_size_for(prefs.shaded)));
     let _ = win.set_size(tauri::Size::Logical(tauri::LogicalSize::new(
         prefs.width,
         prefs.height,
@@ -1045,6 +1116,15 @@ fn read_setting_bool(app: &tauri::AppHandle, key: &str, default: bool) -> bool {
         .unwrap_or(default)
 }
 
+fn read_setting_str(app: &tauri::AppHandle, key: &str, default: &str) -> String {
+    get_settings_path(app)
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|val| val.get(key).and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .unwrap_or_else(|| default.to_string())
+}
+
 fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
     read_setting_bool(app, "dashboardAlwaysOnTop", false)
 }
@@ -1052,9 +1132,13 @@ fn load_dashboard_always_on_top(app: &tauri::AppHandle) -> bool {
 /// Show, unminimize, and raise the dashboard window cleanly on the current workspace.
 fn focus_main_window(app: &tauri::AppHandle) {
     let aot = load_dashboard_always_on_top(app);
+    let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
+            let _ = win.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
             present_window_on_top(&win, true, None);
             if aot {
                 let _ = apply_always_on_top(&win, true, None);
@@ -1102,7 +1186,7 @@ async fn open_note_window(
         let id_clone = id.clone();
         win.run_on_main_thread(move || {
             let was_visible = win_clone.is_visible().unwrap_or(false);
-            let _ = win_clone.set_min_size(Some(note_min_size()));
+            let _ = win_clone.set_min_size(Some(note_min_size_for(prefs.shaded)));
             let _ = win_clone.set_skip_taskbar(skip_taskbar);
             #[cfg(target_os = "linux")]
             linux_windowing::configure_taskbar_visibility(&win_clone, skip_taskbar);
@@ -1119,6 +1203,11 @@ async fn open_note_window(
 
     let window_title = format!("CarrotNote|{}", id);
     let reveal_id = id.clone();
+    let min_h = if prefs.shaded {
+        NOTE_SHADED_HEIGHT
+    } else {
+        NOTE_MIN_HEIGHT
+    };
 
     let mut win_builder = tauri::WebviewWindowBuilder::new(
         &app_handle,
@@ -1127,7 +1216,7 @@ async fn open_note_window(
     )
     .title(&window_title)
     .inner_size(prefs.width, prefs.height)
-    .min_inner_size(NOTE_MIN_WIDTH, NOTE_MIN_HEIGHT)
+    .min_inner_size(NOTE_MIN_WIDTH, min_h)
     .decorations(false)
     .transparent(true)
     .shadow(cfg!(not(target_os = "windows")))
@@ -1314,21 +1403,94 @@ async fn sync_notes_to_cloud(
     }
 }
 
+#[cfg(any(target_os = "windows", test))]
+fn normalize_windows_exe_path(path: &str) -> String {
+    if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{}", unc)
+    } else if let Some(stripped) = path.strip_prefix(r"\\?\") {
+        stripped.to_string()
+    } else {
+        path.to_string()
+    }
+}
+
+fn build_auto_launch(app_handle: &tauri::AppHandle) -> Result<auto_launch::AutoLaunch, String> {
+    let mut builder = AutoLaunchBuilder::new();
+    builder.set_app_name(&app_handle.package_info().name);
+
+    let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let exe_path = normalize_windows_exe_path(&current_exe.to_string_lossy());
+        builder.set_app_path(&exe_path);
+        // Always register under HKCU\Software\Microsoft\Windows\CurrentVersion\Run so
+        // enabling never requires elevation or gets stuck in HKLM after an installer launch.
+        builder.set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let exe_path = current_exe
+            .canonicalize()
+            .unwrap_or(current_exe)
+            .to_string_lossy()
+            .to_string();
+        builder.set_app_path(&exe_path);
+        builder.set_macos_launch_mode(auto_launch::MacOSLaunchMode::LaunchAgent);
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(appimage) = app_handle
+            .env()
+            .appimage
+            .and_then(|p| p.to_str().map(|s| s.to_string()))
+        {
+            builder.set_app_path(&appimage);
+        } else {
+            builder.set_app_path(&current_exe.to_string_lossy());
+        }
+        builder.set_linux_launch_mode(auto_launch::LinuxLaunchMode::XdgAutostart);
+    }
+
+    builder.build().map_err(|e| e.to_string())
+}
+
+#[cfg(not(debug_assertions))]
+fn refresh_autostart_if_enabled(app_handle: &tauri::AppHandle) {
+    if let Ok(autolaunch) = build_auto_launch(app_handle) {
+        if matches!(autolaunch.is_enabled(), Ok(true)) {
+            let _ = autolaunch.enable();
+        }
+    }
+}
+
 #[tauri::command]
 fn get_autostart_enabled(app_handle: tauri::AppHandle) -> Result<bool, String> {
-    app_handle
-        .autolaunch()
-        .is_enabled()
-        .map_err(|e| e.to_string())
+    let autolaunch = build_auto_launch(&app_handle)?;
+    autolaunch.is_enabled().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn set_autostart_enabled(app_handle: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
-    let autolaunch = app_handle.autolaunch();
+    #[cfg(debug_assertions)]
+    if enabled {
+        return Err(
+            "Start on Boot cannot be enabled from a debug/dev build; enable it from the installed app."
+                .to_string(),
+        );
+    }
+
+    let autolaunch = build_auto_launch(&app_handle)?;
     if enabled {
         autolaunch.enable().map_err(|e| e.to_string())?;
     } else {
-        autolaunch.disable().map_err(|e| e.to_string())?;
+        match autolaunch.disable() {
+            Err(auto_launch::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+            Ok(()) => {}
+        }
     }
     autolaunch.is_enabled().map_err(|e| e.to_string())
 }
@@ -1438,9 +1600,20 @@ fn detect_install_mode() -> &'static str {
         if Path::new("/usr/bin/dpkg").exists() {
             return "deb";
         }
+        if Path::new("/usr/bin/rpm").exists() {
+            return "rpm";
+        }
         "browser"
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
+    {
+        "windows"
+    }
+    #[cfg(target_os = "macos")]
+    {
+        "dmg"
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
     {
         "browser"
     }
@@ -1465,6 +1638,10 @@ fn select_release_asset(
     match install_mode {
         "appimage" => find_matching(&|n| n.ends_with(".appimage")),
         "deb" => find_matching(&|n| n.ends_with(".deb")),
+        "rpm" => find_matching(&|n| n.ends_with(".rpm")),
+        "windows" => find_matching(&|n| n.ends_with(".exe"))
+            .or_else(|| find_matching(&|n| n.ends_with(".msi"))),
+        "dmg" => find_matching(&|n| n.ends_with(".dmg")),
         _ => {
             #[cfg(target_os = "macos")]
             {
@@ -1472,11 +1649,12 @@ fn select_release_asset(
             }
             #[cfg(target_os = "windows")]
             {
-                find_matching(&|n| n.ends_with(".exe") || n.ends_with(".msi"))
+                find_matching(&|n| n.ends_with(".exe"))
+                    .or_else(|| find_matching(&|n| n.ends_with(".msi")))
             }
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             {
-                find_matching(&|n| n.ends_with(".appimage") || n.ends_with(".deb"))
+                find_matching(&|n| n.ends_with(".appimage") || n.ends_with(".deb") || n.ends_with(".rpm"))
             }
         }
     }
@@ -1731,6 +1909,155 @@ async fn install_update(
                 .spawn();
             app_handle.exit(0);
             return Ok("Update installed and relaunching".to_string());
+        }
+
+        if install_mode == "rpm" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Installing RPM package (authenticate if prompted)...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let rpm_path = std::env::temp_dir().join(safe_name);
+            fs::write(&rpm_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let rpm_str = rpm_path.to_string_lossy().into_owned();
+            let status = if Path::new("/usr/bin/dnf").exists() {
+                std::process::Command::new("pkexec")
+                    .args(["dnf", "install", "-y", &rpm_str])
+                    .status()
+            } else if Path::new("/usr/bin/zypper").exists() {
+                std::process::Command::new("pkexec")
+                    .args(["zypper", "--non-interactive", "install", "--allow-unsigned-rpm", &rpm_str])
+                    .status()
+            } else {
+                std::process::Command::new("pkexec")
+                    .args(["rpm", "-Uvh", &rpm_str])
+                    .status()
+            }
+            .map_err(|e| {
+                let msg = format!("Failed to launch installer: {}", e);
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let _ = fs::remove_file(&rpm_path);
+
+            if !status.success() {
+                let msg = "Package installation was cancelled or failed".to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                return Err(msg);
+            }
+
+            emit_progress("restarting", downloaded, total_bytes.or(Some(downloaded)), "Restarting Carrot Notes...");
+            let relaunch_bin = if Path::new("/usr/bin/carrotnotes").exists() {
+                PathBuf::from("/usr/bin/carrotnotes")
+            } else {
+                std::env::current_exe().unwrap_or_else(|_| PathBuf::from("carrotnotes"))
+            };
+            let _ = std::process::Command::new(relaunch_bin)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
+            app_handle.exit(0);
+            return Ok("Update installed and relaunching".to_string());
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if install_mode == "windows" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Launching Windows installer...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let installer_path = std::env::temp_dir().join(&safe_name);
+            fs::write(&installer_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            let launch_res = if safe_name.to_lowercase().ends_with(".msi") {
+                std::process::Command::new("msiexec")
+                    .args(["/i", &installer_path.to_string_lossy()])
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+            } else {
+                std::process::Command::new(&installer_path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+            };
+
+            launch_res.map_err(|e| {
+                let msg = format!("Failed to launch installer: {}", e);
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            emit_progress(
+                "restarting",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Closing Carrot Notes to complete update...",
+            );
+            app_handle.exit(0);
+            return Ok("Installer launched".to_string());
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if install_mode == "dmg" {
+            emit_progress(
+                "installing",
+                downloaded,
+                total_bytes.or(Some(downloaded)),
+                "Opening update disk image...",
+            );
+            let safe_name = asset_name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+                .collect::<String>();
+            let dmg_path = std::env::temp_dir().join(&safe_name);
+            fs::write(&dmg_path, &bytes).map_err(|e| {
+                let msg = e.to_string();
+                emit_progress("error", downloaded, total_bytes, &msg);
+                msg
+            })?;
+
+            std::process::Command::new("open")
+                .arg(&dmg_path)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|e| {
+                    let msg = format!("Failed to open disk image: {}", e);
+                    emit_progress("error", downloaded, total_bytes, &msg);
+                    msg
+                })?;
+
+            return Ok("Opened disk image — drag Carrot Notes to Applications to finish updating".to_string());
         }
     }
 
@@ -2116,10 +2443,6 @@ pub fn run() {
             focus_main_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            None,
-        ))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             #[cfg(target_os = "linux")]
@@ -2237,8 +2560,10 @@ pub fn run() {
                 }
 
                 // The "main" window is created hidden (tauri.conf.json); show it unless
-                // the user opted to start minimized to the system tray
-                if !read_setting_bool(app.handle(), "startInTray", false) {
+                // the user opted to start minimized to the system tray (for dashboard or both)
+                let start_in_tray = read_setting_bool(app.handle(), "startInTray", false);
+                let tray_mode = read_setting_str(app.handle(), "startInTrayMode", "both");
+                if !(start_in_tray && tray_mode != "notes") {
                     let _ = window.show();
                     let _ = window.set_focus();
                     if load_dashboard_always_on_top(app.handle()) {
@@ -2258,6 +2583,12 @@ pub fn run() {
             // Restore saved global shortcut if enabled
             restore_saved_global_shortcut(app.handle());
 
+            // In release builds, refresh the OS autostart entry if already enabled so
+            // switching installers (e.g. MSI <-> NSIS on Windows, moved AppImage on Linux,
+            // or relocated .app on macOS) never leaves a stale boot path behind.
+            #[cfg(not(debug_assertions))]
+            refresh_autostart_if_enabled(app.handle());
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -2276,6 +2607,8 @@ pub fn run() {
             check_for_updates,
             install_update,
             set_always_on_top,
+            set_all_windows_skip_taskbar,
+            set_note_shaded,
             open_note_window,
             reveal_note_window,
             close_note_window,
@@ -2410,5 +2743,54 @@ mod tests {
         assert!(is_newer_version("0.9.9", "1.0.0"));
         assert!(!is_newer_version("0.1.2", "v0.1.2"));
         assert!(!is_newer_version("0.2.0", "0.1.9"));
+    }
+
+    #[test]
+    fn select_release_asset_matches_each_platform_and_prefers_nsis_exe() {
+        let assets = vec![
+            serde_json::json!({ "name": "carrotnotes_0.4.0_x64_en-US.msi", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.msi" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_x64-setup.exe", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes-setup.exe" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_amd64.deb", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.deb" }),
+            serde_json::json!({ "name": "carrotnotes-0.4.0-1.x86_64.rpm", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.rpm" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_amd64.AppImage", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.AppImage" }),
+            serde_json::json!({ "name": "carrotnotes_0.4.0_universal.dmg", "browser_download_url": "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes.dmg" }),
+        ];
+
+        assert_eq!(
+            select_release_asset(&assets, "windows").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_x64-setup.exe".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "deb").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_amd64.deb".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "rpm").map(|(n, _)| n),
+            Some("carrotnotes-0.4.0-1.x86_64.rpm".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "appimage").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_amd64.AppImage".to_string())
+        );
+        assert_eq!(
+            select_release_asset(&assets, "dmg").map(|(n, _)| n),
+            Some("carrotnotes_0.4.0_universal.dmg".to_string())
+        );
+    }
+
+    #[test]
+    fn normalize_windows_exe_path_strips_verbatim_prefixes() {
+        assert_eq!(
+            normalize_windows_exe_path(r"\\?\C:\Users\Shaker\AppData\Local\carrotnotes\carrotnotes.exe"),
+            r"C:\Users\Shaker\AppData\Local\carrotnotes\carrotnotes.exe"
+        );
+        assert_eq!(
+            normalize_windows_exe_path(r"\\?\UNC\server\share\carrotnotes.exe"),
+            r"\\server\share\carrotnotes.exe"
+        );
+        assert_eq!(
+            normalize_windows_exe_path(r"C:\Program Files\carrotnotes\carrotnotes.exe"),
+            r"C:\Program Files\carrotnotes\carrotnotes.exe"
+        );
     }
 }

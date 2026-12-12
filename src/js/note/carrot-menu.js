@@ -10,6 +10,7 @@ const DEFAULT_PINNED_TOOLS = {
   save: true,
   lock: true,
   aot: true,
+  shade: false,
 };
 
 function loadPinnedTools() {
@@ -59,6 +60,18 @@ function executeCarrotAction(action) {
     document.getElementById('lock-btn')?.click();
   } else if (action === 'aot') {
     document.getElementById('always-top-btn')?.click();
+  } else if (action === 'shade') {
+    if (typeof window.__carrotToggleShade === 'function') {
+      window.__carrotToggleShade();
+    }
+  } else if (action === 'checklist-bar') {
+    if (typeof window.__carrotToggleChecklistBar === 'function') {
+      window.__carrotToggleChecklistBar();
+    }
+  } else if (action === 'archive') {
+    if (typeof window.__carrotToggleArchive === 'function') {
+      window.__carrotToggleArchive();
+    }
   } else if (action === 'close') {
     if (appWindow) appWindow.close();
   }

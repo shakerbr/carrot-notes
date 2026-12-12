@@ -36,6 +36,7 @@ function renderTagFilterBar() {
 
   const tagCounts = new Map();
   for (const n of state.notes) {
+    if (Boolean(n.archived) !== Boolean(state.showArchived)) continue;
     if (!Array.isArray(n.tags)) continue;
     for (const raw of n.tags) {
       const t = String(raw || '').trim().toLowerCase();
@@ -117,10 +118,17 @@ export function renderNotesList() {
   const query = state.currentSearchQuery.trim();
   const terms = query ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
   const activeTag = state.activeTagFilter;
+  const archivedCount = state.notes.filter((n) => !!n.archived).length;
+  if (state.showArchived && archivedCount === 0) {
+    state.showArchived = false;
+  }
+  const viewNotes = state.showArchived
+    ? state.notes.filter((n) => !!n.archived)
+    : state.notes.filter((n) => !n.archived);
   const isFiltered = terms.length > 0 || activeTag !== null;
 
   const filteredNotes = isFiltered
-    ? state.notes.filter((n) => {
+    ? viewNotes.filter((n) => {
         if (activeTag) {
           const noteTags = Array.isArray(n.tags)
             ? n.tags.map((t) => String(t).trim().toLowerCase())
@@ -134,16 +142,20 @@ export function renderNotesList() {
         }
         return true;
       })
-    : state.notes;
+    : viewNotes;
 
   if (statsBar) {
-    const floatingCount = state.notes.filter((n) => n.isOpen).length;
-    const pinnedTotal = state.notes.filter((n) => n.pinned).length;
+    const floatingCount = viewNotes.filter((n) => n.isOpen).length;
+    const pinnedTotal = viewNotes.filter((n) => n.pinned).length;
     const pills = [];
-    if (isFiltered) {
-      pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${state.notes.length} match${filteredNotes.length === 1 ? '' : 'es'}</span>`);
+    const archiveIconSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>';
+    if (state.showArchived) {
+      pills.push(`<span class="notes-stat-pill">${filteredNotes.length} archived</span>`);
+      pills.push(`<button type="button" id="archive-filter-pill" class="archive-view-btn active" title="Return to active notes">← Active (${state.notes.length - archivedCount})</button>`);
+    } else if (isFiltered) {
+      pills.push(`<span class="notes-stat-pill accent">${filteredNotes.length} of ${viewNotes.length} match${filteredNotes.length === 1 ? '' : 'es'}</span>`);
     } else {
-      pills.push(`<span class="notes-stat-pill">${state.notes.length} ${state.notes.length === 1 ? 'note' : 'notes'}</span>`);
+      pills.push(`<span class="notes-stat-pill">${viewNotes.length} ${viewNotes.length === 1 ? 'note' : 'notes'}</span>`);
       if (floatingCount > 0) {
         pills.push(`<span class="notes-stat-pill accent">${floatingCount} floating</span>`);
       }
@@ -151,8 +163,16 @@ export function renderNotesList() {
         pills.push(`<span class="notes-stat-pill">${pinnedTotal} pinned</span>`);
       }
     }
+    if (!state.showArchived && archivedCount > 0) {
+      pills.push(`<button type="button" id="archive-filter-pill" class="archive-view-btn" title="View archived notes">${archiveIconSvg}<span>Archive (${archivedCount})</span></button>`);
+    }
     statsBar.innerHTML = pills.join('');
     statsBar.style.display = 'flex';
+    document.getElementById('archive-filter-pill')?.addEventListener('click', () => {
+      state.showArchived = !state.showArchived;
+      state.activeTagFilter = null;
+      renderNotesList();
+    });
   }
 
   if (filteredNotes.length === 0) {
@@ -163,8 +183,12 @@ export function renderNotesList() {
         searchEmptySubtitle.textContent = `No notes in #${activeTag} matching "${query}".`;
       } else if (activeTag) {
         searchEmptySubtitle.textContent = `No notes tagged #${activeTag}.`;
-      } else {
+      } else if (query) {
         searchEmptySubtitle.textContent = `No notes matching "${query}".`;
+      } else if (!state.showArchived && archivedCount > 0) {
+        searchEmptySubtitle.textContent = `All ${archivedCount} note${archivedCount === 1 ? ' is' : 's are'} archived. Click "${archivedCount} archived" above to view them.`;
+      } else {
+        searchEmptySubtitle.textContent = 'No notes to display.';
       }
     }
     if (searchEmptyState) searchEmptyState.style.display = 'flex';
@@ -208,7 +232,9 @@ export function renderNotesList() {
       : 'Empty note...';
     const textContent = note.content ? highlightSearchTerms(rawPreview, terms) : rawPreview;
 
-    const statusHtml = `<span class="status-badge ${isOpen ? 'active' : 'archived'}">${isOpen ? 'Floating' : 'Archived'}</span>`;
+    const statusLabel = note.archived ? 'Archived' : (isOpen ? 'Floating' : 'Saved');
+    const statusClass = note.archived ? 'archived' : (isOpen ? 'active' : 'archived');
+    const statusHtml = `<span class="status-badge ${statusClass}">${statusLabel}</span>`;
     const tempHtml = note.isTemporary ? '<span class="status-badge" style="background:#ff7a00; color:white; margin-left:4px;">Temporary</span>' : '';
     let reminderHtml = '';
     const remList = Array.isArray(note.reminders)
@@ -276,10 +302,10 @@ export function renderNotesList() {
               <line x1="15" y1="9" x2="9" y2="15"></line>
             </svg>
           ` : `
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <polyline points="9 11 12 14 22 4"></polyline>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
           `}
         </button>
@@ -287,6 +313,13 @@ export function renderNotesList() {
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
+        <button class="preview-action-btn no-drag ${note.archived ? 'archived-active' : ''}" data-action="archive" title="${note.archived ? 'Unarchive Note' : 'Archive Note'}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
           </svg>
         </button>
         <button class="preview-action-btn delete-btn no-drag" data-action="delete" title="Delete Note">
@@ -306,6 +339,7 @@ export function renderNotesList() {
     previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));
     previewCard.querySelector('[data-action="toggle-window"]')?.addEventListener('click', (e) => toggleStickyWindowState(e, note.id));
     previewCard.querySelector('[data-action="duplicate"]')?.addEventListener('click', (e) => duplicateStickyNote(e, note.id));
+    previewCard.querySelector('[data-action="archive"]')?.addEventListener('click', (e) => toggleArchiveStickyNote(e, note.id));
     previewCard.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => deleteStickyNote(e, note.id));
 
     previewCard.addEventListener('click', (e) => {
@@ -329,11 +363,29 @@ export function loadAllNotes(openPrevious = false) {
       renderNotesList();
 
       if (openPrevious) {
-        state.notes.forEach((note) => {
-          if (note.isOpen) {
-            openStickyWindow(note.id, false);
+        const trayMode = state.settings.startInTrayMode || 'both';
+        const suppressOnTrayStart = Boolean(
+          state.settings.startInTray && (trayMode === 'notes' || trayMode === 'both')
+        );
+        if (suppressOnTrayStart) {
+          let changed = false;
+          state.notes.forEach((note) => {
+            if (note.isOpen) {
+              note.isOpen = false;
+              changed = true;
+            }
+          });
+          if (changed) {
+            renderNotesList();
+            persistNotes();
           }
-        });
+        } else {
+          state.notes.forEach((note) => {
+            if (note.isOpen) {
+              openStickyWindow(note.id, false);
+            }
+          });
+        }
       }
     } catch (e) {
       console.error(e);
@@ -399,6 +451,24 @@ export function togglePinStickyNote(e, id) {
   }
 }
 
+export function toggleArchiveStickyNote(e, id) {
+  if (e) e.stopPropagation();
+  const note = state.notes.find((n) => n.id === id);
+  if (!note) return;
+  note.archived = !note.archived;
+  if (note.archived) {
+    note.pinned = false;
+    if (note.isOpen && state.settings.closeNoteOnArchive !== false) {
+      note.isOpen = false;
+      if (invoke) {
+        invoke('close_note_window', { id }).catch(console.error);
+      }
+    }
+  }
+  persistNotes();
+  loadAllNotes(false);
+}
+
 export function clearNoteReminder(e, id) {
   if (e) e.stopPropagation();
   const note = state.notes.find((n) => n.id === id);
@@ -428,9 +498,10 @@ export function createNewNote() {
     theme: defaultColor,
     rotation: (Math.random() * 3 - 1.5).toFixed(2),
     pinned: false,
-    alwaysOnTop: false,
+    alwaysOnTop: Boolean(state.settings.defaultAlwaysOnTop),
     isOpen: true,
     isTemporary: true,
+    showChecklistProgress: state.settings.defaultChecklistProgress !== false,
     tags: [],
     fontFamily: state.settings.defaultFont.family,
     fontSize: state.settings.defaultFont.size,

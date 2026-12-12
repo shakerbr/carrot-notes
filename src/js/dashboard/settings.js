@@ -67,6 +67,29 @@ export function toggleDashboardAlwaysOnTop() {
   saveSettings();
 }
 
+function normalizeStartInTrayMode(value) {
+  if (value === 'dashboard' || value === 'notes' || value === 'both') return value;
+  return 'both';
+}
+
+function updateStartInTrayModeUI() {
+  const mode = normalizeStartInTrayMode(state.settings.startInTrayMode);
+  const container = document.getElementById('start-in-tray-mode-segmented');
+  if (!container) return;
+  container.dataset.trayMode = mode;
+  container.querySelectorAll('.theme-segment[data-tray-mode]').forEach((btn) => {
+    const active = btn.dataset.trayMode === mode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', active ? 'true' : 'false');
+  });
+}
+
+export function setStartInTrayMode(mode) {
+  state.settings.startInTrayMode = normalizeStartInTrayMode(mode);
+  updateStartInTrayModeUI();
+  saveSettings();
+}
+
 export function populateSettingsUI() {
   const s = state.settings;
   updateThemeSegmentedUI();
@@ -78,9 +101,38 @@ export function populateSettingsUI() {
   if (startInTrayEl) {
     startInTrayEl.checked = !!s.startInTray;
   }
+  s.startInTrayMode = normalizeStartInTrayMode(s.startInTrayMode);
+  updateStartInTrayModeUI();
   const notesTaskbarEl = document.getElementById('notes-taskbar-toggle');
   if (notesTaskbarEl) {
     notesTaskbarEl.checked = s.notesInTaskbar !== false;
+  }
+  const defaultAotEl = document.getElementById('default-aot-toggle');
+  if (defaultAotEl) {
+    defaultAotEl.checked = !!s.defaultAlwaysOnTop;
+  }
+  const enableShadeEl = document.getElementById('enable-shade-toggle');
+  if (enableShadeEl) {
+    enableShadeEl.checked = s.enableShadeMode !== false;
+  }
+  const enableChecklistEl = document.getElementById('enable-checklist-progress-toggle');
+  if (enableChecklistEl) {
+    const enabled = s.enableChecklistProgress !== undefined
+      ? s.enableChecklistProgress !== false
+      : s.showChecklistProgress !== false;
+    enableChecklistEl.checked = enabled;
+  }
+  const defaultChecklistEl = document.getElementById('default-checklist-progress-toggle');
+  if (defaultChecklistEl) {
+    defaultChecklistEl.checked = s.defaultChecklistProgress !== false;
+  }
+  const showArchiveMenuEl = document.getElementById('show-archive-note-menu-toggle');
+  if (showArchiveMenuEl) {
+    showArchiveMenuEl.checked = s.showArchiveInNoteMenu !== false;
+  }
+  const closeOnArchiveEl = document.getElementById('close-note-on-archive-toggle');
+  if (closeOnArchiveEl) {
+    closeOnArchiveEl.checked = s.closeNoteOnArchive !== false;
   }
   const gs = s.globalShortcut || { enabled: false, shortcut: 'Alt+Shift+N', action: 'create_note' };
   s.globalShortcut = gs;
@@ -96,7 +148,7 @@ export function populateSettingsUI() {
     syncShortcutModPills(sc);
   }
   if (gsAction) gsAction.value = gs.action || 'create_note';
-  if (gsConfig) gsConfig.style.display = gs.enabled ? 'block' : 'none';
+  if (gsConfig) gsConfig.style.display = gs.enabled ? 'flex' : 'none';
 
   document.getElementById('strict-readonly-toggle').checked = s.readOnlyMode;
   document.getElementById('default-readonly-toggle').checked = s.defaultReadOnly || false;
@@ -138,9 +190,33 @@ export function populateSettingsUI() {
   }
 
   updateIntervalVisibility();
+  updateDependentPreferenceGroups();
   updateSyncDisabledStates();
   renderColorManager();
   renderCustomFontsAndSizes();
+}
+
+function updateDependentPreferenceGroups() {
+  const s = state.settings;
+  const checklistEnabled = s.enableChecklistProgress !== undefined
+    ? s.enableChecklistProgress !== false
+    : s.showChecklistProgress !== false;
+  const defaultChecklistGroup = document.getElementById('default-checklist-progress-group');
+  if (defaultChecklistGroup) {
+    defaultChecklistGroup.style.display = checklistEnabled ? 'flex' : 'none';
+  }
+  const closeOnArchiveGroup = document.getElementById('close-note-on-archive-group');
+  if (closeOnArchiveGroup) {
+    closeOnArchiveGroup.style.display = s.showArchiveInNoteMenu !== false ? 'flex' : 'none';
+  }
+  const trayModeGroup = document.getElementById('start-in-tray-mode-group');
+  if (trayModeGroup) {
+    trayModeGroup.style.display = s.startInTray ? 'block' : 'none';
+  }
+  const startInTrayRow = document.getElementById('start-in-tray-row');
+  if (startInTrayRow) {
+    startInTrayRow.classList.toggle('pref-row-no-border', !!s.startInTray);
+  }
 }
 
 export function readSettingsFromUI() {
@@ -157,9 +233,43 @@ export function readSettingsFromUI() {
   if (startInTrayEl) {
     s.startInTray = startInTrayEl.checked;
   }
+  const activeTrayModeBtn = document.querySelector('#start-in-tray-mode-segmented .theme-segment.active');
+  if (activeTrayModeBtn) {
+    s.startInTrayMode = normalizeStartInTrayMode(activeTrayModeBtn.dataset.trayMode);
+  }
+  const defaultAotEl = document.getElementById('default-aot-toggle');
+  if (defaultAotEl) {
+    s.defaultAlwaysOnTop = defaultAotEl.checked;
+  }
   const notesTaskbarEl = document.getElementById('notes-taskbar-toggle');
   if (notesTaskbarEl) {
+    const prevTaskbar = s.notesInTaskbar !== false;
     s.notesInTaskbar = notesTaskbarEl.checked;
+    if (invoke && prevTaskbar !== s.notesInTaskbar) {
+      invoke('set_all_windows_skip_taskbar', { skipTaskbar: !s.notesInTaskbar }).catch((err) => {
+        console.error('set_all_windows_skip_taskbar failed:', err);
+      });
+    }
+  }
+  const enableShadeEl = document.getElementById('enable-shade-toggle');
+  if (enableShadeEl) {
+    s.enableShadeMode = enableShadeEl.checked;
+  }
+  const enableChecklistEl = document.getElementById('enable-checklist-progress-toggle');
+  if (enableChecklistEl) {
+    s.enableChecklistProgress = enableChecklistEl.checked;
+  }
+  const defaultChecklistEl = document.getElementById('default-checklist-progress-toggle');
+  if (defaultChecklistEl) {
+    s.defaultChecklistProgress = defaultChecklistEl.checked;
+  }
+  const showArchiveMenuEl = document.getElementById('show-archive-note-menu-toggle');
+  if (showArchiveMenuEl) {
+    s.showArchiveInNoteMenu = showArchiveMenuEl.checked;
+  }
+  const closeOnArchiveEl = document.getElementById('close-note-on-archive-toggle');
+  if (closeOnArchiveEl) {
+    s.closeNoteOnArchive = closeOnArchiveEl.checked;
   }
   const gsToggle = document.getElementById('global-shortcut-toggle');
   const gsRecorder = document.getElementById('global-shortcut-recorder');
@@ -226,6 +336,8 @@ export async function toggleStartOnBoot() {
       console.error('Failed to update start on boot:', e);
       el.checked = !desired;
       state.settings.startOnBoot = !desired;
+      const msg = typeof e === 'string' ? e : (e?.message || 'Could not update system startup setting.');
+      showCustomAlert('Start on Boot', msg);
       return;
     }
   } else {
@@ -237,6 +349,7 @@ export async function toggleStartOnBoot() {
 export function saveSettings() {
   readSettingsFromUI();
   updateIntervalVisibility();
+  updateDependentPreferenceGroups();
   updateSyncDisabledStates();
 
   const settingsJson = JSON.stringify(state.settings);

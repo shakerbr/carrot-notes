@@ -3,7 +3,6 @@
       --primary-color: #FF7A00;
       --primary-hover: #E06B00;
       --primary-light: rgba(255, 122, 0, 0.08);
-      --primary-glow: rgba(255, 122, 0, 0.25);
       
       /* Solid modern backgrounds */
       --bg-main-light: #F7F6F2;
@@ -21,10 +20,11 @@
       --font-hand: 'Caveat', cursive;
 
       --resize-gutter: 5px;
-      --motion-duration-fast: 0.15s;
-      --motion-duration: 0.2s;
+      --motion-duration-fast: 0.2s;
+      --motion-duration: 0.25s;
       --motion-duration-slow: 0.3s;
       --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --motion-hover-ease: cubic-bezier(0.42, 0, 0.58, 1);
       --motion-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -171,19 +171,17 @@
     }
 
     .btn-icon:hover {
-      background: rgba(0, 0, 0, 0.06);
+      background-color: rgba(0, 0, 0, 0.06);
       color: #000;
-      transform: translateY(-1px);
     }
 
     body.dark-mode .btn-icon:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background-color: rgba(255, 255, 255, 0.08);
       color: #fff;
-      transform: translateY(-1px);
     }
 
     .btn-icon:active {
-      transform: translateY(0);
+      transform: scale(0.93);
     }
 
     .btn-icon svg {
@@ -213,34 +211,32 @@
     .tab-btn {
       flex: 1;
       padding: 8px 12px;
-      background: transparent;
+      background-color: rgba(255, 122, 0, 0);
       border: none;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
       color: rgba(0, 0, 0, 0.6);
       cursor: pointer;
-      transition: all var(--motion-duration) var(--motion-ease);
+      transition: background-color var(--motion-duration) var(--motion-hover-ease), color var(--motion-duration) var(--motion-hover-ease);
       text-align: center;
     }
     body.dark-mode .tab-btn {
       color: rgba(255, 255, 255, 0.6);
     }
 
-    .tab-btn:hover {
+    .tab-btn:not(.active):hover {
       color: var(--primary-color);
-      background: rgba(255, 122, 0, 0.08);
+      background-color: rgba(255, 122, 0, 0.1);
     }
 
     .tab-btn.active {
       color: white;
-      background: var(--primary-color);
-      box-shadow: 0 4px 12px var(--primary-glow);
+      background-color: var(--primary-color);
     }
     body.dark-mode .tab-btn.active {
       color: white;
-      background: var(--primary-color);
-      box-shadow: 0 4px 12px var(--primary-glow);
+      background-color: var(--primary-color);
     }
 
     /* App Tab Container panels */
@@ -393,7 +389,11 @@
 
     .pin-card-btn {
       opacity: 0.3;
-      transition: opacity var(--motion-duration) var(--motion-ease), transform var(--motion-duration-fast) var(--motion-ease);
+      transition:
+        opacity var(--motion-duration) var(--motion-ease),
+        color var(--motion-duration) var(--motion-ease),
+        background-color var(--motion-duration) var(--motion-ease),
+        transform var(--motion-duration) var(--motion-ease);
     }
     .pin-card-btn.pinned {
       opacity: 1;
@@ -432,18 +432,15 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: all var(--motion-duration) var(--motion-ease);
+      transition: background-color var(--motion-duration) var(--motion-ease), transform var(--motion-duration) var(--motion-ease);
       margin-bottom: 20px;
-      box-shadow: 0 4px 12px var(--primary-glow);
     }
 
     .btn-create-large:hover {
       background: var(--primary-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px var(--primary-glow);
     }
     .btn-create-large:active {
-      transform: translateY(0);
+      transform: scale(0.98);
     }
 
     /* Settings section containers representing premium cards */
@@ -526,11 +523,9 @@
     .form-group input:focus, .form-group select:focus {
       border-color: var(--primary-color);
       background-color: var(--bg-card-light);
-      box-shadow: 0 0 0 3px var(--primary-light);
     }
     body.dark-mode .form-group input:focus, body.dark-mode .form-group select:focus {
       background-color: var(--bg-card-dark);
-      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.15);
     }
 
     /* Style standard checkboxes in dashboard */
@@ -677,7 +672,7 @@
       cursor: pointer;
       color: inherit;
       opacity: 0.55;
-      transition: opacity var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease);
+      transition: opacity var(--motion-duration-slow) var(--motion-ease), color var(--motion-duration-slow) var(--motion-ease);
       white-space: nowrap;
     }
     .theme-segment svg {
@@ -710,15 +705,12 @@
       justify-content: center;
       gap: 8px;
       font-size: 13px;
-      box-shadow: 0 4px 10px var(--primary-glow);
     }
     .btn-action-primary:hover {
       background: var(--primary-hover);
-      transform: translateY(-1px);
-      box-shadow: 0 6px 14px var(--primary-glow);
     }
     .btn-action-primary:active {
-      transform: translateY(0);
+      transform: scale(0.97);
     }
 
     .sync-status {
@@ -1193,7 +1185,6 @@
       background: var(--primary-color);
       margin-left: 5px;
       vertical-align: middle;
-      box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.25);
     }
     .tab-update-dot.visible {
       display: inline-block;
@@ -1380,7 +1371,6 @@
     }
     .notes-search-input:focus {
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px var(--primary-light);
     }
     body.dark-mode .notes-search-input {
       background: var(--bg-card-dark);
@@ -1389,7 +1379,6 @@
     }
     body.dark-mode .notes-search-input:focus {
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.16);
     }
 
     .notes-search-clear {
@@ -1510,108 +1499,113 @@
     }
 
     /* Global Shortcut Preferences Config */
-    .global-shortcut-config {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed rgba(0, 0, 0, 0.08);
-    }
-    body.dark-mode .global-shortcut-config {
-      border-top-color: rgba(255, 255, 255, 0.09);
-    }
     .form-row-2col {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
     .global-shortcut-status {
-      margin-top: 8px;
       font-size: 11px;
-      color: #666;
-      min-height: 14px;
+      line-height: 1.35;
+      color: rgba(0, 0, 0, 0.55);
+    }
+    .global-shortcut-status:empty {
+      display: none;
     }
     .global-shortcut-status.error { color: #d93025; }
     .global-shortcut-status.ok { color: #1b873f; }
-    body.dark-mode .global-shortcut-status { color: #a5a5b3; }
+    body.dark-mode .global-shortcut-status { color: rgba(255, 255, 255, 0.55); }
     body.dark-mode .global-shortcut-status.ok { color: #4ade80; }
     body.dark-mode .global-shortcut-status.error { color: #f87171; }
 
     .shortcut-recorder-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 8px;
     }
     .shortcut-recorder-btn {
       flex: 1;
       min-width: 0;
-      height: 36px;
-      padding: 0 10px;
+      height: 38px;
+      padding: 0 12px;
       border-radius: 8px;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-      background: var(--bg-main-light);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background-color: var(--bg-main-light);
       color: var(--text-light);
       font-family: var(--font-ui);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       cursor: pointer;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      transition: all var(--motion-duration-fast) var(--motion-ease);
+      transition: all var(--motion-duration) var(--motion-ease);
     }
     .shortcut-recorder-btn:hover {
       border-color: var(--primary-color);
     }
     .shortcut-recorder-btn.recording {
       border-color: var(--primary-color);
-      background: var(--primary-light);
+      background-color: var(--bg-card-light);
       color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.18);
     }
     body.dark-mode .shortcut-recorder-btn {
-      background: var(--bg-main-dark);
-      border-color: rgba(255, 255, 255, 0.12);
+      background-color: var(--bg-main-dark);
+      border-color: rgba(255, 255, 255, 0.08);
       color: var(--text-dark);
     }
     body.dark-mode .shortcut-recorder-btn.recording {
-      background: rgba(255, 122, 0, 0.16);
-      color: #ffb067;
+      background-color: var(--bg-card-dark);
+      color: var(--primary-color);
     }
     .shortcut-reset-btn {
-      width: 32px;
-      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
       border-radius: 8px;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      background: transparent;
-      color: var(--text-light);
-      font-size: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background-color: var(--bg-main-light);
+      color: rgba(0, 0, 0, 0.55);
       cursor: pointer;
       flex-shrink: 0;
+      transition: all var(--motion-duration) var(--motion-ease);
     }
     .shortcut-reset-btn:hover {
       border-color: var(--primary-color);
       color: var(--primary-color);
     }
     body.dark-mode .shortcut-reset-btn {
-      border-color: rgba(255, 255, 255, 0.12);
-      color: var(--text-dark);
+      background-color: var(--bg-main-dark);
+      border-color: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.6);
+    }
+    body.dark-mode .shortcut-reset-btn:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
     }
     .shortcut-mod-pills {
-      display: flex;
-      gap: 4px;
-      margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 2px;
     }
     .shortcut-mod-pill {
-      flex: 1;
-      padding: 3px 0;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      background: transparent;
-      color: #666;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background-color: var(--bg-main-light);
+      color: rgba(0, 0, 0, 0.58);
       font-family: var(--font-ui);
-      font-size: 10.5px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
+      text-align: center;
       transition: all var(--motion-duration-fast) var(--motion-ease);
     }
     .shortcut-mod-pill:hover {
@@ -1619,16 +1613,21 @@
       color: var(--primary-color);
     }
     .shortcut-mod-pill.active {
-      background: var(--primary-color);
+      background-color: var(--primary-color);
       border-color: var(--primary-color);
       color: #fff;
     }
     body.dark-mode .shortcut-mod-pill {
-      border-color: rgba(255, 255, 255, 0.12);
-      color: #a5a5b3;
+      background-color: var(--bg-main-dark);
+      border-color: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.6);
+    }
+    body.dark-mode .shortcut-mod-pill:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
     }
     body.dark-mode .shortcut-mod-pill.active {
-      background: var(--primary-color);
+      background-color: var(--primary-color);
       border-color: var(--primary-color);
       color: #fff;
     }
@@ -1685,7 +1684,6 @@
       color: #333;
       outline: none;
       width: 100%;
-      box-shadow: 0 2px 8px var(--primary-glow);
     }
     body.dark-mode .inline-rename-input {
       background: #1e1e24;
@@ -1710,7 +1708,7 @@
       border: 1px solid var(--border-light);
       border-radius: 8px;
       gap: 12px;
-      transition: all var(--motion-duration) var(--motion-ease) ease;
+      transition: all var(--motion-duration) var(--motion-ease);
     }
     body.dark-mode .color-item {
       background: var(--bg-main-dark);
@@ -1831,7 +1829,7 @@
       padding: 6px 12px;
       border: 1px solid var(--border-light);
       border-radius: 8px;
-      transition: all var(--motion-duration) var(--motion-ease) ease;
+      transition: all var(--motion-duration) var(--motion-ease);
     }
     body.dark-mode .color-picker-input-wrapper {
       background: var(--bg-card-dark);
@@ -1906,11 +1904,9 @@
     .custom-select-container.active .custom-select-trigger {
       border-color: var(--primary-color);
       background-color: var(--bg-card-light);
-      box-shadow: 0 0 0 3px var(--primary-light);
     }
     body.dark-mode .custom-select-container.active .custom-select-trigger {
       background-color: var(--bg-card-dark);
-      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.15);
     }
     .custom-select-options {
       display: none;
@@ -2031,7 +2027,7 @@
       border-radius: 4px;
       cursor: pointer;
       user-select: none;
-      transition: all var(--motion-duration-fast) var(--motion-ease) ease;
+      transition: all var(--motion-duration-fast) var(--motion-ease);
     }
     body.dark-mode .spinner-arrow {
       color: rgba(255, 255, 255, 0.55);
@@ -2689,3 +2685,455 @@
       opacity: 0.42;
       cursor: not-allowed;
     }
+
+/* =========================================================
+   Archive Toggle Button & Keyboard Shortcuts Cheat Sheet Modal
+   ========================================================= */
+
+.archive-view-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: inherit;
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.archive-view-btn:hover {
+  background: rgba(240, 110, 16, 0.12);
+  border-color: rgba(240, 110, 16, 0.45);
+  color: #f06e10;
+}
+
+.archive-view-btn.active {
+  background: #f06e10;
+  border-color: #f06e10;
+  color: #ffffff;
+}
+
+.archive-view-btn.active:hover {
+  background: #d95f08;
+  border-color: #d95f08;
+  color: #ffffff;
+}
+
+.preview-action-btn.archived-active {
+  color: #f06e10;
+}
+
+.shortcuts-modal-box {
+  max-width: 440px;
+  width: 92%;
+  text-align: left;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcuts-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 12px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.shortcuts-modal-header .custom-dialog-title {
+  margin-bottom: 0;
+}
+
+.shortcuts-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding: 2px 20px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.35) transparent;
+}
+
+.shortcuts-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.shortcuts-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shortcuts-modal-body::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.32);
+  border-radius: 999px;
+}
+
+.shortcuts-modal-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.52);
+}
+
+.shortcuts-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcuts-group-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.62;
+  margin-bottom: 2px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.shortcut-row:last-child {
+  border-bottom: none;
+}
+
+.shortcut-row kbd {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.14);
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   Preferences Redesign — Section Nav, Rows & Sub-Hierarchy
+   ========================================================= */
+
+.prefs-section-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+  border: 1px solid var(--border-light);
+}
+
+body.dark-mode .prefs-section-nav {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-dark);
+}
+
+.prefs-nav-pill {
+  flex: 1 1 auto;
+  min-width: 54px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.prefs-nav-pill:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.prefs-nav-pill.active {
+  opacity: 1;
+  background: var(--bg-card-light);
+  color: var(--primary-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+body.dark-mode .prefs-nav-pill.active {
+  background: var(--bg-card-dark);
+  color: var(--primary-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.pref-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.pref-row:first-of-type {
+  padding-top: 2px;
+}
+
+.pref-row:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+.pref-row-stack {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.pref-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pref-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pref-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.64;
+}
+
+.pref-subgroup-label {
+  margin-top: 14px;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  opacity: 0.9;
+}
+
+.pref-nested-panel {
+  margin-top: 8px;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid rgba(128, 128, 128, 0.14);
+}
+
+body.dark-mode .pref-nested-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.pref-mini-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  margin-bottom: 7px;
+}
+
+.pref-add-block {
+  margin-bottom: 14px;
+}
+
+.pref-inline-row {
+  align-items: center;
+  gap: 8px;
+}
+
+.pref-add-btn {
+  padding: 9px 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pref-lists-grid {
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.pref-subgroup-first {
+  margin-top: 2px;
+}
+
+.pref-nested-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  margin-bottom: 10px;
+}
+
+.pref-row-no-border {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.pref-hotkey-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  margin-top: 4px;
+  margin-bottom: 2px;
+}
+
+.pref-hotkey-panel .form-group {
+  margin-bottom: 0;
+}
+
+.pref-tray-mode-panel {
+  margin-top: 2px;
+  margin-bottom: 10px;
+  padding: 8px;
+}
+
+.tray-mode-segmented {
+  width: 100%;
+  min-width: 0;
+}
+
+.tray-mode-segmented[data-tray-mode="dashboard"] { --theme-index: 0; }
+.tray-mode-segmented[data-tray-mode="notes"] { --theme-index: 1; }
+.tray-mode-segmented[data-tray-mode="both"] { --theme-index: 2; }
+
+/* Cohesive UI Motion & Micro-Interactions */
+@keyframes uiPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab-content,
+.shortcuts-modal-body {
+  scroll-behavior: smooth;
+}
+
+.tab-content.active {
+  animation: uiPanelEnter 200ms var(--motion-ease);
+}
+
+.sync-provider-panel.active {
+  animation: uiPanelEnter 180ms var(--motion-ease);
+}
+
+.pref-nested-panel {
+  animation: uiPanelEnter 180ms var(--motion-ease);
+}
+
+.danger-zone-details[open] .danger-zone-body {
+  animation: uiPanelEnter 180ms var(--motion-ease);
+}
+
+/* Explicit base values so hover-in and hover-out are 100% symmetrical in WebKitGTK */
+.note-card-preview {
+  transform: translateY(0);
+}
+
+.btn-icon,
+.btn-close,
+.custom-select-option,
+.dash-ctx-item {
+  background-color: transparent;
+}
+
+.btn-dialog-primary {
+  opacity: 1;
+}
+
+.btn-restore,
+.btn-browse-dir,
+.btn-danger,
+.btn-icon,
+.btn-close,
+.btn-arrow,
+.btn-color-delete,
+.btn-dialog-primary,
+.btn-action-primary,
+.btn-action-secondary,
+.btn-create-large,
+.conflict-choice-btn,
+.empty-state-btn,
+.notes-search-clear,
+.update-banner-close,
+.about-inline-link,
+.reminder-badge-clear,
+.dash-ctx-item,
+.custom-select-option,
+.archive-view-btn,
+.tag-filter-pill,
+.prefs-nav-pill,
+.sync-provider-tab,
+.shortcut-recorder-btn,
+.shortcut-reset-btn,
+.shortcut-mod-pill,
+.preview-action-btn,
+.note-card-action,
+.custom-dialog-btn {
+  transition:
+    background-color var(--motion-duration) var(--motion-hover-ease),
+    color var(--motion-duration) var(--motion-hover-ease),
+    border-color var(--motion-duration) var(--motion-hover-ease),
+    box-shadow var(--motion-duration) var(--motion-hover-ease),
+    transform var(--motion-duration) var(--motion-hover-ease),
+    opacity var(--motion-duration) var(--motion-hover-ease);
+}
+
+.btn-action-primary:active,
+.btn-action-secondary:active,
+.btn-restore:active,
+.btn-browse-dir:active,
+.btn-danger:active,
+.archive-view-btn:active,
+.tag-filter-pill:active,
+.prefs-nav-pill:active,
+.shortcut-reset-btn:active,
+.shortcut-mod-pill:active,
+.note-card-action:active,
+.custom-dialog-btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -321,7 +321,8 @@ export function refreshReminderUI() {
   const reminders = getNoteReminders();
   const hasAny = reminders.length > 0;
 
-  if (dotEl) dotEl.style.display = hasAny ? 'inline-block' : 'none';
+  if (dotEl) dotEl.style.display = 'none';
+  document.querySelector('#carrot-menu [data-carrot-action="reminder"]')?.classList.toggle('active', hasAny);
   if (clearBtn) clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
   if (countEl) {
     countEl.textContent = String(reminders.length);
