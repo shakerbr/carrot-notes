@@ -2,6 +2,8 @@ import { invoke, emit, state, escapeHtml } from './state.js';
 import { showCustomConfirm } from './dialogs.js';
 import { triggerSyncIfOnSave } from './sync.js';
 
+const cardImageCache = new Map();
+
 function highlightSearchTerms(escapedText, terms) {
   if (!terms || terms.length === 0) return escapedText;
   const escapedPatterns = terms.map((t) => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -9,12 +11,78 @@ function highlightSearchTerms(escapedText, terms) {
   return escapedText.replace(regex, '<mark class="search-highlight">$1</mark>');
 }
 
-function formatNotePreview(content) {
-  if (window.CarrotMarkdown) {
-    const preview = window.CarrotMarkdown.plainTextPreview(content);
-    if (preview) return preview.length > 280 ? preview.slice(0, 280) + '…' : preview;
+function highlightSearchTermsInElement(rootEl, terms) {
+  if (!rootEl || !terms || terms.length === 0) return;
+  const escapedPatterns = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const regex = new RegExp(`(${escapedPatterns.join('|')})`, 'gi');
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && regex.test(node.nodeValue)) {
+      textNodes.push(node);
+    }
+    regex.lastIndex = 0;
   }
-  return content.length > 280 ? content.slice(0, 280) + '…' : content;
+  for (const textNode of textNodes) {
+    const frag = document.createDocumentFragment();
+    const parts = textNode.nodeValue.split(regex);
+    for (let i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      if (i % 2 === 1) {
+        const mark = document.createElement('mark');
+        mark.className = 'search-highlight';
+        mark.textContent = parts[i];
+        frag.appendChild(mark);
+      } else {
+        frag.appendChild(document.createTextNode(parts[i]));
+      }
+    }
+    textNode.parentNode?.replaceChild(frag, textNode);
+  }
+}
+
+function renderCardBodyHtml(content) {
+  if (!content || !content.trim()) {
+    return '<span class="preview-empty-text">Empty note...</span>';
+  }
+  if (window.CarrotMarkdown && typeof window.CarrotMarkdown.renderCardPreviewHtml === 'function') {
+    const html = window.CarrotMarkdown.renderCardPreviewHtml(content);
+    if (html) return html;
+  }
+  return escapeHtml(content).replace(/\r?\n/g, '<br>');
+}
+
+function hydrateCardImages(cardEl, noteId) {
+  if (!invoke || !cardEl || !noteId) return;
+  const imgs = cardEl.querySelectorAll('img[data-carrot-img]');
+  imgs.forEach((img) => {
+    const rawRef = img.getAttribute('data-carrot-img') || '';
+    const filename = rawRef.replace(/^(\.\/)?images\//, '').trim();
+    if (!filename) {
+      img.remove();
+      return;
+    }
+    const cacheKey = `${noteId}:${filename}`;
+    if (cardImageCache.has(cacheKey)) {
+      img.src = cardImageCache.get(cacheKey);
+      img.classList.remove('pending');
+      return;
+    }
+    invoke('read_note_attachment', { noteId, filename })
+      .then((dataUrl) => {
+        if (typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
+          cardImageCache.set(cacheKey, dataUrl);
+          img.src = dataUrl;
+          img.classList.remove('pending');
+        } else {
+          img.remove();
+        }
+      })
+      .catch(() => {
+        img.remove();
+      });
+  });
 }
 
 function formatShortReminder(ts) {
@@ -227,10 +295,7 @@ export function renderNotesList() {
     }
 
     const isOpen = note.isOpen || false;
-    const rawPreview = note.content
-      ? escapeHtml(formatNotePreview(note.content))
-      : 'Empty note...';
-    const textContent = note.content ? highlightSearchTerms(rawPreview, terms) : rawPreview;
+    const textContent = renderCardBodyHtml(note.content);
 
     const statusLabel = note.archived ? 'Archived' : (isOpen ? 'Floating' : 'Saved');
     const statusClass = note.archived ? 'archived' : (isOpen ? 'active' : 'archived');
@@ -334,6 +399,13 @@ export function renderNotesList() {
     `;
 
     previewCard.dataset.noteId = note.id;
+    const previewBodyEl = previewCard.querySelector('.preview-body');
+    if (previewBodyEl) {
+      if (terms.length > 0 && note.content) {
+        highlightSearchTermsInElement(previewBodyEl, terms);
+      }
+      hydrateCardImages(previewBodyEl, note.id);
+    }
     previewCard.querySelector('[data-action="clear-reminder"]')?.addEventListener('click', (e) => clearNoteReminder(e, note.id));
     previewCard.querySelector('[data-action="pin"]')?.addEventListener('click', (e) => togglePinStickyNote(e, note.id));
     previewCard.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => renameStickyNoteInline(e, note.id));

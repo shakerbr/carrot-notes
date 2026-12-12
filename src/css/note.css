@@ -2426,6 +2426,50 @@ body.note-shaded .window-resize-handle.resize-se {
   line-height: 1.1;
 }
 
+.dropdown.dropdown-unpinned {
+  display: contents;
+}
+
+.dropdown-menu.detached-anchor {
+  position: fixed;
+  top: 42px;
+  right: 10px;
+  left: auto;
+  z-index: 2600;
+}
+
+.toolbar-unpin-popover {
+  position: fixed;
+  z-index: 2700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #2c2c34;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease), color var(--motion-duration-fast) var(--motion-ease);
+}
+
+.toolbar-unpin-popover:hover {
+  background: rgba(255, 122, 0, 0.12);
+  color: #e65c00;
+}
+
+.toolbar-unpin-popover.dark {
+  background: rgba(34, 34, 42, 0.96);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f0f0f4;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

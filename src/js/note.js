@@ -27,7 +27,7 @@ import {
 } from './note/theme.js';
 import { formatDoc, updateFormatStates } from './note/formatting.js';
 import { openNoteFindBar, initNoteFindBar } from './note/find.js';
-import { setupDropdowns, initCarrotMenu, applyPinnedToolsUI } from './note/carrot-menu.js';
+import { setupDropdowns, initCarrotMenu, applyPinnedToolsUI, openToolDropdown } from './note/carrot-menu.js';
 import { initTagsAndReminders, refreshTagsUI, refreshReminderUI } from './note/tags-reminders.js';
 import { initNoteContextMenu } from './note/context-menu.js';
 import { initSelectionToolbar, updateSelectionToolbar, hideSelectionToolbar } from './note/selection-toolbar.js';
@@ -1110,22 +1110,46 @@ async function initNoteWindow() {
     if (appWindow) appWindow.close();
   });
 
-  // Global keyboard shortcuts inside note window (Ctrl+F, Ctrl+S, Ctrl+W)
+  // Global keyboard shortcuts inside note window
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && !e.shiftKey && !e.altKey && key === 'f') {
       e.preventDefault();
       openNoteFindBar();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'w') {
+    if (mod && !e.shiftKey && !e.altKey && key === 'w') {
       e.preventDefault();
       if (appWindow) appWindow.close();
       return;
     }
+    if (mod && e.shiftKey && !e.altKey && key === 't') {
+      e.preventDefault();
+      if (typeof window.__carrotToggleSelectionToolbar === 'function') {
+        window.__carrotToggleSelectionToolbar();
+      }
+      return;
+    }
     if (isReadOnly()) return;
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') {
+    if (mod && !e.shiftKey && !e.altKey && key === 's') {
       e.preventDefault();
       saveNoteManual();
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && key === 'p') {
+      e.preventDefault();
+      openToolDropdown('color');
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && key === 'f') {
+      e.preventDefault();
+      openToolDropdown('font');
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && key === 'm') {
+      e.preventDefault();
+      openToolDropdown('format');
     }
   });
 

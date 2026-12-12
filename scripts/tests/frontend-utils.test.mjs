@@ -135,3 +135,15 @@ test('applyConflictResolutions supports local, remote, and keep-both choices', (
   assert.equal(copy.content, 'R3');
   assert.equal(copy.isOpen, false);
 });
+
+// ── markdown-helpers ────────────────────────────────────────────────────────
+
+test('CarrotMarkdown.preprocessMarkdown normalizes hard breaks and highlights outside code', async () => {
+  await import('../../src/js/markdown-helpers.js');
+  const { preprocessMarkdown } = globalThis.CarrotMarkdown;
+  assert.equal(preprocessMarkdown('line 1\\\nline 2'), 'line 1  \nline 2');
+  assert.equal(
+    preprocessMarkdown('Hello ==world== and `==code==`'),
+    'Hello <mark class="note-highlight">world</mark> and `==code==`'
+  );
+});
