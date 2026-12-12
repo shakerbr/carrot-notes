@@ -2686,6 +2686,8 @@ ${tagsText}`.toLowerCase();
         console.error("Failed to update start on boot:", e);
         el.checked = !desired;
         state.settings.startOnBoot = !desired;
+        const msg = typeof e === "string" ? e : e?.message || "Could not update system startup setting.";
+        showCustomAlert("Start on Boot", msg);
         return;
       }
     } else {
