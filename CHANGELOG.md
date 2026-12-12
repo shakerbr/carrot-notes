@@ -6,6 +6,25 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Floating Selection Formatting Toolbar** — selecting text inside any sticky note reveals a compact glassmorphic pill toolbar (**Bold**, **Italic**, **Underline**, **Strikethrough**, **Highlight**, **Inline Code**, **Clear Formatting**) positioned above the selection, toggleable via **Preferences → Note Behavior & Features → Floating Selection Toolbar** or the note's Carrot menu
+- **Frontend Node.js unit test suite (`npm run test:js`)** — added `scripts/tests/frontend-utils.test.mjs` covering color contrast/blending utilities, command palette fuzzy scoring & scope parsing, and remote sync conflict reconciliation, wired into GitHub Actions CI alongside expanded Rust unit tests (27 Rust + 8 JS tests)
+- **First-launch documentation for Windows & macOS** — documented Windows SmartScreen ("More info → Run anyway") and macOS Gatekeeper ("Open Anyway" / `xattr -cr /Applications/carrotnotes.app`) in `README.md` and the website Install Guide
+
+### Changed
+
+- **Modularized Rust backend** — split the monolithic `src-tauri/src/lib.rs` (3,194 lines → 241 lines) into dedicated `storage.rs`, `sync.rs`, `windows.rs`, `updater.rs`, and `system.rs` modules alongside existing `attachments.rs`, `portability.rs`, `snapshots.rs`, `webdav.rs`, and `linux_windowing.rs`
+
+### Fixed
+
+- **macOS Dock visibility toggle** — "Show Windows in Taskbar" now switches `tauri::ActivationPolicy` between `Accessory` and `Regular` on macOS (at startup and live when toggled) so the Dock icon hides/shows properly
+- **Windows Precision Touchpad scrolling** — pointer-scroll now silently focuses the hovered scrollable container (with capture-phase `wheel` fallback and immediate focus on tab switch) so Win32 DirectManipulation never stays stuck on a clicked header or tab button
+
+---
+
 ## [0.3.4] — 2026-12-12
 
 ### Added

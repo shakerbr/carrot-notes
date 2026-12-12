@@ -7,18 +7,19 @@ export const SITE = {
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.3.3",
-  versionTag: "v0.3.3",
-  releaseHighlight: "Windows WebView2 deadlock & tray fix, sync folder picker, and OS-aware shortcuts",
+  version: "0.3.4",
+  versionTag: "v0.3.4",
+  releaseHighlight:
+    "Inline images & attachments, Global Command Palette, Local Snapshots, and code blocks",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.3/carrotnotes_0.3.3_amd64.deb",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_amd64.deb",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.3/carrotnotes_0.3.3_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_amd64.AppImage",
     windowsExe:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.3/carrotnotes_0.3.3_x64-setup.exe",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_x64-setup.exe",
     macosDmg:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.3/carrotnotes_0.3.3_universal.dmg",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.3.4/carrotnotes_0.3.4_universal.dmg",
   },
 } as const;
