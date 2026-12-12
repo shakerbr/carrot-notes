@@ -7,6 +7,7 @@ import {
   state,
   isReadOnly,
   getEditorContent,
+  loadLatestNotes,
   persistNotes,
   persistNoteGeometry,
   markUnsavedChanges,
@@ -274,12 +275,8 @@ async function initNoteWindow() {
 
   await loadSettings();
 
-  const savedNotesJson = localStorage.getItem('carrotnotes_notes') || '[]';
-  try {
-    state.notes = JSON.parse(savedNotesJson);
-  } catch (e) {
-    console.error(e);
-  }
+  // Load all notes from disk (localStorage only as a fallback)
+  state.notes = await loadLatestNotes();
 
   state.noteData = state.notes.find((n) => n.id === state.noteId);
   if (!state.noteData) {
