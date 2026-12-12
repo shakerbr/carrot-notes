@@ -982,4 +982,31 @@ mod tests {
         assert!(ids_and_reasons.contains(&("c", "deleted_locally")));
     }
 
+    #[test]
+    fn remove_root_md_files_for_id_cleans_bundles_and_legacy_files() {
+        let dir = std::env::temp_dir().join(format!(
+            "carrotnotes_sync_clean_{}_{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+
+        let legacy = dir.join("Old Note_note_1.md");
+        let bundle = dir.join("Old Note__note_1");
+        let other = dir.join("Keep Note_note_2.md");
+        fs::write(&legacy, "# Old").unwrap();
+        fs::create_dir_all(bundle.join("images")).unwrap();
+        fs::write(bundle.join("Old Note.md"), "# Old").unwrap();
+        fs::write(&other, "# Keep").unwrap();
+
+        remove_root_md_files_for_id(&dir, "note_1").unwrap();
+        assert!(!legacy.exists());
+        assert!(!bundle.exists());
+        assert!(other.exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

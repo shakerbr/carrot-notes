@@ -1,9 +1,10 @@
 (() => {
   // src/js/dashboard/state.js
-  var invoke = window.__TAURI__ ? window.__TAURI__.core.invoke : null;
-  var listen = window.__TAURI__ ? window.__TAURI__.event.listen : null;
-  var emit = window.__TAURI__ ? window.__TAURI__.event.emit : null;
-  var getCurrentWindow = window.__TAURI__ ? window.__TAURI__.window.getCurrentWindow : null;
+  var tauriGlobal = typeof window !== "undefined" ? window.__TAURI__ : null;
+  var invoke = tauriGlobal ? tauriGlobal.core.invoke : null;
+  var listen = tauriGlobal ? tauriGlobal.event.listen : null;
+  var emit = tauriGlobal ? tauriGlobal.event.emit : null;
+  var getCurrentWindow = tauriGlobal ? tauriGlobal.window.getCurrentWindow : null;
   var appWindow = getCurrentWindow ? getCurrentWindow() : null;
   var DEFAULT_COLORS = [
     { id: "theme-orange", name: "Carrot Orange", bg: "#FFF2E6", text: "#5C2D00", dot: "#FF9E42", isBuiltIn: true, enabled: true },
@@ -3823,6 +3824,14 @@ ${tagsText}`.toLowerCase();
   }
 
   // src/js/dashboard/command-palette.js
+  var SCOPE_MODES = {
+    ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
+    "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
+    "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
+    "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
+    "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
+    "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
+  };
   function scoreFuzzyMatch(query, target) {
     if (!query) return 1;
     const q = query.toLowerCase();
@@ -3849,6 +3858,31 @@ ${tagsText}`.toLowerCase();
     }
     return qi === q.length ? score : 0;
   }
+  function parsePaletteQuery(raw) {
+    const trimmed = (raw || "").trimStart();
+    const first = trimmed[0];
+    if (first && SCOPE_MODES[first]) {
+      return {
+        prefix: first,
+        mode: SCOPE_MODES[first],
+        term: trimmed.slice(1).trim()
+      };
+    }
+    return {
+      prefix: "",
+      mode: null,
+      term: trimmed.trim()
+    };
+  }
+  function makeContentSnippet(plain, term) {
+    if (!plain) return "Empty note";
+    if (!term) return plain.slice(0, 76);
+    const idx = plain.toLowerCase().indexOf(term.toLowerCase());
+    if (idx === -1) return plain.slice(0, 76);
+    const start = Math.max(0, idx - 24);
+    const end = Math.min(plain.length, idx + term.length + 44);
+    return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
+  }
   function initCommandPalette(callbacks = {}) {
     const overlay = document.getElementById("command-palette-overlay");
     const input = document.getElementById("command-palette-input");
@@ -3859,39 +3893,6 @@ ${tagsText}`.toLowerCase();
       return { open: () => {
       }, close: () => {
       }, isOpen: () => false };
-    }
-    const SCOPE_MODES = {
-      ">": { id: "actions", label: "Actions", emptyMsg: "No matching actions." },
-      "@": { id: "titles", label: "Note Titles", emptyMsg: "No notes match that title." },
-      "/": { id: "content", label: "Note Content", emptyMsg: "No notes contain that text." },
-      "#": { id: "tags", label: "Tags", emptyMsg: "No matching tags." },
-      "*": { id: "pinned", label: "Pinned", emptyMsg: "No matching pinned notes." },
-      "~": { id: "archived", label: "Archived", emptyMsg: "No matching archived notes." }
-    };
-    function parsePaletteQuery(raw) {
-      const trimmed = (raw || "").trimStart();
-      const first = trimmed[0];
-      if (first && SCOPE_MODES[first]) {
-        return {
-          prefix: first,
-          mode: SCOPE_MODES[first],
-          term: trimmed.slice(1).trim()
-        };
-      }
-      return {
-        prefix: "",
-        mode: null,
-        term: trimmed.trim()
-      };
-    }
-    function makeContentSnippet(plain, term) {
-      if (!plain) return "Empty note";
-      if (!term) return plain.slice(0, 76);
-      const idx = plain.toLowerCase().indexOf(term.toLowerCase());
-      if (idx === -1) return plain.slice(0, 76);
-      const start = Math.max(0, idx - 24);
-      const end = Math.min(plain.length, idx + term.length + 44);
-      return (start > 0 ? "\u2026" : "") + plain.slice(start, end) + (end < plain.length ? "\u2026" : "");
     }
     let activeIndex = 0;
     let currentItems = [];

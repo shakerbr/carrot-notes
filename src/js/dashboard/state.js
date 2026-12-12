@@ -1,7 +1,8 @@
-export const invoke = window.__TAURI__ ? window.__TAURI__.core.invoke : null;
-export const listen = window.__TAURI__ ? window.__TAURI__.event.listen : null;
-export const emit = window.__TAURI__ ? window.__TAURI__.event.emit : null;
-export const getCurrentWindow = window.__TAURI__ ? window.__TAURI__.window.getCurrentWindow : null;
+const tauriGlobal = typeof window !== 'undefined' ? window.__TAURI__ : null;
+export const invoke = tauriGlobal ? tauriGlobal.core.invoke : null;
+export const listen = tauriGlobal ? tauriGlobal.event.listen : null;
+export const emit = tauriGlobal ? tauriGlobal.event.emit : null;
+export const getCurrentWindow = tauriGlobal ? tauriGlobal.window.getCurrentWindow : null;
 
 export const appWindow = getCurrentWindow ? getCurrentWindow() : null;
 
