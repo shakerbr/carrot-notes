@@ -134,7 +134,34 @@ export default function GettingStartedPage() {
       </section>
 
       <section className="section">
-        <h2>Preferences at a Glance</h2>
+        <h2>Dashboard Cards, Tags &amp; Multi-Reminders</h2>
+        <ul className="docs-list">
+          <li>
+            <strong>Rich Note Cards</strong> — each card shows the note&apos;s theme, live
+            formatted Markdown preview, inline image thumbnails, font family, status badge (
+            <em>Floating</em> / <em>Saved</em> / <em>Archived</em> / <em>Temporary</em>), and quick
+            footer buttons (<strong>Float / Close Window</strong>, <strong>Duplicate</strong>,{" "}
+            <strong>Archive</strong>, <strong>Delete</strong>), plus header{" "}
+            <strong>Pin</strong> and inline <strong>Rename</strong> controls. Right-clicking any
+            card opens a context menu with the same actions.
+          </li>
+          <li>
+            <strong>Tags &amp; Tag Filtering</strong> — open the Tags bar inside any note (via the
+            Carrot Logo Menu) to add <code>#tags</code>. Every tag appears in the Dashboard&apos;s
+            filter bar for one-click filtering, and can be combined with text search or the{" "}
+            <kbd className="docs-kbd">#</kbd> scope in the Command Palette.
+          </li>
+          <li>
+            <strong>Multiple Reminders per Note</strong> — open the Reminders bar inside any note
+            to schedule one or more date &amp; time alerts. Upcoming and overdue reminder badges
+            appear on Dashboard cards (with a one-click clear button for outdated reminders), and
+            due reminders trigger native desktop notifications.
+          </li>
+        </ul>
+      </section>
+
+      <section className="section">
+        <h2>Preferences, Custom Fonts, Colors &amp; Updates</h2>
         <p>
           Open the <strong>Preferences</strong> tab in the Dashboard and use the top filter pills (
           <code>All | General | Notes | Defaults | Fonts | Colors</code>) to jump straight to what
@@ -151,13 +178,22 @@ export default function GettingStartedPage() {
           <li>
             <strong>Note Behavior &amp; Features</strong> — organized into <em>Window</em> (Default
             Always on Top, Roll-Up/Shade), <em>Editor</em> (Floating Selection Toolbar),{" "}
-            <em>Checklists</em> (Progress Bar + default for new notes), <em>Archiving</em>, and{" "}
-            <em>Saving &amp; Protection</em> (Autosave delay, Default/Strict Read-Only).
+            <em>Checklists</em> (Progress Bar + default for new notes), <em>Archiving</em>{" "}
+            (Show Archive in Note Menu + Close Note When Archived), and{" "}
+            <em>Saving &amp; Protection</em> (Autosave + delay, Default Read-Only, Strict
+            Read-Only).
           </li>
           <li>
-            <strong>Defaults, Fonts &amp; Colors</strong> — set default note dimensions, default
-            font family &amp; size, add any installed system font, and create custom note color
-            palettes.
+            <strong>Defaults, Custom Fonts &amp; Custom Colors</strong> — set default note width,
+            height, font family, and font size; add any system-installed font by name; toggle which
+            of the 6 built-in themes appear in note menus; or create your own custom color palettes
+            (background, text, and accent dot).
+          </li>
+          <li>
+            <strong>About &amp; In-App Updater</strong> — check for updates anytime from the{" "}
+            <strong>About</strong> tab with live download progress and native installation across
+            Linux (<code>.deb</code>, <code>.rpm</code>, <code>AppImage</code>), Windows (in-place
+            NSIS update), and macOS (<code>.dmg</code> download + Finder mount).
           </li>
         </ul>
       </section>
