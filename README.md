@@ -14,13 +14,14 @@
 
 <p align="center">
   <a href="https://github.com/shakerbr/carrot-notes/releases"><img src="https://img.shields.io/github/v/release/shakerbr/carrot-notes?style=flat-square&color=F06E10" alt="Release"></a>
+  <a href="https://github.com/shakerbr/carrot-notes/stargazers"><img src="https://img.shields.io/github/stars/shakerbr/carrot-notes?style=flat-square&color=F06E10" alt="GitHub Stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-F06E10?style=flat-square" alt="License"></a>
   <a href="#platform-support"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-2ea043?style=flat-square" alt="Platform"></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Built%20with-Tauri%202-24C8DB?style=flat-square" alt="Tauri"></a>
 </p>
 
 <p align="center">
-  <a href="https://carrot-notes.spidrahub.com"><strong>Website</strong></a>
+  <a href="https://carrot-notes.spidrahub.com"><strong>Website &amp; Live Demo</strong></a>
   ·
   <a href="https://carrot-notes.spidrahub.com/docs"><strong>Docs &amp; FAQ</strong></a>
   ·
