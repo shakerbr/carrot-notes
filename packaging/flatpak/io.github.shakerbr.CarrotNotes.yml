@@ -4,7 +4,6 @@ runtime-version: '47'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-  - org.freedesktop.Sdk.Extension.node20
 command: carrotnotes
 
 finish-args:
@@ -15,11 +14,12 @@ finish-args:
   - --device=dri
   - --talk-name=org.kde.StatusNotifierWatcher
   - --talk-name=org.freedesktop.Notifications
-  - --talk-name=org.freedesktop.portal.Desktop
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1
 
 build-options:
-  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node20/bin
+  append-path: /usr/lib/sdk/rust-stable/bin
+  build-args:
+    - --share=network
   env:
     CARGO_HOME: /run/build/carrotnotes/cargo
 
@@ -34,12 +34,11 @@ modules:
     sources:
       - type: archive
         url: https://github.com/AyatanaIndicators/libayatana-appindicator/archive/refs/tags/0.5.93.tar.gz
-        sha256: 53c5b22c2a1b43769262a503a0c26f1303f1494b83862f28485282c81c74a499
+        sha256: cbefed7a918a227bf71286246e237fcd3a9c8499b3eaac4897811a869409edf0
 
   - name: carrotnotes
     buildsystem: simple
     build-commands:
-      - npm run build:vendor
       - cargo build --manifest-path src-tauri/Cargo.toml --release --locked
       - install -Dm755 src-tauri/target/release/carrotnotes /app/bin/carrotnotes
       - install -Dm644 packaging/flatpak/io.github.shakerbr.CarrotNotes.desktop /app/share/applications/io.github.shakerbr.CarrotNotes.desktop

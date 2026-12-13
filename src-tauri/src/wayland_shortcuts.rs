@@ -191,12 +191,21 @@ fn run_portal_session(
         .receive_signal("Activated")
         .map_err(|e| format!("Activated signal error: {}", e))?;
 
+    let shortcut_id_str = format!(
+        "carrotnotes_{}_{}",
+        action,
+        trigger
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect::<String>()
+    );
+
     let mut shortcut_meta: HashMap<&str, Value<'_>> = HashMap::new();
     shortcut_meta.insert("description", Value::from(description.as_str()));
     shortcut_meta.insert("preferred_trigger", Value::from(trigger.as_str()));
 
     let shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> =
-        vec![("carrotnotes_primary", shortcut_meta)];
+        vec![(shortcut_id_str.as_str(), shortcut_meta)];
 
     let bind_token = format!("carrotnotes_bind_{}_{}", std::process::id(), gen);
     let mut bind_opts: HashMap<&str, Value<'_>> = HashMap::new();
@@ -227,8 +236,12 @@ fn run_portal_session(
         else {
             continue;
         };
-        if evt_session.as_str() == session_handle_str && shortcut_id == "carrotnotes_primary" {
-            crate::system::trigger_shortcut_action(&app_handle, &action);
+        if evt_session.as_str() == session_handle_str && shortcut_id == shortcut_id_str {
+            let app_main = app_handle.clone();
+            let action_main = action.clone();
+            let _ = app_handle.run_on_main_thread(move || {
+                crate::system::trigger_shortcut_action(&app_main, &action_main);
+            });
         }
     }
 
