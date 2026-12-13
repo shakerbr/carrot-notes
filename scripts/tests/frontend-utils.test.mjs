@@ -7,6 +7,8 @@ import {
   scoreFuzzyMatch,
   parsePaletteQuery,
   makeContentSnippet,
+  recordActionUsage,
+  rankPaletteActions,
 } from '../../src/js/dashboard/command-palette.js';
 import {
   reconcileRemoteNotes,
@@ -77,6 +79,34 @@ test('makeContentSnippet centers match with ellipses and handles empty text', ()
   assert.ok(snippet.startsWith('…'));
   assert.ok(snippet.endsWith('…'));
   assert.ok(snippet.includes('TARGET_PHRASE'));
+});
+
+test('rankPaletteActions places last 3 used first, then most used, then default priority', () => {
+  const actions = [
+    { id: 'act:a', priority: 100 },
+    { id: 'act:b', priority: 90 },
+    { id: 'act:c', priority: 80 },
+    { id: 'act:d', priority: 70 },
+    { id: 'act:e', priority: 60 },
+    { id: 'act:f', priority: 50 },
+  ];
+  let usage = { recent: [], counts: {} };
+  // Use 'act:e' 5 times, 'act:d' 3 times, then 'act:f', 'act:c', 'act:b' as the last 3
+  for (let i = 0; i < 5; i++) usage = recordActionUsage(usage, 'act:e');
+  for (let i = 0; i < 3; i++) usage = recordActionUsage(usage, 'act:d');
+  usage = recordActionUsage(usage, 'act:f');
+  usage = recordActionUsage(usage, 'act:c');
+  usage = recordActionUsage(usage, 'act:b');
+
+  assert.deepEqual(usage.recent, ['act:b', 'act:c', 'act:f']);
+  const ranked = rankPaletteActions(actions, usage);
+  assert.deepEqual(
+    ranked.map((a) => a.id),
+    ['act:b', 'act:c', 'act:f', 'act:e', 'act:d', 'act:a']
+  );
+  assert.equal(ranked[0].badge, 'Recent');
+  assert.equal(ranked[3].badge, 'Frequent');
+  assert.equal(ranked[5].badge, '');
 });
 
 // ── conflicts ───────────────────────────────────────────────────────────────

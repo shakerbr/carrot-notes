@@ -65,6 +65,69 @@ export function makeContentSnippet(plain, term) {
   return (start > 0 ? '…' : '') + plain.slice(start, end) + (end < plain.length ? '…' : '');
 }
 
+const ACTION_USAGE_STORAGE_KEY = 'carrotnotes_cp_action_usage';
+
+export function loadActionUsage() {
+  try {
+    if (typeof localStorage === 'undefined') return { recent: [], counts: {} };
+    const raw = localStorage.getItem(ACTION_USAGE_STORAGE_KEY);
+    if (!raw) return { recent: [], counts: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      recent: Array.isArray(parsed?.recent) ? parsed.recent.filter((x) => typeof x === 'string') : [],
+      counts: parsed?.counts && typeof parsed.counts === 'object' ? parsed.counts : {},
+    };
+  } catch (_) {
+    return { recent: [], counts: {} };
+  }
+}
+
+export function recordActionUsage(usage, actionId) {
+  if (!actionId || typeof actionId !== 'string') return usage;
+  const prevRecent = Array.isArray(usage?.recent) ? usage.recent : [];
+  const prevCounts = usage?.counts && typeof usage.counts === 'object' ? usage.counts : {};
+  const next = {
+    recent: [actionId, ...prevRecent.filter((id) => id !== actionId)].slice(0, 3),
+    counts: {
+      ...prevCounts,
+      [actionId]: (Number(prevCounts[actionId]) || 0) + 1,
+    },
+  };
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ACTION_USAGE_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch (_) {}
+  return next;
+}
+
+export function rankPaletteActions(actions, usage) {
+  const recent = Array.isArray(usage?.recent) ? usage.recent.slice(0, 3) : [];
+  const counts = usage?.counts && typeof usage.counts === 'object' ? usage.counts : {};
+  const recentIndex = new Map(recent.map((id, idx) => [id, idx]));
+
+  return actions
+    .map((act) => {
+      const rIdx = recentIndex.has(act.id) ? recentIndex.get(act.id) : -1;
+      const count = Number(counts[act.id]) || 0;
+      const badge = act.badge || (rIdx !== -1 ? 'Recent' : count > 0 ? 'Frequent' : '');
+      return { ...act, _rIdx: rIdx, _count: count, badge };
+    })
+    .sort((a, b) => {
+      // 1. Last 3 used actions first (in exact recency order)
+      const aRecent = a._rIdx !== -1;
+      const bRecent = b._rIdx !== -1;
+      if (aRecent && bRecent) return a._rIdx - b._rIdx;
+      if (aRecent) return -1;
+      if (bRecent) return 1;
+      // 2. Then most used actions (by total count descending)
+      if (a._count !== b._count) return b._count - a._count;
+      // 3. Fallback to default action priority
+      return (b.priority ?? 10) - (a.priority ?? 10);
+    })
+    .map(({ _rIdx, _count, ...rest }) => rest);
+}
+
 export function initCommandPalette(callbacks = {}) {
   const overlay = document.getElementById('command-palette-overlay');
   const input = document.getElementById('command-palette-input');
@@ -81,6 +144,7 @@ export function initCommandPalette(callbacks = {}) {
   let focusTimer = null;
   let suppressTriggerKey = '';
   let releaseClearTimer = null;
+  let actionUsage = loadActionUsage();
 
   const DASHBOARD_VISIBLE_ACTION_IDS = new Set([
     'act:open-dashboard',
@@ -510,19 +574,24 @@ export function initCommandPalette(callbacks = {}) {
 
     const actionItems = [];
     if (wantActions) {
-      for (const act of buildActions()) {
-        const score = term
-          ? Math.max(
-              scoreFuzzyMatch(term, act.title) * 1.25,
-              scoreFuzzyMatch(term, act.keywords) * 0.9,
-              scoreFuzzyMatch(term, act.subtitle) * 0.7
-            )
-          : act.priority ?? 10;
-        if (score > 0) {
-          actionItems.push({ ...act, score });
+      if (!term) {
+        const ranked = rankPaletteActions(buildActions(), actionUsage);
+        for (const act of ranked) {
+          actionItems.push({ ...act, score: act.priority ?? 10 });
         }
+      } else {
+        for (const act of buildActions()) {
+          const score = Math.max(
+            scoreFuzzyMatch(term, act.title) * 1.25,
+            scoreFuzzyMatch(term, act.keywords) * 0.9,
+            scoreFuzzyMatch(term, act.subtitle) * 0.7
+          );
+          if (score > 0) {
+            actionItems.push({ ...act, score });
+          }
+        }
+        actionItems.sort((a, b) => b.score - a.score);
       }
-      actionItems.sort((a, b) => b.score - a.score);
     }
 
     if (modeId === 'actions') return actionItems.slice(0, 24);
@@ -582,6 +651,9 @@ export function initCommandPalette(callbacks = {}) {
   function executeActive() {
     const item = currentItems[activeIndex];
     if (!item) return;
+    if (item.id && item.id.startsWith('act:')) {
+      actionUsage = recordActionUsage(actionUsage, item.id);
+    }
     const keepVisible =
       DASHBOARD_VISIBLE_ACTION_IDS.has(item.id) || item.group === 'Tags';
     close(keepVisible);
