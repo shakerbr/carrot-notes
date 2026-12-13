@@ -112,8 +112,12 @@ export function initCommandPalette(callbacks = {}) {
     activeIndex = 0;
     if (document.body.classList.contains('palette-only-mode')) {
       document.body.classList.remove('palette-only-mode');
-      if (!keepWindowVisible && invoke) {
-        invoke('hide_dashboard').catch(() => {});
+      if (invoke) {
+        if (keepWindowVisible) {
+          invoke('open_dashboard').catch(() => {});
+        } else {
+          invoke('hide_dashboard').catch(() => {});
+        }
       }
     }
   }

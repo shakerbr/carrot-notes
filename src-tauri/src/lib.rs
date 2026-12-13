@@ -72,6 +72,7 @@ pub fn run() {
                     if id == "quit" {
                         app.exit(0);
                     } else if id == "show_notes" {
+                        windows::restore_dashboard_size(app);
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.emit("show-dashboard", ());
                         }
@@ -114,6 +115,7 @@ pub fn run() {
                             if visible && focused {
                                 let _ = window.hide();
                             } else {
+                                windows::restore_dashboard_size(app);
                                 let _ = window.emit("show-dashboard", ());
                                 windows::focus_main_window(app);
                             }

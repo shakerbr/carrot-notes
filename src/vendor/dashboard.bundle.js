@@ -4028,9 +4028,14 @@ ${tagsText}`.toLowerCase();
       activeIndex = 0;
       if (document.body.classList.contains("palette-only-mode")) {
         document.body.classList.remove("palette-only-mode");
-        if (!keepWindowVisible && invoke) {
-          invoke("hide_dashboard").catch(() => {
-          });
+        if (invoke) {
+          if (keepWindowVisible) {
+            invoke("open_dashboard").catch(() => {
+            });
+          } else {
+            invoke("hide_dashboard").catch(() => {
+            });
+          }
         }
       }
     }
@@ -4631,22 +4636,29 @@ ${tagsText}`.toLowerCase();
   }
 
   // src/js/dashboard.js
-  function switchTab(tabId) {
+  var TAB_ID_ALIASES = {
+    notes: "tab-notes",
+    sync: "tab-sync",
+    settings: "tab-preferences",
+    preferences: "tab-preferences",
+    about: "tab-about"
+  };
+  function switchTab(rawTabId) {
+    const tabId = TAB_ID_ALIASES[rawTabId] || rawTabId;
+    const activeTab = document.getElementById(tabId);
+    if (!activeTab) return;
     document.querySelectorAll(".tab-content").forEach((el) => el.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach((el) => {
       el.classList.toggle("active", el.dataset.tab === tabId);
     });
-    const activeTab = document.getElementById(tabId);
-    if (activeTab) {
-      activeTab.classList.add("active");
-      if (!activeTab.hasAttribute("tabindex")) {
-        activeTab.setAttribute("tabindex", "-1");
-      }
-      activeTab.setAttribute("data-pointer-scroll-focus", "true");
-      try {
-        activeTab.focus({ preventScroll: true });
-      } catch (_) {
-      }
+    activeTab.classList.add("active");
+    if (!activeTab.hasAttribute("tabindex")) {
+      activeTab.setAttribute("tabindex", "-1");
+    }
+    activeTab.setAttribute("data-pointer-scroll-focus", "true");
+    try {
+      activeTab.focus({ preventScroll: true });
+    } catch (_) {
     }
   }
   function openShortcutsModal() {

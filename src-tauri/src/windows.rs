@@ -464,8 +464,48 @@ pub(crate) fn focus_open_note_windows(app_handle: tauri::AppHandle) -> Result<us
 }
 
 
+static SAVED_DASHBOARD_SIZE: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(None);
+
+pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(mut guard) = SAVED_DASHBOARD_SIZE.lock() {
+                if guard.is_none() {
+                    if let Ok(phys) = win.inner_size() {
+                        let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
+                        let lw = (phys.width as f64 / scale).max(480.0);
+                        let lh = (phys.height as f64 / scale).max(480.0);
+                        *guard = Some((lw, lh));
+                    }
+                }
+            }
+            let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
+            let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
+        });
+    }
+}
+
+pub(crate) fn restore_dashboard_size(app: &tauri::AppHandle) {
+    let saved = SAVED_DASHBOARD_SIZE
+        .lock()
+        .ok()
+        .and_then(|mut g| g.take());
+    let Some((w, h)) = saved else {
+        return;
+    };
+    if let Some(window) = app.get_webview_window("main") {
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let _ = win.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
+            let _ = win.set_size(tauri::LogicalSize::new(w, h));
+        });
+    }
+}
+
 #[tauri::command]
 pub(crate) fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
+    restore_dashboard_size(&app_handle);
     if let Some(window) = app_handle.get_webview_window("main") {
         let _ = window.emit("show-dashboard", ());
     }
@@ -478,6 +518,7 @@ pub(crate) fn hide_dashboard(app_handle: tauri::AppHandle) -> Result<(), String>
     if let Some(window) = app_handle.get_webview_window("main") {
         let _ = window.hide();
     }
+    restore_dashboard_size(&app_handle);
     Ok(())
 }
 

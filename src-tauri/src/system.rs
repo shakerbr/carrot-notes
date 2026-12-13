@@ -442,6 +442,7 @@ pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_glo
             }),
         );
         if standalone {
+            crate::windows::enter_standalone_palette_size(app_handle);
             // Brief 35ms yield so WebKitGTK applies body.palette-only-mode before mapping
             let app_clone = app_handle.clone();
             std::thread::spawn(move || {
@@ -480,6 +481,7 @@ pub(crate) fn trigger_shortcut_action(app_handle: &tauri::AppHandle, action: &st
             if visible && focused {
                 let _ = window.hide();
             } else {
+                crate::windows::restore_dashboard_size(app_handle);
                 let _ = window.emit("show-dashboard", ());
                 focus_main_window(app_handle);
             }
