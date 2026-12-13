@@ -108,6 +108,17 @@ pub fn sync_wayland_shortcut(
     });
 }
 
+fn portal_request_path(conn: &Connection, handle_token: &str) -> Result<String, String> {
+    let unique = conn
+        .unique_name()
+        .ok_or_else(|| "D-Bus connection missing unique name".to_string())?;
+    let sender = unique.as_str().trim_start_matches(':').replace('.', "_");
+    Ok(format!(
+        "/org/freedesktop/portal/desktop/request/{}/{}",
+        sender, handle_token
+    ))
+}
+
 fn run_portal_session(
     app_handle: tauri::AppHandle,
     gen: u64,
@@ -127,25 +138,27 @@ fn run_portal_session(
     let token = format!("carrotnotes_gs_{}_{}", std::process::id(), gen);
     let session_token = format!("carrotnotes_sess_{}_{}", std::process::id(), gen);
 
+    // Subscribe to the deterministic Request::Response path BEFORE calling CreateSession
+    // (per XDG Desktop Portal spec) so fast portal replies are never missed.
+    let expected_req_path = portal_request_path(&conn, &token)?;
+    let req_proxy = Proxy::new(
+        &conn,
+        "org.freedesktop.portal.Desktop",
+        expected_req_path.as_str(),
+        "org.freedesktop.portal.Request",
+    )
+    .map_err(|e| format!("Request proxy error: {}", e))?;
+    let mut responses = req_proxy
+        .receive_signal("Response")
+        .map_err(|e| format!("Response signal error: {}", e))?;
+
     let mut create_opts: HashMap<&str, Value<'_>> = HashMap::new();
     create_opts.insert("handle_token", Value::from(token.as_str()));
     create_opts.insert("session_handle_token", Value::from(session_token.as_str()));
 
-    let req_path: OwnedObjectPath = portal
+    let _req_path: OwnedObjectPath = portal
         .call("CreateSession", &(create_opts,))
         .map_err(|e| format!("CreateSession failed: {}", e))?;
-
-    let req_proxy = Proxy::new(
-        &conn,
-        "org.freedesktop.portal.Desktop",
-        req_path.as_str(),
-        "org.freedesktop.portal.Request",
-    )
-    .map_err(|e| format!("Request proxy error: {}", e))?;
-
-    let mut responses = req_proxy
-        .receive_signal("Response")
-        .map_err(|e| format!("Response signal error: {}", e))?;
 
     let response_msg = responses
         .next()
@@ -190,7 +203,10 @@ fn run_portal_session(
     bind_opts.insert("handle_token", Value::from(bind_token.as_str()));
 
     let _bind_req: OwnedObjectPath = portal
-        .call("BindShortcuts", &(session_obj_path, shortcuts, Str::from(""), bind_opts))
+        .call(
+            "BindShortcuts",
+            &(session_obj_path, shortcuts, Str::from(""), bind_opts),
+        )
         .map_err(|e| format!("BindShortcuts failed: {}", e))?;
 
     log::info!(
