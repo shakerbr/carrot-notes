@@ -159,12 +159,16 @@ pub fn run() {
                     let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
                 }
 
+                // Restore saved Dashboard size & position before showing
+                windows::apply_persisted_dashboard_bounds_on_startup(app.handle(), &window);
+
                 // The "main" window is created hidden (tauri.conf.json); show it unless
                 // the user opted to start minimized to the system tray (for dashboard or both)
                 let start_in_tray = storage::read_setting_bool(app.handle(), "startInTray", false);
                 let tray_mode = storage::read_setting_str(app.handle(), "startInTrayMode", "both");
                 if !(start_in_tray && tray_mode != "notes") {
                     let _ = window.show();
+                    windows::apply_persisted_dashboard_bounds_on_startup(app.handle(), &window);
                     let _ = window.set_focus();
                     if storage::load_dashboard_always_on_top(app.handle()) {
                         let _ = windows::apply_always_on_top(&window, true, None);
@@ -172,11 +176,23 @@ pub fn run() {
                 }
 
                 let window_clone = window.clone();
-                window.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let app_handle_for_events = app.handle().clone();
+                window.on_window_event(move |event| match event {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        windows::capture_and_persist_dashboard_bounds(
+                            &app_handle_for_events,
+                            &window_clone,
+                        );
                         api.prevent_close();
                         let _ = window_clone.hide();
                     }
+                    tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+                        windows::capture_and_persist_dashboard_bounds(
+                            &app_handle_for_events,
+                            &window_clone,
+                        );
+                    }
+                    _ => {}
                 });
             }
 

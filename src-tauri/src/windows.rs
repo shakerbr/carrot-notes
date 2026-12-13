@@ -285,13 +285,21 @@ fn present_window_on_top(
 pub(crate) fn focus_main_window(app: &tauri::AppHandle) {
     let aot = load_dashboard_always_on_top(app);
     let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
+    let persisted = load_persisted_dashboard_bounds(app);
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
             let _ = win.set_skip_taskbar(skip_taskbar);
             #[cfg(target_os = "linux")]
             linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
-            present_window_on_top(&win, true, None);
+            let restore_pos = persisted.and_then(|(_, p)| p);
+            if let Some(((w, h), _)) = persisted {
+                if !STANDALONE_PALETTE_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
+                    let _ = win.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
+                    let _ = win.set_size(tauri::LogicalSize::new(w, h));
+                }
+            }
+            present_window_on_top(&win, true, restore_pos);
             if aot {
                 let _ = apply_always_on_top(&win, true, None);
             }
@@ -468,39 +476,134 @@ type DashboardBounds = ((f64, f64), Option<(f64, f64)>);
 
 static SAVED_DASHBOARD_BOUNDS: std::sync::Mutex<Option<DashboardBounds>> =
     std::sync::Mutex::new(None);
+static STANDALONE_PALETTE_ACTIVE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn dashboard_geometry_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    let dir = app.path().app_config_dir().ok()?;
+    if !dir.exists() {
+        let _ = std::fs::create_dir_all(&dir);
+    }
+    Some(dir.join("dashboard_geometry.json"))
+}
+
+pub(crate) fn load_persisted_dashboard_bounds(app: &tauri::AppHandle) -> Option<DashboardBounds> {
+    if let Ok(guard) = SAVED_DASHBOARD_BOUNDS.lock() {
+        if let Some(cached) = *guard {
+            return Some(cached);
+        }
+    }
+    let path = dashboard_geometry_path(app)?;
+    let raw = std::fs::read_to_string(path).ok()?;
+    let val: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let w = val.get("width")?.as_f64()?.max(480.0);
+    let h = val.get("height")?.as_f64()?.max(480.0);
+    let pos = match (val.get("x").and_then(|v| v.as_f64()), val.get("y").and_then(|v| v.as_f64())) {
+        (Some(x), Some(y)) if x.is_finite() && y.is_finite() => Some((x, y)),
+        _ => None,
+    };
+    let bounds = ((w, h), pos);
+    if let Ok(mut guard) = SAVED_DASHBOARD_BOUNDS.lock() {
+        *guard = Some(bounds);
+    }
+    Some(bounds)
+}
+
+pub(crate) fn capture_and_persist_dashboard_bounds(app: &tauri::AppHandle, win: &tauri::WebviewWindow) {
+    if STANDALONE_PALETTE_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    if !win.is_visible().unwrap_or(false) {
+        return;
+    }
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
+    let Ok(phys_size) = win.inner_size() else {
+        return;
+    };
+    let w = phys_size.width as f64 / scale;
+    let h = phys_size.height as f64 / scale;
+    if w < 475.0 || h < 475.0 {
+        return;
+    }
+    let pos = win
+        .outer_position()
+        .ok()
+        .map(|p| (p.x as f64 / scale, p.y as f64 / scale));
+    let bounds = ((w, h), pos);
+    if let Ok(mut guard) = SAVED_DASHBOARD_BOUNDS.lock() {
+        if *guard == Some(bounds) {
+            return;
+        }
+        *guard = Some(bounds);
+    }
+    if let Some(path) = dashboard_geometry_path(app) {
+        let payload = serde_json::json!({
+            "width": w.round(),
+            "height": h.round(),
+            "x": pos.map(|(x, _)| x.round()),
+            "y": pos.map(|(_, y)| y.round()),
+        });
+        let _ = std::fs::write(path, payload.to_string());
+    }
+}
+
+pub(crate) fn apply_persisted_dashboard_bounds_on_startup(app: &tauri::AppHandle, win: &tauri::WebviewWindow) {
+    let Some(((w, h), pos)) = load_persisted_dashboard_bounds(app) else {
+        return;
+    };
+    let _ = win.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
+    let _ = win.set_size(tauri::LogicalSize::new(w, h));
+    if let Some((px, py)) = pos {
+        let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+            px, py,
+        )));
+    }
+}
 
 pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
+    // Capture current dashboard bounds (or load persisted ones if dashboard started hidden)
+    if let Some(window) = app.get_webview_window("main") {
+        capture_and_persist_dashboard_bounds(app, &window);
+        let persisted = load_persisted_dashboard_bounds(app);
+        STANDALONE_PALETTE_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
+        let saved_pos = persisted.and_then(|(_, p)| p);
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
+            let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
+            if let Some((px, py)) = saved_pos {
+                let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+                    px, py,
+                )));
+            }
+        });
+    }
+}
+
+pub(crate) fn show_standalone_palette(app: &tauri::AppHandle) {
+    let saved_pos = load_persisted_dashboard_bounds(app).and_then(|(_, p)| p);
+    let aot = load_dashboard_always_on_top(app);
+    let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
-            if let Ok(mut guard) = SAVED_DASHBOARD_BOUNDS.lock() {
-                if guard.is_none() {
-                    let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
-                    let (lw, lh) = win
-                        .inner_size()
-                        .ok()
-                        .map(|phys| (phys.width as f64 / scale, phys.height as f64 / scale))
-                        .filter(|(w, h)| *w >= 475.0 && *h >= 475.0)
-                        .unwrap_or((480.0, 600.0));
-                    let pos = win
-                        .outer_position()
-                        .ok()
-                        .map(|p| (p.x as f64 / scale, p.y as f64 / scale));
-                    *guard = Some(((lw, lh), pos));
-                }
-            }
+            let _ = win.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
             let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
+            present_window_on_top(&win, true, saved_pos);
+            let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
+            if aot {
+                let _ = apply_always_on_top(&win, true, None);
+            }
         });
     }
 }
 
 pub(crate) fn restore_dashboard_size(app: &tauri::AppHandle) -> Option<DashboardBounds> {
-    let saved = SAVED_DASHBOARD_BOUNDS
-        .lock()
-        .ok()
-        .and_then(|mut g| g.take());
-    let ((w, h), pos) = saved?;
+    STANDALONE_PALETTE_ACTIVE.store(false, std::sync::atomic::Ordering::SeqCst);
+    let ((w, h), pos) = load_persisted_dashboard_bounds(app)?;
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
@@ -518,6 +621,9 @@ pub(crate) fn restore_dashboard_size(app: &tauri::AppHandle) -> Option<Dashboard
             std::thread::sleep(std::time::Duration::from_millis(80));
             let win_main = win_deferred.clone();
             let _ = win_deferred.run_on_main_thread(move || {
+                if STANDALONE_PALETTE_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) {
+                    return;
+                }
                 let _ = win_main.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
                 let _ = win_main.set_size(tauri::LogicalSize::new(w, h));
                 if let Some((px, py)) = pos {
