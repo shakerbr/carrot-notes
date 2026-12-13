@@ -6,6 +6,23 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Native Wayland Global Shortcuts Portal (`org.freedesktop.portal.GlobalShortcuts`)** — global hotkeys now work across every Wayland and X11 window on GNOME 48+ / Ubuntu and KDE Plasma 6 without XWayland grab restrictions, alongside CLI trigger flags (`--toggle-dashboard` / `--toggle`, `--new-note`, `--command-palette` / `--palette`) for custom compositor shortcuts on any Linux DE/WM
+- **Standalone Centered Command Palette & Note Window `Ctrl+K`** — triggering the Command Palette via global hotkey or `Ctrl+K` (`⌘+K`) inside any sticky note window now opens a compact, centered floating palette (`440×420`) without revealing the full Dashboard behind it, with smart **Open / Toggle Dashboard** and **Close / Hide Dashboard to Tray** actions pinned near the top
+- **Recency & Frequency Command Palette Ranking** — default Command Palette actions now rank your **last 3 used actions** first (`Recent`), followed by **most frequently used** actions (`Frequent`), persisted across restarts (covered by expanded JS unit tests — 10 tests)
+- **Persisted Dashboard Window Geometry** — the Dashboard's `(x, y)` position and `(width, height)` size are now saved to `dashboard_geometry.json` and restored reliably across restarts, tray hide/show, and standalone Command Palette switches
+- **Cross-Platform Distribution Packaging** — added official macOS **Homebrew Tap** (`shakerbr/homebrew-tap`), Windows **Winget** manifests (`packaging/winget/`), Arch Linux **AUR** `PKGBUILD` (`packaging/aur/`), updated Flathub manifest (`io.github.shakerbr.CarrotNotes` with `flathub/shared-modules` `libappindicator-gtk3`), and website SEO (`robots.txt`, `sitemap.xml`, OpenGraph/Twitter social cards)
+
+### Fixed
+
+- **Global hotkey key-repeat leak into Command Palette** — opening the Command Palette with a held global hotkey (e.g. `Ctrl+Shift+Super+N`) no longer leaks repeated trigger characters (`nnnnn...`) into the search input
+- **Command Palette Dashboard tab navigation** — fixed `switchTab` tab ID resolution (`notes` → `tab-notes`, `settings` → `tab-preferences`, `sync` → `tab-sync`, `about` → `tab-about`) so **Open / Toggle Dashboard**, **Go to Preferences**, and `#tag` filters always land on the right tab
+
+---
+
 ## [0.4.0] — 2026-12-12
 
 ### Added
