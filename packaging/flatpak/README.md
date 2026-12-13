@@ -4,17 +4,23 @@ This directory contains the Linux Flatpak manifest and AppStream metadata for `i
 
 ## Local Build & Install
 
-1. Install the GNOME 47 runtime, SDK, and Rust/Node SDK extensions:
+1. Install the GNOME 49 runtime, SDK, and Rust SDK extension:
 
    ```bash
    flatpak install -y flathub \
-     org.gnome.Platform//47 \
-     org.gnome.Sdk//47 \
-     org.freedesktop.Sdk.Extension.rust-stable//24.08 \
-     org.freedesktop.Sdk.Extension.node20//24.08
+     org.gnome.Platform//49 \
+     org.gnome.Sdk//49 \
+     org.freedesktop.Sdk.Extension.rust-stable//25.08
    ```
 
-2. Build and install locally (requires `flatpak-builder`):
+2. Clone Flathub's `shared-modules` once inside `packaging/flatpak/`:
+
+   ```bash
+   cd packaging/flatpak
+   git clone --depth 1 https://github.com/flathub/shared-modules.git
+   ```
+
+3. Build and install locally (requires `flatpak-builder`):
 
    ```bash
    cd packaging/flatpak
