@@ -33,6 +33,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18", features = ["v3_24"] }
+zbus = "5"
 
 [profile.release]
 strip = true

@@ -399,6 +399,42 @@ pub(crate) fn open_external_url(url: String) -> Result<(), String> {
     open_target_in_os(trimmed)
 }
 
+static LAST_SHORTCUT_TRIGGER: std::sync::Mutex<Option<std::time::Instant>> =
+    std::sync::Mutex::new(None);
+
+pub(crate) fn trigger_shortcut_action(app_handle: &tauri::AppHandle, action: &str) {
+    // Debounce 250ms so if both X11 XGrabKey and the Wayland GlobalShortcuts portal
+    // fire on an X11 window, the action only executes once.
+    if let Ok(mut guard) = LAST_SHORTCUT_TRIGGER.lock() {
+        let now = std::time::Instant::now();
+        if let Some(prev) = *guard {
+            if now.duration_since(prev) < std::time::Duration::from_millis(250) {
+                return;
+            }
+        }
+        *guard = Some(now);
+    }
+
+    if action == "toggle_dashboard" {
+        if let Some(window) = app_handle.get_webview_window("main") {
+            let visible = window.is_visible().unwrap_or(false);
+            let focused = window.is_focused().unwrap_or(false);
+            if visible && focused {
+                let _ = window.hide();
+            } else {
+                focus_main_window(app_handle);
+            }
+        }
+    } else if action == "command_palette" {
+        focus_main_window(app_handle);
+        if let Some(window) = app_handle.get_webview_window("main") {
+            let _ = window.emit("open-command-palette", ());
+        }
+    } else if let Some(window) = app_handle.get_webview_window("main") {
+        let _ = window.emit("create-note", ());
+    }
+}
+
 fn register_global_shortcut_inner(
     app_handle: &tauri::AppHandle,
     enabled: bool,
@@ -409,6 +445,15 @@ fn register_global_shortcut_inner(
     let _ = gs.unregister_all();
 
     if !enabled {
+        #[cfg(target_os = "linux")]
+        if crate::linux_windowing::original_wayland_display().is_some() {
+            crate::wayland_shortcuts::sync_wayland_shortcut(
+                app_handle.clone(),
+                false,
+                "",
+                action,
+            );
+        }
         return Ok("Global shortcut disabled".to_string());
     }
 
@@ -422,35 +467,40 @@ fn register_global_shortcut_inner(
         .map_err(|e| format!("Invalid shortcut '{}': {:?}", trimmed, e))?;
     let action_owned = action.to_string();
 
-    gs.on_shortcut(parsed, move |app, _shortcut, event| {
+    let x11_result = gs.on_shortcut(parsed, move |app, _shortcut, event| {
         if event.state() != ShortcutState::Pressed {
             return;
         }
-        if action_owned == "toggle_dashboard" {
-            if let Some(window) = app.get_webview_window("main") {
-                let visible = window.is_visible().unwrap_or(false);
-                let focused = window.is_focused().unwrap_or(false);
-                if visible && focused {
-                    let _ = window.hide();
-                } else {
-                    focus_main_window(app);
-                }
-            }
-        } else if action_owned == "command_palette" {
-            focus_main_window(app);
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.emit("open-command-palette", ());
-            }
-        } else if let Some(window) = app.get_webview_window("main") {
-            let _ = window.emit("create-note", ());
+        trigger_shortcut_action(app, &action_owned);
+    });
+
+    #[cfg(target_os = "linux")]
+    let on_wayland = crate::linux_windowing::original_wayland_display().is_some();
+    #[cfg(not(target_os = "linux"))]
+    let on_wayland = false;
+
+    #[cfg(target_os = "linux")]
+    if on_wayland {
+        crate::wayland_shortcuts::sync_wayland_shortcut(
+            app_handle.clone(),
+            true,
+            trimmed,
+            action,
+        );
+    }
+
+    if let Err(e) = x11_result {
+        if !on_wayland {
+            return Err(format!(
+                "Could not register {} (may already be in use by your desktop): {}",
+                trimmed, e
+            ));
         }
-    })
-    .map_err(|e| {
-        format!(
-            "Could not register {} (may already be in use by your desktop): {}",
-            trimmed, e
-        )
-    })?;
+        log::warn!(
+            "X11 global shortcut registration failed under Wayland (portal active): {}",
+            e
+        );
+    }
 
     Ok(format!("Active: {}", trimmed))
 }

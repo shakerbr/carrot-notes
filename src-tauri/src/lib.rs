@@ -8,6 +8,8 @@ use tauri::{
 
 #[cfg(target_os = "linux")]
 pub mod linux_windowing;
+#[cfg(target_os = "linux")]
+mod wayland_shortcuts;
 pub mod attachments;
 pub mod portability;
 mod snapshots;
@@ -21,8 +23,16 @@ mod windows;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::focus_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == "--toggle-dashboard" || a == "--toggle") {
+                system::trigger_shortcut_action(app, "toggle_dashboard");
+            } else if args.iter().any(|a| a == "--new-note") {
+                system::trigger_shortcut_action(app, "create_note");
+            } else if args.iter().any(|a| a == "--command-palette" || a == "--palette") {
+                system::trigger_shortcut_action(app, "command_palette");
+            } else {
+                windows::focus_main_window(app);
+            }
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
