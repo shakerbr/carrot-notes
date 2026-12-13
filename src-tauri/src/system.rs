@@ -401,23 +401,44 @@ pub(crate) fn open_external_url(url: String) -> Result<(), String> {
 
 static LAST_SHORTCUT_TRIGGER: std::sync::Mutex<Option<std::time::Instant>> =
     std::sync::Mutex::new(None);
+static ACTIVE_SHORTCUT_TRIGGER_KEY: std::sync::Mutex<Option<String>> =
+    std::sync::Mutex::new(None);
+
+fn extract_shortcut_trigger_key(shortcut_str: &str) -> Option<String> {
+    shortcut_str
+        .split('+')
+        .map(str::trim)
+        .rfind(|s| !s.is_empty())
+        .map(|k| k.to_ascii_lowercase())
+}
 
 pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_global: bool) {
     if let Some(window) = app_handle.get_webview_window("main") {
-        let was_visible = window.is_visible().unwrap_or(false);
-        let standalone = !was_visible;
+        let dashboard_focused =
+            window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false);
+        let standalone = !dashboard_focused;
+        let trigger_key = if from_global {
+            ACTIVE_SHORTCUT_TRIGGER_KEY
+                .lock()
+                .ok()
+                .and_then(|g| g.clone())
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         let _ = window.emit(
             "open-command-palette",
             serde_json::json!({
                 "standalone": standalone,
                 "fromGlobal": from_global,
+                "triggerKey": trigger_key,
             }),
         );
         if standalone {
-            // Brief 20ms yield so the WebView applies body.palette-only-mode before mapping
+            // Brief 25ms yield so the WebView applies body.palette-only-mode before mapping
             let app_clone = app_handle.clone();
             std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(20));
+                std::thread::sleep(std::time::Duration::from_millis(25));
                 focus_main_window(&app_clone);
             });
         } else {
@@ -473,6 +494,9 @@ fn register_global_shortcut_inner(
     let _ = gs.unregister_all();
 
     if !enabled {
+        if let Ok(mut guard) = ACTIVE_SHORTCUT_TRIGGER_KEY.lock() {
+            *guard = None;
+        }
         #[cfg(target_os = "linux")]
         if crate::linux_windowing::original_wayland_display().is_some() {
             crate::wayland_shortcuts::sync_wayland_shortcut(
@@ -493,6 +517,9 @@ fn register_global_shortcut_inner(
     let parsed: Shortcut = trimmed
         .parse()
         .map_err(|e| format!("Invalid shortcut '{}': {:?}", trimmed, e))?;
+    if let Ok(mut guard) = ACTIVE_SHORTCUT_TRIGGER_KEY.lock() {
+        *guard = extract_shortcut_trigger_key(trimmed);
+    }
     let action_owned = action.to_string();
 
     let x11_result = gs.on_shortcut(parsed, move |app, _shortcut, event| {

@@ -79,6 +79,8 @@ export function initCommandPalette(callbacks = {}) {
   let currentItems = [];
   let openedAt = 0;
   let focusTimer = null;
+  let suppressTriggerKey = '';
+  let suppressUntil = 0;
 
   const DASHBOARD_VISIBLE_ACTION_IDS = new Set([
     'act:open-dashboard',
@@ -590,8 +592,13 @@ export function initCommandPalette(callbacks = {}) {
     activeIndex = 0;
     input.value = '';
     openedAt = Date.now();
+    suppressTriggerKey =
+      opts && opts.fromGlobal && typeof opts.triggerKey === 'string'
+        ? opts.triggerKey.trim().toLowerCase()
+        : '';
+    suppressUntil = suppressTriggerKey ? openedAt + 1200 : 0;
     render();
-    const delay = opts && opts.fromGlobal ? 110 : 0;
+    const delay = opts && opts.fromGlobal ? 120 : 0;
     focusTimer = setTimeout(() => {
       focusTimer = null;
       if (!isOpen()) return;
@@ -601,20 +608,57 @@ export function initCommandPalette(callbacks = {}) {
     }, delay);
   }
 
+  input.addEventListener('beforeinput', (e) => {
+    if (!suppressTriggerKey) return;
+    if (Date.now() >= suppressUntil) {
+      suppressTriggerKey = '';
+      return;
+    }
+    const ch = (e.data || '').toLowerCase();
+    if (ch && ch === suppressTriggerKey) {
+      e.preventDefault();
+      return;
+    }
+    if (ch && ch !== suppressTriggerKey) {
+      suppressTriggerKey = '';
+    }
+  });
+
   input.addEventListener('input', () => {
+    // Secondary safety net: strip pure repeated trigger-key leaks if WebKitGTK
+    // bypassed beforeinput during XWayland synthetic key-repeat.
+    if (suppressTriggerKey && Date.now() < suppressUntil && input.value) {
+      const valLower = input.value.toLowerCase();
+      if ([...valLower].every((c) => c === suppressTriggerKey)) {
+        input.value = '';
+        return;
+      }
+      suppressTriggerKey = '';
+    }
     activeIndex = 0;
     render();
   });
 
   input.addEventListener('keydown', (e) => {
-    // Guard against held-down global shortcut keys (e.g. Super+Ctrl+Shift+N)
-    // leaking repeated trigger characters ("nnnnnn...") into the freshly focused input.
+    // Guard against held-down global shortcut keys (e.g. Super+Ctrl+Shift+N / Alt+Shift+H)
+    // leaking repeated trigger characters into the freshly focused input, including
+    // Linux X11/XWayland synthetic autorepeat events where e.repeat can be false.
     const elapsed = Date.now() - openedAt;
+    const keyLower = (e.key || '').toLowerCase();
+    if (suppressTriggerKey && Date.now() < suppressUntil) {
+      if (keyLower === suppressTriggerKey) {
+        e.preventDefault();
+        return;
+      }
+      if (keyLower.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        suppressTriggerKey = '';
+      }
+    }
     if (e.repeat && elapsed < 700) {
       e.preventDefault();
       return;
     }
-    if (elapsed < 200 && (e.ctrlKey || e.metaKey || e.altKey)) {
+    if (elapsed < 220 && (e.ctrlKey || e.metaKey || e.altKey)) {
       e.preventDefault();
       return;
     }

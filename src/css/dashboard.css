@@ -3107,6 +3107,7 @@ body.palette-only-mode #app-container {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  transition: none !important;
 }
 
 body.palette-only-mode #app-container > *:not(#command-palette-overlay) {
