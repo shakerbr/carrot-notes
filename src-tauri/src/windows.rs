@@ -464,20 +464,29 @@ pub(crate) fn focus_open_note_windows(app_handle: tauri::AppHandle) -> Result<us
 }
 
 
-static SAVED_DASHBOARD_SIZE: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(None);
+type DashboardBounds = ((f64, f64), Option<(f64, f64)>);
+
+static SAVED_DASHBOARD_BOUNDS: std::sync::Mutex<Option<DashboardBounds>> =
+    std::sync::Mutex::new(None);
 
 pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
-            if let Ok(mut guard) = SAVED_DASHBOARD_SIZE.lock() {
+            if let Ok(mut guard) = SAVED_DASHBOARD_BOUNDS.lock() {
                 if guard.is_none() {
-                    if let Ok(phys) = win.inner_size() {
-                        let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
-                        let lw = (phys.width as f64 / scale).max(480.0);
-                        let lh = (phys.height as f64 / scale).max(480.0);
-                        *guard = Some((lw, lh));
-                    }
+                    let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
+                    let (lw, lh) = win
+                        .inner_size()
+                        .ok()
+                        .map(|phys| (phys.width as f64 / scale, phys.height as f64 / scale))
+                        .filter(|(w, h)| *w >= 475.0 && *h >= 475.0)
+                        .unwrap_or((480.0, 600.0));
+                    let pos = win
+                        .outer_position()
+                        .ok()
+                        .map(|p| (p.x as f64 / scale, p.y as f64 / scale));
+                    *guard = Some(((lw, lh), pos));
                 }
             }
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
@@ -486,30 +495,69 @@ pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
     }
 }
 
-pub(crate) fn restore_dashboard_size(app: &tauri::AppHandle) {
-    let saved = SAVED_DASHBOARD_SIZE
+pub(crate) fn restore_dashboard_size(app: &tauri::AppHandle) -> Option<DashboardBounds> {
+    let saved = SAVED_DASHBOARD_BOUNDS
         .lock()
         .ok()
         .and_then(|mut g| g.take());
-    let Some((w, h)) = saved else {
-        return;
-    };
+    let ((w, h), pos) = saved?;
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
             let _ = win.set_size(tauri::LogicalSize::new(w, h));
+            if let Some((px, py)) = pos {
+                let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
+                    px, py,
+                )));
+            }
+        });
+        // Re-confirm size & position once Mutter finishes remapping the window
+        let win_deferred = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            let win_main = win_deferred.clone();
+            let _ = win_deferred.run_on_main_thread(move || {
+                let _ = win_main.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
+                let _ = win_main.set_size(tauri::LogicalSize::new(w, h));
+                if let Some((px, py)) = pos {
+                    let _ = win_main.set_position(tauri::Position::Logical(
+                        tauri::LogicalPosition::new(px, py),
+                    ));
+                }
+            });
         });
     }
+    Some(((w, h), pos))
 }
 
 #[tauri::command]
 pub(crate) fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
-    restore_dashboard_size(&app_handle);
+    let restored = restore_dashboard_size(&app_handle);
     if let Some(window) = app_handle.get_webview_window("main") {
         let _ = window.emit("show-dashboard", ());
     }
-    focus_main_window(&app_handle);
+    if let Some(((w, h), pos)) = restored {
+        let aot = load_dashboard_always_on_top(&app_handle);
+        let skip_taskbar = !read_setting_bool(&app_handle, "notesInTaskbar", true);
+        if let Some(window) = app_handle.get_webview_window("main") {
+            let win = window.clone();
+            let _ = window.run_on_main_thread(move || {
+                let _ = win.set_skip_taskbar(skip_taskbar);
+                #[cfg(target_os = "linux")]
+                linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
+                let _ = win.set_min_size(Some(tauri::LogicalSize::new(480.0, 480.0)));
+                let _ = win.set_size(tauri::LogicalSize::new(w, h));
+                present_window_on_top(&win, true, pos);
+                let _ = win.set_size(tauri::LogicalSize::new(w, h));
+                if aot {
+                    let _ = apply_always_on_top(&win, true, None);
+                }
+            });
+        }
+    } else {
+        focus_main_window(&app_handle);
+    }
     Ok(())
 }
 

@@ -4062,8 +4062,6 @@ ${tagsText}`.toLowerCase();
           keywords: "open show focus toggle dashboard main window",
           run: () => {
             callbacks.switchTab?.("notes");
-            if (invoke) invoke("open_dashboard").catch(() => {
-            });
           }
         } : {
           id: "act:hide-dashboard",

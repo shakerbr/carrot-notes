@@ -146,7 +146,6 @@ export function initCommandPalette(callbacks = {}) {
             keywords: 'open show focus toggle dashboard main window',
             run: () => {
               callbacks.switchTab?.('notes');
-              if (invoke) invoke('open_dashboard').catch(() => {});
             },
           }
         : {
