@@ -447,7 +447,7 @@ pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_glo
             let app_clone = app_handle.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(35));
-                crate::windows::show_standalone_palette_at_cursor(&app_clone);
+                focus_main_window(&app_clone);
             });
         } else {
             focus_main_window(app_handle);
