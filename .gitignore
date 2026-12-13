@@ -2,8 +2,10 @@ node_modules
 dist
 build
 
-# Local developer notes (not for publication)
+# Local developer notes & agent memory (not for publication)
 developer/
+.agents/
+AGENTS.md
 
 # Rust / Tauri
 src-tauri/target/
@@ -25,10 +27,6 @@ website/.next
 
 # Sync server runtime data
 sync-server/data/
-
-# Flatpak local build artifacts
-packaging/flatpak/build-dir/
-packaging/flatpak/.flatpak-builder/
 
 # Flatpak local build artifacts
 packaging/flatpak/build-dir/
