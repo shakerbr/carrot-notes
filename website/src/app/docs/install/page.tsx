@@ -86,10 +86,14 @@ export default function DocsInstallPage() {
       </section>
 
       <section className="page-section">
-        <h2 className="page-section-title">macOS Universal (.dmg)</h2>
+        <h2 className="page-section-title">macOS (Homebrew or Universal .dmg)</h2>
         <p className="page-section-lead">
-          Download <code>carrotnotes_{SITE.version}_universal.dmg</code> (Apple Silicon &amp;
-          Intel), open it, and drag <strong>CarrotNotes</strong> into{" "}
+          Install via the official Homebrew tap (recommended — avoids the Gatekeeper prompt):
+        </p>
+        <CodeBlock>{`brew install --cask --no-quarantine shakerbr/tap/carrot-notes`}</CodeBlock>
+        <p className="page-section-lead">
+          Or download <code>carrotnotes_{SITE.version}_universal.dmg</code> (Apple Silicon &amp;
+          Intel), open it, and drag <strong>carrotnotes</strong> into{" "}
           <code>Applications</code>.
         </p>
         <div className="docs-callout">

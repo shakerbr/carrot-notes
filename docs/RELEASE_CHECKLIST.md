@@ -22,6 +22,8 @@
 - [ ] Add dated release section to `CHANGELOG.md` (`## [X.Y.Z] - YYYY-MM-DD`).
 - [ ] Add matching release entry to `website/src/app/changelog/page.tsx` (`<h2>X.Y.Z</h2>` with `Latest` badge moved from previous release).
 - [ ] Add matching `<release version="X.Y.Z" date="YYYY-MM-DD">` entry to `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml` and validate with `appstreamcli validate --pedantic --no-net`.
+- [ ] Update `packaging/winget/*.yaml` (version + installer URL + SHA256) and `packaging/aur/PKGBUILD` (`pkgver` + `.deb` SHA256).
+- [ ] Update `README.md` install filename snippets to `X.Y.Z` and refresh `<lastmod>` in `website/public/sitemap.xml`.
 - [ ] Verify `website/src/app/layout.tsx` busts Cloudflare edge cache with `?v=${SITE.version}` on `main.css`.
 
 ## 3. Screenshots, GIFs & Documentation Sync
@@ -45,7 +47,11 @@
 - [ ] Visually verify `https://carrot-notes.spidrahub.com/` in **both Light and Dark modes** (hero, `demo.gif`/`demo-dark.gif`, Smart Download dropdown, Live Sticky Note playground, Light/Dark comparison slider, `Ctrl+K` Command Palette, ScrollCarrot handle, and docs).
 
 ## 5. Post-Release & Checklist Evolution
-- [ ] *(Maintainer local notes, if present)* Update gitignored `developer/LAUNCH_POSTS.md` and `developer/ROADMAP.md`.
+- [ ] Update external package channels after GitHub Release assets publish:
+  - `shakerbr/homebrew-tap` (`Casks/carrot-notes.rb` version + `.dmg` SHA256)
+  - `microsoft/winget-pkgs` PR (`wingetcreate update shakerbr.CarrotNotes`)
+  - AUR `carrotnotes-bin` (`PKGBUILD` + `.SRCINFO`) & Flathub repo (once listed)
+- [ ] *(Maintainer local notes, if present)* Update gitignored `developer/LAUNCH_POSTS.md`, `developer/OUTREACH_DRAFTS.md`, and `developer/ROADMAP.md`.
 - [ ] **Evolve this checklist:** Did this release add any new artifact, check, platform, or website surface? Add it above and to `scripts/verify-release-sync.mjs`.
 - [ ] Log the completed delivery in the table below.
 

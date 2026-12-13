@@ -13,14 +13,28 @@ export const metadata: Metadata = {
     template: `%s — ${SITE.name}`,
   },
   description:
-    "Local-first desktop sticky notes for Linux, Windows, and macOS. Rich WYSIWYG editing, tags, reminders, Markdown on disk, floating windows, and optional Nextcloud/WebDAV or self-hosted sync. Built with Tauri & Rust.",
+    "Local-first desktop sticky notes for Linux, Windows, and macOS. Rich visual Markdown editor, inline images, tags, reminders, rollback snapshots, floating windows, and optional Nextcloud/WebDAV or self-hosted sync. Built with Tauri & Rust.",
   metadataBase: new URL(SITE.url),
   openGraph: {
-    title: SITE.name,
+    title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.subtitle,
     url: SITE.url,
     siteName: SITE.name,
     type: "website",
+    images: [
+      {
+        url: "/assets/screenshots/dashboard-my-notes-light.png",
+        width: 1280,
+        height: 820,
+        alt: "Carrot Notes desktop dashboard and floating sticky notes",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} — ${SITE.tagline}`,
+    description: SITE.subtitle,
+    images: ["/assets/screenshots/dashboard-my-notes-light.png"],
   },
   icons: {
     icon: "/assets/svg/carrots/carrot-color.svg",

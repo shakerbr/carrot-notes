@@ -90,12 +90,43 @@ check(
   `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml is missing release version="${version}"`
 );
 
-// 4. Cloudflare CSS cache-buster includes SITE.version
+const wingetVer = readText("packaging/winget/shakerbr.CarrotNotes.yaml");
+const wingetInst = readText("packaging/winget/shakerbr.CarrotNotes.installer.yaml");
+check(
+  wingetVer.includes(`PackageVersion: ${version}`) && wingetInst.includes(`v${version}/carrotnotes_${version}_x64-setup.exe`),
+  `packaging/winget/ manifests match ${version}`,
+  `packaging/winget/ manifests are stale for ${version}`
+);
+
+const aurPkg = readText("packaging/aur/PKGBUILD");
+check(
+  aurPkg.includes(`pkgver=${version}`),
+  `packaging/aur/PKGBUILD matches ${version}`,
+  `packaging/aur/PKGBUILD pkgver does not match ${version}`
+);
+
+const readmeMd = readText("README.md");
+check(
+  readmeMd.includes(`carrotnotes_${version}_amd64.deb`) &&
+    readmeMd.includes(`carrotnotes_${version}_amd64.AppImage`) &&
+    readmeMd.includes(`carrotnotes_${version}_x64-setup.exe`) &&
+    readmeMd.includes(`carrotnotes_${version}_universal.dmg`),
+  `README.md install snippets match ${version}`,
+  `README.md install snippets have stale version numbers (expected ${version})`
+);
+
+// 4. Website SEO & Cloudflare CSS cache-buster
 const layoutTsx = readText("website/src/app/layout.tsx");
 check(
   layoutTsx.includes("/assets/css/main.css?v=${SITE.version}"),
   `website/src/app/layout.tsx busts main.css cache with SITE.version`,
   `website/src/app/layout.tsx must version main.css with ?v=\${SITE.version}`
+);
+check(
+  fs.existsSync(path.join(ROOT, "website/public/robots.txt")) &&
+    fs.existsSync(path.join(ROOT, "website/public/sitemap.xml")),
+  `website/public/robots.txt and sitemap.xml exist`,
+  `website/public/robots.txt or sitemap.xml is missing`
 );
 
 // 5. Light & Dark media parity between docs/screenshots/ and website/public/assets/screenshots/

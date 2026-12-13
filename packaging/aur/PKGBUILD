@@ -1,0 +1,18 @@
+# Maintainer: Shaker Br <https://github.com/shakerbr>
+pkgname=carrotnotes-bin
+pkgver=0.4.0
+pkgrel=1
+pkgdesc="Fast, local-first floating desktop sticky notes with Markdown and optional sync"
+arch=('x86_64')
+url="https://carrot-notes.spidrahub.com"
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator')
+provides=('carrotnotes')
+conflicts=('carrotnotes')
+options=('!strip')
+source=("https://github.com/shakerbr/carrot-notes/releases/download/v${pkgver}/carrotnotes_${pkgver}_amd64.deb")
+sha256sums=('f0859aeb49e6b67935691a4f109243bb1045f8ed8554bb82ed3488d34fec874d')
+
+package() {
+  tar -xf "${srcdir}/data.tar.gz" -C "${pkgdir}"
+}

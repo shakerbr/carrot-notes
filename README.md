@@ -177,9 +177,9 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 
 | Platform | Status | Packages |
 |----------|--------|----------|
-| **Linux** | Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland & X11) | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/) |
-| **Windows** | Verified — Windows 10 & 11 (custom Update / Repair / Uninstall installer) | `.exe` (NSIS), `.msi` |
-| **macOS** | Verified — Apple Silicon & Intel (Universal binary) | Universal `.dmg` |
+| **Linux** | Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland & X11) | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/), [AUR](packaging/aur/) |
+| **Windows** | Verified — Windows 10 & 11 (custom Update / Repair / Uninstall installer) | `.exe` (NSIS), `.msi`, [Winget manifest](packaging/winget/) |
+| **macOS** | Verified — Apple Silicon & Intel (Universal binary) | Universal `.dmg`, [Homebrew Tap](https://github.com/shakerbr/homebrew-tap) |
 
 > Hardware-verified across **Linux, Windows, and macOS** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md) and [**Install & First Launch**](https://carrot-notes.spidrahub.com/docs/install)).
 
@@ -193,7 +193,7 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.3.0_amd64.deb
+sudo apt install ./carrotnotes_0.4.0_amd64.deb
 ```
 
 > **Troubleshooting:** On fresh installs or live sessions (e.g. Kubuntu, Ubuntu, Debian), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first (and on Ubuntu/Kubuntu live sessions, **`sudo add-apt-repository universe -y`**) to refresh package indexes. If problems persist, use the **AppImage** below (no system packages required).
@@ -201,17 +201,28 @@ sudo apt install ./carrotnotes_0.3.0_amd64.deb
 ### AppImage (portable Linux)
 
 ```bash
-chmod +x carrotnotes_0.3.0_amd64.AppImage
-./carrotnotes_0.3.0_amd64.AppImage
+chmod +x carrotnotes_0.4.0_amd64.AppImage
+./carrotnotes_0.4.0_amd64.AppImage
 ```
 
-### Windows & macOS
+### macOS (Homebrew or Universal `.dmg`)
 
-- **Windows:** Download `carrotnotes_0.3.4_x64-setup.exe` (or `.msi`) from GitHub Releases.
+Install via the official Homebrew tap (recommended — avoids the Gatekeeper prompt):
+
+```bash
+brew install --cask --no-quarantine shakerbr/tap/carrot-notes
+```
+
+Or download `carrotnotes_0.4.0_universal.dmg` from GitHub Releases and drag `carrotnotes` into `Applications`.
+- *First launch (macOS Gatekeeper):* Since the app is not Apple-notarized, macOS may show *"Apple could not verify carrotnotes"*. Click **Done**, then open **System Settings → Privacy & Security → Security** and click **Open Anyway** (one-time per version), or run `xattr -cr /Applications/carrotnotes.app` in Terminal.
+
+### Windows & Other Packaging
+
+- **Windows:** Download `carrotnotes_0.4.0_x64-setup.exe` (or `.msi`) from GitHub Releases.
   - *First launch (Windows SmartScreen):* Since Carrot Notes is an independent, unsigned open-source app, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**.
-- **macOS:** Download `carrotnotes_0.3.4_universal.dmg` from GitHub Releases and drag `carrotnotes` into `Applications`.
-  - *First launch (macOS Gatekeeper):* Since the app is not Apple-notarized, macOS may show *"Apple could not verify carrotnotes"*. Click **Done**, then open **System Settings → Privacy & Security → Security** and click **Open Anyway** (one-time per version), or run `xattr -cr /Applications/carrotnotes.app` in Terminal.
+  - Winget manifests are maintained in [`packaging/winget/`](packaging/winget/).
 - **Flatpak (Linux):** See [`packaging/flatpak/README.md`](packaging/flatpak/README.md).
+- **Arch Linux (AUR):** See [`packaging/aur/README.md`](packaging/aur/README.md).
 
 ---
 

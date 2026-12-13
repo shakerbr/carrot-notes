@@ -1,0 +1,37 @@
+# Created for Carrot Notes
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: shakerbr.CarrotNotes
+PackageVersion: 0.4.0
+PackageLocale: en-US
+Publisher: Shaker Br
+PublisherUrl: https://github.com/shakerbr
+PublisherSupportUrl: https://github.com/shakerbr/carrot-notes/issues
+Author: Shaker Br
+PackageName: Carrot Notes
+PackageUrl: https://carrot-notes.spidrahub.com
+License: MIT
+LicenseUrl: https://github.com/shakerbr/carrot-notes/blob/main/LICENSE
+ShortDescription: Fast, local-first floating desktop sticky notes with Markdown and optional sync.
+Description: >-
+  Carrot Notes is a lightweight, local-first desktop sticky-notes application built with
+  Rust and Tauri 2. Keep independent floating sticky notes pinned on your desktop with
+  plain Markdown storage, inline images, interactive checklists, a Global Command Palette,
+  Local Auto-Save Snapshots, and optional two-way sync via Local Folder, Nextcloud/WebDAV,
+  or a self-hosted Docker sync server.
+Tags:
+  - sticky-notes
+  - notes
+  - markdown
+  - local-first
+  - productivity
+  - webdav
+  - nextcloud
+  - tauri
+  - open-source
+ReleaseNotesUrl: https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.0
+Documentations:
+  - DocumentLabel: Documentation
+    DocumentUrl: https://carrot-notes.spidrahub.com/docs
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
