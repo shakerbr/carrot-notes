@@ -80,7 +80,7 @@ export function initCommandPalette(callbacks = {}) {
   let openedAt = 0;
   let focusTimer = null;
   let suppressTriggerKey = '';
-  let suppressUntil = 0;
+  let releaseClearTimer = null;
 
   const DASHBOARD_VISIBLE_ACTION_IDS = new Set([
     'act:open-dashboard',
@@ -101,6 +101,11 @@ export function initCommandPalette(callbacks = {}) {
       clearTimeout(focusTimer);
       focusTimer = null;
     }
+    if (releaseClearTimer) {
+      clearTimeout(releaseClearTimer);
+      releaseClearTimer = null;
+    }
+    suppressTriggerKey = '';
     overlay.style.display = 'none';
     input.value = '';
     currentItems = [];
@@ -116,6 +121,7 @@ export function initCommandPalette(callbacks = {}) {
   function buildActions() {
     const isDark = document.body.classList.contains('dark-mode');
     const isReadOnly = !!state.settings.readOnlyMode;
+    const isStandalone = document.body.classList.contains('palette-only-mode');
     const actions = [
       {
         id: 'act:new-note',
@@ -126,6 +132,30 @@ export function initCommandPalette(callbacks = {}) {
         keywords: 'new create sticky add note',
         run: () => callbacks.createNewNote?.(),
       },
+      isStandalone
+        ? {
+            id: 'act:open-dashboard',
+            group: 'Window & App',
+            priority: 98,
+            title: 'Open / Toggle Dashboard',
+            subtitle: 'Show the full Carrot Notes dashboard window',
+            keywords: 'open show focus toggle dashboard main window',
+            run: () => {
+              callbacks.switchTab?.('notes');
+              if (invoke) invoke('open_dashboard').catch(() => {});
+            },
+          }
+        : {
+            id: 'act:hide-dashboard',
+            group: 'Window & App',
+            priority: 98,
+            title: 'Close / Hide Dashboard to Tray',
+            subtitle: 'Toggle dashboard off and minimize to the system tray',
+            keywords: 'close hide minimize toggle dashboard tray',
+            run: () => {
+              if (invoke) invoke('hide_dashboard').catch(() => {});
+            },
+          },
       {
         id: 'act:focus-open-notes',
         group: 'Window & App',
@@ -195,32 +225,9 @@ export function initCommandPalette(callbacks = {}) {
         run: () => callbacks.toggleTheme?.(),
       },
       {
-        id: 'act:hide-dashboard',
-        group: 'Window & App',
-        priority: 78,
-        title: 'Close / Hide Dashboard to Tray',
-        subtitle: 'Minimize the dashboard window into the system tray',
-        keywords: 'close hide minimize dashboard tray',
-        run: () => {
-          if (invoke) invoke('hide_dashboard').catch(() => {});
-        },
-      },
-      {
-        id: 'act:open-dashboard',
-        group: 'Window & App',
-        priority: 76,
-        title: 'Open / Focus Dashboard',
-        subtitle: 'Bring the main Carrot Notes window to front',
-        keywords: 'open show focus dashboard main window',
-        run: () => {
-          callbacks.switchTab?.('notes');
-          if (invoke) invoke('open_dashboard').catch(() => {});
-        },
-      },
-      {
         id: 'act:toggle-archive',
         group: 'Quick Actions',
-        priority: 72,
+        priority: 78,
         title: state.showArchived ? 'Show Active Notes' : 'Show Archived Notes',
         subtitle: 'Toggle between active notes and Archive view',
         keywords: 'archive unarchive view filter',
@@ -271,7 +278,7 @@ export function initCommandPalette(callbacks = {}) {
       {
         id: 'act:tab-settings',
         group: 'Navigation',
-        priority: 56,
+        priority: 80,
         title: 'Go to Preferences',
         subtitle: 'Theme, fonts, colors, shortcuts, tray & startup',
         keywords: 'preferences settings theme colors fonts hotkey boot',
@@ -521,7 +528,7 @@ export function initCommandPalette(callbacks = {}) {
 
     if (!term) {
       // Show top Quick & Window actions first, followed by pinned/recent notes
-      return [...actionItems.slice(0, 9), ...noteItems.slice(0, 5)];
+      return [...actionItems.slice(0, 11), ...noteItems.slice(0, 6)];
     }
 
     return [...noteItems.slice(0, 10), ...tagItems.slice(0, 6), ...actionItems.slice(0, 8)]
@@ -579,9 +586,25 @@ export function initCommandPalette(callbacks = {}) {
   }
 
   function open(opts = {}) {
+    // If already open and re-triggered quickly (e.g. held global hotkey repeat),
+    // NEVER drop palette-only-mode or reset state!
+    if (isOpen()) {
+      if (Date.now() - openedAt < 800) {
+        return;
+      }
+      // Deliberate second press while already open -> toggle closed cleanly
+      if (opts && opts.fromGlobal) {
+        close(false);
+        return;
+      }
+    }
     if (focusTimer) {
       clearTimeout(focusTimer);
       focusTimer = null;
+    }
+    if (releaseClearTimer) {
+      clearTimeout(releaseClearTimer);
+      releaseClearTimer = null;
     }
     if (opts && opts.standalone) {
       document.body.classList.add('palette-only-mode');
@@ -596,9 +619,8 @@ export function initCommandPalette(callbacks = {}) {
       opts && opts.fromGlobal && typeof opts.triggerKey === 'string'
         ? opts.triggerKey.trim().toLowerCase()
         : '';
-    suppressUntil = suppressTriggerKey ? openedAt + 1200 : 0;
     render();
-    const delay = opts && opts.fromGlobal ? 120 : 0;
+    const delay = opts && opts.fromGlobal ? 140 : 0;
     focusTimer = setTimeout(() => {
       focusTimer = null;
       if (!isOpen()) return;
@@ -608,14 +630,27 @@ export function initCommandPalette(callbacks = {}) {
     }, delay);
   }
 
+  document.addEventListener('keyup', (e) => {
+    if (!suppressTriggerKey) return;
+    if ((e.key || '').toLowerCase() === suppressTriggerKey) {
+      // Wait 140ms after keyup before lifting suppression so X11 synthetic
+      // autorepeat keyup/keydown pairs don't prematurely lift the guard.
+      if (releaseClearTimer) clearTimeout(releaseClearTimer);
+      releaseClearTimer = setTimeout(() => {
+        suppressTriggerKey = '';
+        releaseClearTimer = null;
+      }, 140);
+    }
+  });
+
   input.addEventListener('beforeinput', (e) => {
     if (!suppressTriggerKey) return;
-    if (Date.now() >= suppressUntil) {
-      suppressTriggerKey = '';
-      return;
-    }
     const ch = (e.data || '').toLowerCase();
     if (ch && ch === suppressTriggerKey) {
+      if (releaseClearTimer) {
+        clearTimeout(releaseClearTimer);
+        releaseClearTimer = null;
+      }
       e.preventDefault();
       return;
     }
@@ -627,7 +662,7 @@ export function initCommandPalette(callbacks = {}) {
   input.addEventListener('input', () => {
     // Secondary safety net: strip pure repeated trigger-key leaks if WebKitGTK
     // bypassed beforeinput during XWayland synthetic key-repeat.
-    if (suppressTriggerKey && Date.now() < suppressUntil && input.value) {
+    if (suppressTriggerKey && input.value) {
       const valLower = input.value.toLowerCase();
       if ([...valLower].every((c) => c === suppressTriggerKey)) {
         input.value = '';
@@ -645,8 +680,12 @@ export function initCommandPalette(callbacks = {}) {
     // Linux X11/XWayland synthetic autorepeat events where e.repeat can be false.
     const elapsed = Date.now() - openedAt;
     const keyLower = (e.key || '').toLowerCase();
-    if (suppressTriggerKey && Date.now() < suppressUntil) {
+    if (suppressTriggerKey) {
       if (keyLower === suppressTriggerKey) {
+        if (releaseClearTimer) {
+          clearTimeout(releaseClearTimer);
+          releaseClearTimer = null;
+        }
         e.preventDefault();
         return;
       }

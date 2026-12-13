@@ -3999,7 +3999,7 @@ ${tagsText}`.toLowerCase();
     let openedAt = 0;
     let focusTimer = null;
     let suppressTriggerKey = "";
-    let suppressUntil = 0;
+    let releaseClearTimer = null;
     const DASHBOARD_VISIBLE_ACTION_IDS = /* @__PURE__ */ new Set([
       "act:open-dashboard",
       "act:toggle-archive",
@@ -4017,6 +4017,11 @@ ${tagsText}`.toLowerCase();
         clearTimeout(focusTimer);
         focusTimer = null;
       }
+      if (releaseClearTimer) {
+        clearTimeout(releaseClearTimer);
+        releaseClearTimer = null;
+      }
+      suppressTriggerKey = "";
       overlay.style.display = "none";
       input.value = "";
       currentItems = [];
@@ -4032,6 +4037,7 @@ ${tagsText}`.toLowerCase();
     function buildActions() {
       const isDark = document.body.classList.contains("dark-mode");
       const isReadOnly = !!state.settings.readOnlyMode;
+      const isStandalone = document.body.classList.contains("palette-only-mode");
       const actions = [
         {
           id: "act:new-note",
@@ -4041,6 +4047,30 @@ ${tagsText}`.toLowerCase();
           subtitle: "Open a new floating sticky note",
           keywords: "new create sticky add note",
           run: () => callbacks.createNewNote?.()
+        },
+        isStandalone ? {
+          id: "act:open-dashboard",
+          group: "Window & App",
+          priority: 98,
+          title: "Open / Toggle Dashboard",
+          subtitle: "Show the full Carrot Notes dashboard window",
+          keywords: "open show focus toggle dashboard main window",
+          run: () => {
+            callbacks.switchTab?.("notes");
+            if (invoke) invoke("open_dashboard").catch(() => {
+            });
+          }
+        } : {
+          id: "act:hide-dashboard",
+          group: "Window & App",
+          priority: 98,
+          title: "Close / Hide Dashboard to Tray",
+          subtitle: "Toggle dashboard off and minimize to the system tray",
+          keywords: "close hide minimize toggle dashboard tray",
+          run: () => {
+            if (invoke) invoke("hide_dashboard").catch(() => {
+            });
+          }
         },
         {
           id: "act:focus-open-notes",
@@ -4113,34 +4143,9 @@ ${tagsText}`.toLowerCase();
           run: () => callbacks.toggleTheme?.()
         },
         {
-          id: "act:hide-dashboard",
-          group: "Window & App",
-          priority: 78,
-          title: "Close / Hide Dashboard to Tray",
-          subtitle: "Minimize the dashboard window into the system tray",
-          keywords: "close hide minimize dashboard tray",
-          run: () => {
-            if (invoke) invoke("hide_dashboard").catch(() => {
-            });
-          }
-        },
-        {
-          id: "act:open-dashboard",
-          group: "Window & App",
-          priority: 76,
-          title: "Open / Focus Dashboard",
-          subtitle: "Bring the main Carrot Notes window to front",
-          keywords: "open show focus dashboard main window",
-          run: () => {
-            callbacks.switchTab?.("notes");
-            if (invoke) invoke("open_dashboard").catch(() => {
-            });
-          }
-        },
-        {
           id: "act:toggle-archive",
           group: "Quick Actions",
-          priority: 72,
+          priority: 78,
           title: state.showArchived ? "Show Active Notes" : "Show Archived Notes",
           subtitle: "Toggle between active notes and Archive view",
           keywords: "archive unarchive view filter",
@@ -4189,7 +4194,7 @@ ${tagsText}`.toLowerCase();
         {
           id: "act:tab-settings",
           group: "Navigation",
-          priority: 56,
+          priority: 80,
           title: "Go to Preferences",
           subtitle: "Theme, fonts, colors, shortcuts, tray & startup",
           keywords: "preferences settings theme colors fonts hotkey boot",
@@ -4419,7 +4424,7 @@ ${tagsText}`.toLowerCase();
       if (modeId === "tags") return tagItems.slice(0, 20);
       if (modeId !== "all") return noteItems.slice(0, 20);
       if (!term) {
-        return [...actionItems.slice(0, 9), ...noteItems.slice(0, 5)];
+        return [...actionItems.slice(0, 11), ...noteItems.slice(0, 6)];
       }
       return [...noteItems.slice(0, 10), ...tagItems.slice(0, 6), ...actionItems.slice(0, 8)].sort((a, b) => b.score - a.score).slice(0, 18);
     }
@@ -4461,9 +4466,22 @@ ${tagsText}`.toLowerCase();
       item.run?.();
     }
     function open(opts = {}) {
+      if (isOpen()) {
+        if (Date.now() - openedAt < 800) {
+          return;
+        }
+        if (opts && opts.fromGlobal) {
+          close(false);
+          return;
+        }
+      }
       if (focusTimer) {
         clearTimeout(focusTimer);
         focusTimer = null;
+      }
+      if (releaseClearTimer) {
+        clearTimeout(releaseClearTimer);
+        releaseClearTimer = null;
       }
       if (opts && opts.standalone) {
         document.body.classList.add("palette-only-mode");
@@ -4475,9 +4493,8 @@ ${tagsText}`.toLowerCase();
       input.value = "";
       openedAt = Date.now();
       suppressTriggerKey = opts && opts.fromGlobal && typeof opts.triggerKey === "string" ? opts.triggerKey.trim().toLowerCase() : "";
-      suppressUntil = suppressTriggerKey ? openedAt + 1200 : 0;
       render();
-      const delay = opts && opts.fromGlobal ? 120 : 0;
+      const delay = opts && opts.fromGlobal ? 140 : 0;
       focusTimer = setTimeout(() => {
         focusTimer = null;
         if (!isOpen()) return;
@@ -4486,14 +4503,24 @@ ${tagsText}`.toLowerCase();
         input.select();
       }, delay);
     }
+    document.addEventListener("keyup", (e) => {
+      if (!suppressTriggerKey) return;
+      if ((e.key || "").toLowerCase() === suppressTriggerKey) {
+        if (releaseClearTimer) clearTimeout(releaseClearTimer);
+        releaseClearTimer = setTimeout(() => {
+          suppressTriggerKey = "";
+          releaseClearTimer = null;
+        }, 140);
+      }
+    });
     input.addEventListener("beforeinput", (e) => {
       if (!suppressTriggerKey) return;
-      if (Date.now() >= suppressUntil) {
-        suppressTriggerKey = "";
-        return;
-      }
       const ch = (e.data || "").toLowerCase();
       if (ch && ch === suppressTriggerKey) {
+        if (releaseClearTimer) {
+          clearTimeout(releaseClearTimer);
+          releaseClearTimer = null;
+        }
         e.preventDefault();
         return;
       }
@@ -4502,7 +4529,7 @@ ${tagsText}`.toLowerCase();
       }
     });
     input.addEventListener("input", () => {
-      if (suppressTriggerKey && Date.now() < suppressUntil && input.value) {
+      if (suppressTriggerKey && input.value) {
         const valLower = input.value.toLowerCase();
         if ([...valLower].every((c) => c === suppressTriggerKey)) {
           input.value = "";
@@ -4516,8 +4543,12 @@ ${tagsText}`.toLowerCase();
     input.addEventListener("keydown", (e) => {
       const elapsed = Date.now() - openedAt;
       const keyLower = (e.key || "").toLowerCase();
-      if (suppressTriggerKey && Date.now() < suppressUntil) {
+      if (suppressTriggerKey) {
         if (keyLower === suppressTriggerKey) {
+          if (releaseClearTimer) {
+            clearTimeout(releaseClearTimer);
+            releaseClearTimer = null;
+          }
           e.preventDefault();
           return;
         }

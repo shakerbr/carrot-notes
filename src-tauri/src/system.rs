@@ -409,7 +409,14 @@ fn extract_shortcut_trigger_key(shortcut_str: &str) -> Option<String> {
         .split('+')
         .map(str::trim)
         .rfind(|s| !s.is_empty())
-        .map(|k| k.to_ascii_lowercase())
+        .map(|k| {
+            let lower = k.to_ascii_lowercase();
+            lower
+                .strip_prefix("key")
+                .filter(|rest| rest.len() == 1)
+                .unwrap_or(&lower)
+                .to_string()
+        })
 }
 
 pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_global: bool) {
@@ -435,10 +442,10 @@ pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_glo
             }),
         );
         if standalone {
-            // Brief 25ms yield so the WebView applies body.palette-only-mode before mapping
+            // Brief 35ms yield so WebKitGTK applies body.palette-only-mode before mapping
             let app_clone = app_handle.clone();
             std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_millis(25));
+                std::thread::sleep(std::time::Duration::from_millis(35));
                 focus_main_window(&app_clone);
             });
         } else {
