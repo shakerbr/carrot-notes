@@ -469,6 +469,77 @@ type DashboardBounds = ((f64, f64), Option<(f64, f64)>);
 static SAVED_DASHBOARD_BOUNDS: std::sync::Mutex<Option<DashboardBounds>> =
     std::sync::Mutex::new(None);
 
+const PALETTE_WIDTH: f64 = 440.0;
+const PALETTE_HEIGHT: f64 = 420.0;
+
+fn compute_palette_cursor_pos(win: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+    let cursor = win.cursor_position().ok()?;
+    let scale = win.scale_factor().unwrap_or(1.0).max(0.5);
+
+    // Find the monitor containing the cursor (in physical pixels) to clamp cleanly
+    let monitor = win
+        .available_monitors()
+        .ok()
+        .and_then(|monitors| {
+            monitors.into_iter().find(|m| {
+                let mp = m.position();
+                let ms = m.size();
+                cursor.x >= mp.x as f64
+                    && cursor.x < (mp.x as f64 + ms.width as f64)
+                    && cursor.y >= mp.y as f64
+                    && cursor.y < (mp.y as f64 + ms.height as f64)
+            })
+        })
+        .or_else(|| win.current_monitor().ok().flatten());
+
+    let mon_scale = monitor
+        .as_ref()
+        .map(|m| m.scale_factor().max(0.5))
+        .unwrap_or(scale);
+
+    let cx = cursor.x / mon_scale;
+    let cy = cursor.y / mon_scale;
+    let mut x = cx - PALETTE_WIDTH / 2.0;
+    let mut y = cy - 42.0;
+
+    if let Some(m) = monitor {
+        let mp = m.position();
+        let ms = m.size();
+        let mx = mp.x as f64 / mon_scale;
+        let my = mp.y as f64 / mon_scale;
+        let mw = ms.width as f64 / mon_scale;
+        let mh = ms.height as f64 / mon_scale;
+        let margin = 12.0;
+        let max_x = (mx + mw - PALETTE_WIDTH - margin).max(mx + margin);
+        let max_y = (my + mh - PALETTE_HEIGHT - margin).max(my + margin);
+        x = x.clamp(mx + margin, max_x);
+        y = y.clamp(my + margin, max_y);
+    }
+
+    Some((x, y))
+}
+
+pub(crate) fn show_standalone_palette_at_cursor(app: &tauri::AppHandle) {
+    let aot = load_dashboard_always_on_top(app);
+    let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
+    if let Some(window) = app.get_webview_window("main") {
+        let win = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let _ = win.set_skip_taskbar(skip_taskbar);
+            #[cfg(target_os = "linux")]
+            linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
+            let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
+            let _ = win.set_size(tauri::LogicalSize::new(PALETTE_WIDTH, PALETTE_HEIGHT));
+            let cursor_pos = compute_palette_cursor_pos(&win);
+            present_window_on_top(&win, true, cursor_pos);
+            let _ = win.set_size(tauri::LogicalSize::new(PALETTE_WIDTH, PALETTE_HEIGHT));
+            if aot {
+                let _ = apply_always_on_top(&win, true, None);
+            }
+        });
+    }
+}
+
 pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let win = window.clone();
@@ -490,7 +561,7 @@ pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
                 }
             }
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
-            let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
+            let _ = win.set_size(tauri::LogicalSize::new(PALETTE_WIDTH, PALETTE_HEIGHT));
         });
     }
 }
