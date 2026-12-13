@@ -39,6 +39,9 @@ export const metadata: Metadata = {
   icons: {
     icon: "/assets/svg/carrots/carrot-color.svg",
   },
+  verification: {
+    google: "6-cSstzqnluoIJ18Zhghnsajb0qQLyFYZrTkMZO2hmQ",
+  },
 };
 
 export default function RootLayout({
