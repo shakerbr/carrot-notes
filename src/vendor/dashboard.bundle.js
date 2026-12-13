@@ -3996,14 +3996,36 @@ ${tagsText}`.toLowerCase();
     }
     let activeIndex = 0;
     let currentItems = [];
+    let openedAt = 0;
+    let focusTimer = null;
+    const DASHBOARD_VISIBLE_ACTION_IDS = /* @__PURE__ */ new Set([
+      "act:open-dashboard",
+      "act:toggle-archive",
+      "act:tab-notes",
+      "act:tab-sync",
+      "act:tab-settings",
+      "act:tab-about",
+      "act:shortcuts"
+    ]);
     function isOpen() {
       return overlay.style.display === "flex";
     }
-    function close() {
+    function close(keepWindowVisible = false) {
+      if (focusTimer) {
+        clearTimeout(focusTimer);
+        focusTimer = null;
+      }
       overlay.style.display = "none";
       input.value = "";
       currentItems = [];
       activeIndex = 0;
+      if (document.body.classList.contains("palette-only-mode")) {
+        document.body.classList.remove("palette-only-mode");
+        if (!keepWindowVisible && invoke) {
+          invoke("hide_dashboard").catch(() => {
+          });
+        }
+      }
     }
     function buildActions() {
       const isDark = document.body.classList.contains("dark-mode");
@@ -4432,24 +4454,48 @@ ${tagsText}`.toLowerCase();
     function executeActive() {
       const item = currentItems[activeIndex];
       if (!item) return;
-      close();
+      const keepVisible = DASHBOARD_VISIBLE_ACTION_IDS.has(item.id) || item.group === "Tags";
+      close(keepVisible);
       item.run?.();
     }
-    function open() {
+    function open(opts = {}) {
+      if (focusTimer) {
+        clearTimeout(focusTimer);
+        focusTimer = null;
+      }
+      if (opts && opts.standalone) {
+        document.body.classList.add("palette-only-mode");
+      } else {
+        document.body.classList.remove("palette-only-mode");
+      }
       overlay.style.display = "flex";
       activeIndex = 0;
       input.value = "";
+      openedAt = Date.now();
       render();
-      requestAnimationFrame(() => {
+      const delay = opts && opts.fromGlobal ? 110 : 0;
+      focusTimer = setTimeout(() => {
+        focusTimer = null;
+        if (!isOpen()) return;
+        input.value = "";
         input.focus();
         input.select();
-      });
+      }, delay);
     }
     input.addEventListener("input", () => {
       activeIndex = 0;
       render();
     });
     input.addEventListener("keydown", (e) => {
+      const elapsed = Date.now() - openedAt;
+      if (e.repeat && elapsed < 700) {
+        e.preventDefault();
+        return;
+      }
+      if (elapsed < 200 && (e.ctrlKey || e.metaKey || e.altKey)) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "ArrowDown") {
         e.preventDefault();
         if (currentItems.length) {
@@ -4720,7 +4766,10 @@ ${tagsText}`.toLowerCase();
       listen("notes-changed", () => loadAllNotes(false));
       listen("create-note", () => createNewNote());
       listen("settings-changed", () => loadSettings());
-      listen("open-command-palette", () => commandPalette.open());
+      listen("open-command-palette", (event) => commandPalette.open(event?.payload || {}));
+      listen("show-dashboard", () => {
+        document.body.classList.remove("palette-only-mode");
+      });
     }
   }
   if (document.readyState === "loading") {

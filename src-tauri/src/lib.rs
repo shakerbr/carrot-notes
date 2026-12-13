@@ -72,6 +72,9 @@ pub fn run() {
                     if id == "quit" {
                         app.exit(0);
                     } else if id == "show_notes" {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit("show-dashboard", ());
+                        }
                         windows::focus_main_window(app);
                     } else if id == "create_note" {
                         if let Some(window) = app.get_webview_window("main") {
@@ -111,6 +114,7 @@ pub fn run() {
                             if visible && focused {
                                 let _ = window.hide();
                             } else {
+                                let _ = window.emit("show-dashboard", ());
                                 windows::focus_main_window(app);
                             }
                         }
@@ -198,6 +202,7 @@ pub fn run() {
             system::quit_app,
             system::restart_app,
             system::apply_global_shortcut,
+            system::open_command_palette,
             system::get_app_info,
             system::get_platform_info,
             sync::pick_sync_directory,

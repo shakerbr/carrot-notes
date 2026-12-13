@@ -3102,6 +3102,12 @@
     document.addEventListener("keydown", (e) => {
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+      if (mod && !e.shiftKey && !e.altKey && key === "k") {
+        e.preventDefault();
+        if (invoke) invoke("open_command_palette").catch(() => {
+        });
+        return;
+      }
       if (mod && !e.shiftKey && !e.altKey && key === "f") {
         e.preventDefault();
         openNoteFindBar();

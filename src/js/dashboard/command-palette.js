@@ -77,16 +77,38 @@ export function initCommandPalette(callbacks = {}) {
 
   let activeIndex = 0;
   let currentItems = [];
+  let openedAt = 0;
+  let focusTimer = null;
+
+  const DASHBOARD_VISIBLE_ACTION_IDS = new Set([
+    'act:open-dashboard',
+    'act:toggle-archive',
+    'act:tab-notes',
+    'act:tab-sync',
+    'act:tab-settings',
+    'act:tab-about',
+    'act:shortcuts',
+  ]);
 
   function isOpen() {
     return overlay.style.display === 'flex';
   }
 
-  function close() {
+  function close(keepWindowVisible = false) {
+    if (focusTimer) {
+      clearTimeout(focusTimer);
+      focusTimer = null;
+    }
     overlay.style.display = 'none';
     input.value = '';
     currentItems = [];
     activeIndex = 0;
+    if (document.body.classList.contains('palette-only-mode')) {
+      document.body.classList.remove('palette-only-mode');
+      if (!keepWindowVisible && invoke) {
+        invoke('hide_dashboard').catch(() => {});
+      }
+    }
   }
 
   function buildActions() {
@@ -548,19 +570,35 @@ export function initCommandPalette(callbacks = {}) {
   function executeActive() {
     const item = currentItems[activeIndex];
     if (!item) return;
-    close();
+    const keepVisible =
+      DASHBOARD_VISIBLE_ACTION_IDS.has(item.id) || item.group === 'Tags';
+    close(keepVisible);
     item.run?.();
   }
 
-  function open() {
+  function open(opts = {}) {
+    if (focusTimer) {
+      clearTimeout(focusTimer);
+      focusTimer = null;
+    }
+    if (opts && opts.standalone) {
+      document.body.classList.add('palette-only-mode');
+    } else {
+      document.body.classList.remove('palette-only-mode');
+    }
     overlay.style.display = 'flex';
     activeIndex = 0;
     input.value = '';
+    openedAt = Date.now();
     render();
-    requestAnimationFrame(() => {
+    const delay = opts && opts.fromGlobal ? 110 : 0;
+    focusTimer = setTimeout(() => {
+      focusTimer = null;
+      if (!isOpen()) return;
+      input.value = '';
       input.focus();
       input.select();
-    });
+    }, delay);
   }
 
   input.addEventListener('input', () => {
@@ -569,6 +607,17 @@ export function initCommandPalette(callbacks = {}) {
   });
 
   input.addEventListener('keydown', (e) => {
+    // Guard against held-down global shortcut keys (e.g. Super+Ctrl+Shift+N)
+    // leaking repeated trigger characters ("nnnnnn...") into the freshly focused input.
+    const elapsed = Date.now() - openedAt;
+    if (e.repeat && elapsed < 700) {
+      e.preventDefault();
+      return;
+    }
+    if (elapsed < 200 && (e.ctrlKey || e.metaKey || e.altKey)) {
+      e.preventDefault();
+      return;
+    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (currentItems.length) {

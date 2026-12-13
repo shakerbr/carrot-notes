@@ -290,7 +290,10 @@ function initDashboard() {
     listen('notes-changed', () => loadAllNotes(false));
     listen('create-note', () => createNewNote());
     listen('settings-changed', () => loadSettings());
-    listen('open-command-palette', () => commandPalette.open());
+    listen('open-command-palette', (event) => commandPalette.open(event?.payload || {}));
+    listen('show-dashboard', () => {
+      document.body.classList.remove('palette-only-mode');
+    });
   }
 }
 

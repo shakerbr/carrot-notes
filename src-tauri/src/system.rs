@@ -402,6 +402,36 @@ pub(crate) fn open_external_url(url: String) -> Result<(), String> {
 static LAST_SHORTCUT_TRIGGER: std::sync::Mutex<Option<std::time::Instant>> =
     std::sync::Mutex::new(None);
 
+pub(crate) fn open_command_palette_inner(app_handle: &tauri::AppHandle, from_global: bool) {
+    if let Some(window) = app_handle.get_webview_window("main") {
+        let was_visible = window.is_visible().unwrap_or(false);
+        let standalone = !was_visible;
+        let _ = window.emit(
+            "open-command-palette",
+            serde_json::json!({
+                "standalone": standalone,
+                "fromGlobal": from_global,
+            }),
+        );
+        if standalone {
+            // Brief 20ms yield so the WebView applies body.palette-only-mode before mapping
+            let app_clone = app_handle.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                focus_main_window(&app_clone);
+            });
+        } else {
+            focus_main_window(app_handle);
+        }
+    }
+}
+
+#[tauri::command]
+pub(crate) fn open_command_palette(app_handle: tauri::AppHandle) -> Result<(), String> {
+    open_command_palette_inner(&app_handle, false);
+    Ok(())
+}
+
 pub(crate) fn trigger_shortcut_action(app_handle: &tauri::AppHandle, action: &str) {
     // Debounce 250ms so if both X11 XGrabKey and the Wayland GlobalShortcuts portal
     // fire on an X11 window, the action only executes once.
@@ -422,14 +452,12 @@ pub(crate) fn trigger_shortcut_action(app_handle: &tauri::AppHandle, action: &st
             if visible && focused {
                 let _ = window.hide();
             } else {
+                let _ = window.emit("show-dashboard", ());
                 focus_main_window(app_handle);
             }
         }
     } else if action == "command_palette" {
-        focus_main_window(app_handle);
-        if let Some(window) = app_handle.get_webview_window("main") {
-            let _ = window.emit("open-command-palette", ());
-        }
+        open_command_palette_inner(app_handle, true);
     } else if let Some(window) = app_handle.get_webview_window("main") {
         let _ = window.emit("create-note", ());
     }

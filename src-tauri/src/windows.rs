@@ -466,6 +466,9 @@ pub(crate) fn focus_open_note_windows(app_handle: tauri::AppHandle) -> Result<us
 
 #[tauri::command]
 pub(crate) fn open_dashboard(app_handle: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app_handle.get_webview_window("main") {
+        let _ = window.emit("show-dashboard", ());
+    }
     focus_main_window(&app_handle);
     Ok(())
 }
