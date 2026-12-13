@@ -560,18 +560,35 @@ pub(crate) fn apply_persisted_dashboard_bounds_on_startup(app: &tauri::AppHandle
     }
 }
 
+fn compute_centered_palette_pos(win: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten())?;
+    let scale = monitor.scale_factor().max(0.5);
+    let mp = monitor.position();
+    let ms = monitor.size();
+    let mx = mp.x as f64 / scale;
+    let my = mp.y as f64 / scale;
+    let mw = ms.width as f64 / scale;
+    let mh = ms.height as f64 / scale;
+    let x = mx + ((mw - 440.0) / 2.0).max(0.0);
+    let y = my + ((mh - 420.0) / 2.0).max(0.0);
+    Some((x, y))
+}
+
 pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
     // Capture current dashboard bounds (or load persisted ones if dashboard started hidden)
     if let Some(window) = app.get_webview_window("main") {
         capture_and_persist_dashboard_bounds(app, &window);
-        let persisted = load_persisted_dashboard_bounds(app);
+        let _ = load_persisted_dashboard_bounds(app);
         STANDALONE_PALETTE_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
-        let saved_pos = persisted.and_then(|(_, p)| p);
         let win = window.clone();
         let _ = window.run_on_main_thread(move || {
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
             let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
-            if let Some((px, py)) = saved_pos {
+            if let Some((px, py)) = compute_centered_palette_pos(&win) {
                 let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(
                     px, py,
                 )));
@@ -581,7 +598,6 @@ pub(crate) fn enter_standalone_palette_size(app: &tauri::AppHandle) {
 }
 
 pub(crate) fn show_standalone_palette(app: &tauri::AppHandle) {
-    let saved_pos = load_persisted_dashboard_bounds(app).and_then(|(_, p)| p);
     let aot = load_dashboard_always_on_top(app);
     let skip_taskbar = !read_setting_bool(app, "notesInTaskbar", true);
     if let Some(window) = app.get_webview_window("main") {
@@ -592,7 +608,8 @@ pub(crate) fn show_standalone_palette(app: &tauri::AppHandle) {
             linux_windowing::configure_taskbar_visibility(&win, skip_taskbar);
             let _ = win.set_min_size(Some(tauri::LogicalSize::new(420.0, 260.0)));
             let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
-            present_window_on_top(&win, true, saved_pos);
+            let center_pos = compute_centered_palette_pos(&win);
+            present_window_on_top(&win, true, center_pos);
             let _ = win.set_size(tauri::LogicalSize::new(440.0, 420.0));
             if aot {
                 let _ = apply_always_on_top(&win, true, None);
