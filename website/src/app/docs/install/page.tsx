@@ -5,7 +5,7 @@ import CodeBlock from "@/components/CodeBlock";
 
 export const metadata: Metadata = {
   title: "Install",
-  description: `Download and install Carrot Notes ${SITE.versionTag} on Linux (.deb, AppImage, .rpm, Flatpak), Windows (.exe, .msi), and macOS (.dmg), or build from source.`,
+  description: `Download and install Carrot Notes ${SITE.versionTag} on Linux (.deb, AppImage, .rpm, AUR, Flatpak), Windows (.exe, .msi, Portable .zip), and macOS (Homebrew, Universal .dmg), or build from source.`,
 };
 
 export default function DocsInstallPage() {
@@ -56,6 +56,14 @@ export default function DocsInstallPage() {
             rel="noopener noreferrer"
           >
             Windows (.exe)
+          </a>
+          <a
+            href={SITE.downloads.windowsPortable}
+            className="btn btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Windows Portable (.zip)
           </a>
           <a
             href={SITE.downloads.macosDmg}

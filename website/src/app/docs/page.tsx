@@ -16,7 +16,7 @@ const DOC_SECTIONS = [
         href: "/docs/install",
         title: "Install & First Launch",
         description:
-          "Download for Linux (.deb, .rpm, AppImage, Flatpak), Windows (.exe, .msi), and macOS (.dmg), plus first-launch SmartScreen & Gatekeeper tips.",
+          "Download for Linux (.deb, .rpm, AppImage, AUR, Flatpak), Windows (.exe, .msi, Portable .zip), and macOS (Homebrew, Universal .dmg), plus SmartScreen & Gatekeeper tips.",
       },
       {
         href: "/docs/getting-started",
@@ -33,7 +33,7 @@ const DOC_SECTIONS = [
         href: "/docs/editor",
         title: "Editor, Formatting & Images",
         description:
-          "WYSIWYG Markdown editing, Floating Selection Toolbar, checklists with progress bars, inline code & code blocks, clickable URLs, and inline images.",
+          "Rich visual Markdown editing, Floating Selection Toolbar, checklists with progress bars, inline code & code blocks, clickable URLs, and inline images.",
       },
       {
         href: "/docs/command-palette",

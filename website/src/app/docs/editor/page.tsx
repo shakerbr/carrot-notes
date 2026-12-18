@@ -25,7 +25,7 @@ export default function EditorGuidePage() {
       <header className="page-header">
         <h1>Editor, Formatting &amp; Images</h1>
         <p>
-          Write visually in a clean WYSIWYG editor while Carrot Notes stores everything underneath
+          Write visually in a clean, rich visual editor while Carrot Notes stores everything underneath
           as standard, portable <strong>Markdown</strong>.
         </p>
       </header>

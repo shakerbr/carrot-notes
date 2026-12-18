@@ -2,7 +2,7 @@
 
 The full interactive documentation hub lives at **[carrot-notes.spidrahub.com/docs](https://carrot-notes.spidrahub.com/docs)** and covers:
 
-- **[Install & First Launch](https://carrot-notes.spidrahub.com/docs/install)** — Linux (`.deb`, `.rpm`, `AppImage`, Flatpak), Windows (`.exe`, `.msi`), macOS (Universal `.dmg`), plus SmartScreen & Gatekeeper first-launch steps
+- **[Install & First Launch](https://carrot-notes.spidrahub.com/docs/install)** — Linux (`.deb`, `.rpm`, `AppImage`, AUR, Flatpak), Windows (`.exe`, `.msi`, Portable `.zip`), macOS (Homebrew, Universal `.dmg`), plus SmartScreen & Gatekeeper first-launch steps
 - **[Quick Start & UI Tour](https://carrot-notes.spidrahub.com/docs/getting-started)** — Dashboard, Floating Sticky Notes, System Tray, Carrot Logo Menu, Pinnable Toolbar, Temporary Notes, Read-Only Mode, and Preferences
 - **[Editor, Formatting & Images](https://carrot-notes.spidrahub.com/docs/editor)** — Visual Markdown editor, Floating Selection Toolbar, checklists & progress bar, code blocks, clickable URLs, and inline images
 - **[Command Palette & Shortcuts](https://carrot-notes.spidrahub.com/docs/command-palette)** — `Ctrl+K` / `⌘K` scope prefixes (`>`, `@`, `/`, `#`, `*`, `~`) and the complete cross-platform keyboard shortcut table
