@@ -179,7 +179,7 @@ Appearance, autosave, default formatting, custom fonts, and note colors.
 | Platform | Status | Packages |
 |----------|--------|----------|
 | **Linux** | Verified — Ubuntu/GNOME, Kubuntu/KDE, Debian, Fedora (Wayland & X11) | `.deb`, `.rpm`, AppImage, [Flatpak](packaging/flatpak/), [AUR](packaging/aur/) |
-| **Windows** | Verified — Windows 10 & 11 (custom Update / Repair / Uninstall installer) | `.exe` (NSIS), `.msi`, [Winget manifest](packaging/winget/) |
+| **Windows** | Verified — Windows 10 & 11 (custom Update / Repair / Uninstall installer + Portable `.zip`) | `.exe` (NSIS), `.msi`, Portable `.zip`, [Winget manifest](packaging/winget/) |
 | **macOS** | Verified — Apple Silicon & Intel (Universal binary) | Universal `.dmg`, [Homebrew Tap](https://github.com/shakerbr/homebrew-tap) |
 
 > Hardware-verified across **Linux, Windows, and macOS** (see [**Wayland & Linux windowing notes**](docs/WAYLAND.md) and [**Install & First Launch**](https://carrot-notes.spidrahub.com/docs/install)).
@@ -219,7 +219,7 @@ Or download `carrotnotes_0.4.0_universal.dmg` from GitHub Releases and drag `car
 
 ### Windows & Other Packaging
 
-- **Windows:** Download `carrotnotes_0.4.0_x64-setup.exe` (or `.msi`) from GitHub Releases.
+- **Windows:** Download `carrotnotes_0.4.0_x64-setup.exe` (or `.msi`) from GitHub Releases — or use the standalone **Portable `.zip`** (starting with `v0.4.1`, unzip anywhere and run `carrotnotes.exe`; keeping `portable.txt` next to the `.exe` stores all notes, settings, snapshots, attachments, and WebView2 state inside `.\data\`).
   - *First launch (Windows SmartScreen):* Since Carrot Notes is an independent, unsigned open-source app, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**.
   - Winget manifests are maintained in [`packaging/winget/`](packaging/winget/).
 - **Flatpak (Linux):** See [`packaging/flatpak/README.md`](packaging/flatpak/README.md).

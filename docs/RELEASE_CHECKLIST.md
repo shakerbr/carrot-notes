@@ -42,7 +42,7 @@
 - [ ] Push `dev` and confirm GitHub Actions **CI** passes green (`App (Lint & Tests)` including `check:release` + `Website (Next.js Build)`).
 - [ ] Fast-forward merge `dev` → `main` and push `main`.
 - [ ] Create and push release tag `git tag vX.Y.Z && git push origin vX.Y.Z` to trigger `.github/workflows/release.yml`.
-- [ ] Verify GitHub Release `vX.Y.Z` publishes all 6 verified installers (`.deb`, `.rpm`, `AppImage`, `.exe`, `.msi`, `Universal .dmg`) and clean release notes.
+- [ ] Verify GitHub Release `vX.Y.Z` publishes all 7 verified installers/archives (`.deb`, `.rpm`, `AppImage`, `.exe`, `.msi`, Windows Portable `.zip`, `Universal .dmg`) and clean release notes.
 - [ ] Confirm `Deploy website` workflow succeeds on `main`.
 - [ ] Visually verify `https://carrot-notes.spidrahub.com/` in **both Light and Dark modes** (hero, `demo.gif`/`demo-dark.gif`, Smart Download dropdown, Live Sticky Note playground, Light/Dark comparison slider, `Ctrl+K` Command Palette, ScrollCarrot handle, and docs).
 

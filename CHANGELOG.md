@@ -10,6 +10,7 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 
+- **Windows Standalone Portable Mode (`.zip`)** — placing a `portable.txt` (or `.portable`) marker next to `carrotnotes.exe` stores all notes, settings, snapshots, inline attachments, Dashboard geometry, and Windows WebView2 cache inside a local `data/` folder instead of `%APPDATA%` / `%LOCALAPPDATA%`; GitHub Releases now automatically bundle `carrotnotes_<version>_x64_portable.zip` (closes #21)
 - **Native Wayland Global Shortcuts Portal (`org.freedesktop.portal.GlobalShortcuts`)** — global hotkeys now work across every Wayland and X11 window on GNOME 48+ / Ubuntu and KDE Plasma 6 without XWayland grab restrictions, alongside CLI trigger flags (`--toggle-dashboard` / `--toggle`, `--new-note`, `--command-palette` / `--palette`) for custom compositor shortcuts on any Linux DE/WM
 - **Standalone Centered Command Palette & Note Window `Ctrl+K`** — triggering the Command Palette via global hotkey or `Ctrl+K` (`⌘+K`) inside any sticky note window now opens a compact, centered floating palette (`440×420`) without revealing the full Dashboard behind it, with smart **Open / Toggle Dashboard** and **Close / Hide Dashboard to Tray** actions pinned near the top
 - **Recency & Frequency Command Palette Ranking** — default Command Palette actions now rank your **last 3 used actions** first (`Recent`), followed by **most frequently used** actions (`Frequent`), persisted across restarts (covered by expanded JS unit tests — 10 tests)

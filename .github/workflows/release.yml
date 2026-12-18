@@ -115,18 +115,33 @@ jobs:
           ls -lh "$DEB" "$RPM" "$APPIMAGE"
           gh release upload "$TAG" "$DEB" "$RPM" "$APPIMAGE" --clobber
 
-      - name: Build & Upload Windows installers (.msi, .exe)
+      - name: Build & Upload Windows installers (.msi, .exe, portable .zip)
         if: matrix.platform == 'windows-x64'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           npx tauri build --bundles msi,nsis
           $msi = Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" | Select-Object -First 1 -ExpandProperty FullName
           $exe = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" | Select-Object -First 1 -ExpandProperty FullName
-          Get-Item $msi, $exe | Format-Table Name, Length
-          gh release upload $env:TAG $msi $exe --clobber
+
+          # Package standalone Windows Portable .zip (keeps all data & WebView2 state in ./data)
+          $stageDir = Join-Path $PWD "portable-stage/carrotnotes"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item "src-tauri/target/release/carrotnotes.exe" (Join-Path $stageDir "carrotnotes.exe")
+          @"
+Carrot Notes Portable Mode
+==========================
+Keeping this file next to carrotnotes.exe stores all notes, settings, snapshots,
+attachments, and WebView2 cache inside the local .\data folder instead of %APPDATA%.
+"@ | Set-Content -Path (Join-Path $stageDir "portable.txt") -Encoding UTF8
+          $portableZip = Join-Path $PWD "carrotnotes_$($env:VERSION)_x64_portable.zip"
+          Compress-Archive -Path "$stageDir\*" -DestinationPath $portableZip -Force
+
+          Get-Item $msi, $exe, $portableZip | Format-Table Name, Length
+          gh release upload $env:TAG $msi $exe $portableZip --clobber
 
       - name: Build & Upload macOS Universal bundle (.dmg)
         if: matrix.platform == 'macos-universal'
