@@ -1,0 +1,30 @@
+# Carrot Notes
+
+> Lightweight, local-first desktop sticky notes built with Rust and Tauri 2 for Linux, Windows, and macOS. MIT licensed, zero telemetry, no account required.
+
+## Core Facts
+- **Website:** https://carrot-notes.spidrahub.com
+- **Repository:** https://github.com/shakerbr/carrot-notes
+- **License:** MIT
+- **Stack:** Rust + Tauri 2 backend, Tiptap rich visual (WYSIWYG) Markdown editor, strict CSP (`script-src 'self'`), plain Markdown & JSON on disk.
+- **Platforms & Packages:**
+  - **Linux:** `.deb`, `.rpm`, `AppImage`, Arch AUR (`carrotnotes-bin`), Flatpak (manifest in repo), native Wayland `GlobalShortcuts` portal + X11 support.
+  - **Windows:** `.exe` (NSIS), `.msi`, standalone Portable `.zip` (`portable.txt` stores all notes, settings, snapshots, attachments, and WebView2 data in `./data/`), Winget (`shakerbr.CarrotNotes`).
+  - **macOS:** Homebrew Cask (`brew install --cask --no-quarantine shakerbr/tap/carrot-notes`), Universal `.dmg` (Apple Silicon & Intel).
+
+## Key Features
+- Floating frameless desktop sticky notes with Always on Top, Roll-Up/Shade mode, Read-Only lock, custom themes/opacity, and saved window geometry.
+- Rich visual (WYSIWYG) Markdown editor with Floating Selection Toolbar, interactive checklists + progress bar, inline code & fenced code blocks, clickable URLs, and inline images (per-note bundle folders + lightbox).
+- Global Command Palette (`Ctrl+K` / `⌘K` + configurable Global Hotkey) with scoped search prefixes (`>`, `@`, `/`, `#`, `*`, `~`) and Recent/Frequent action ranking.
+- Local Auto-Save Backup Snapshots with configurable intervals, retention cap, snapshot-aware image retention, and 1-click rollback.
+- Optional two-way sync: Local Folder (Syncthing/Nextcloud/Dropbox/iCloud friendly), native Nextcloud / WebDAV, or self-hosted Docker Compose REST API sync server with three-choice conflict resolution (Keep Local / Keep Remote / Keep Both).
+
+## Documentation
+- [Install & Downloads](https://carrot-notes.spidrahub.com/docs/install)
+- [Quick Start & UI Tour](https://carrot-notes.spidrahub.com/docs/getting-started)
+- [Editor, Formatting & Images](https://carrot-notes.spidrahub.com/docs/editor)
+- [Command Palette & Shortcuts](https://carrot-notes.spidrahub.com/docs/command-palette)
+- [Snapshots, Backups & Data](https://carrot-notes.spidrahub.com/docs/backups-and-snapshots)
+- [Sync & Cloud REST API](https://carrot-notes.spidrahub.com/docs/cloud-sync)
+- [FAQ & Troubleshooting](https://carrot-notes.spidrahub.com/docs/faq)
+- [Changelog](https://carrot-notes.spidrahub.com/changelog)

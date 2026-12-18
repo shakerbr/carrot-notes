@@ -276,7 +276,7 @@ See **[docs/CLOUD-SYNC.md](docs/CLOUD-SYNC.md)** for the HTTP API contract, note
 | Layer | Technology |
 |-------|------------|
 | UI | HTML, CSS, JavaScript |
-| Editor | [Tiptap](https://tiptap.dev/) (Rich visual + Markdown) |
+| Editor | [Tiptap](https://tiptap.dev/) (WYSIWYG + Markdown) |
 | Runtime | [Tauri 2](https://tauri.app/) |
 | Backend | Rust |
 | Fonts | [Inter](https://fonts.google.com/specimen/Inter), [Caveat](https://fonts.google.com/specimen/Caveat) |

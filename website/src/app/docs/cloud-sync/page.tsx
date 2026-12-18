@@ -7,7 +7,7 @@ import ThemeScreenshot from "@/components/ThemeScreenshot";
 export const metadata: Metadata = {
   title: "Sync & Cloud",
   description:
-    "Nextcloud/WebDAV sync, ready-to-run Docker Compose sync server, HTTP API contract, conflict resolution, and note schema for Carrot Notes.",
+    "Nextcloud/WebDAV sync, ready-to-run Docker Compose sync server, HTTP/REST API contract, conflict resolution, and note schema for Carrot Notes.",
 };
 
 const NOTE_SCHEMA = [

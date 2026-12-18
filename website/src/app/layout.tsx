@@ -44,6 +44,32 @@ export const metadata: Metadata = {
   },
 };
 
+const SOFTWARE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE.name,
+  applicationCategory: "ProductivityApplication",
+  operatingSystem: "Linux, Windows, macOS",
+  softwareVersion: SITE.version,
+  license: "https://opensource.org/licenses/MIT",
+  url: SITE.url,
+  downloadUrl: SITE.releasesLatest,
+  codeRepository: SITE.repo,
+  description:
+    "Lightweight, local-first desktop sticky notes app built with Rust and Tauri 2. Rich visual (WYSIWYG) Markdown editor, inline images, interactive checklists, global Command Palette, local auto-save snapshots, Windows portable mode, and optional Nextcloud/WebDAV or self-hosted Docker REST API sync.",
+  screenshot: [
+    `${SITE.url}/assets/screenshots/dashboard-my-notes-light.png`,
+    `${SITE.url}/assets/screenshots/dashboard-my-notes-dark.png`,
+    `${SITE.url}/assets/screenshots/command-palette-dark.png`,
+    `${SITE.url}/assets/screenshots/note-selection-toolbar-dark.png`,
+  ],
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -54,6 +80,10 @@ export default function RootLayout({
       <head>
         <ThemeScript />
         <link rel="stylesheet" href={`/assets/css/main.css?v=${SITE.version}-ui8`} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_JSON_LD) }}
+        />
       </head>
       <body>
         <Header />
