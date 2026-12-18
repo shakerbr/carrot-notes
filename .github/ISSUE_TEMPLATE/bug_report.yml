@@ -41,7 +41,7 @@ body:
     attributes:
       label: Carrot Notes version
       description: Found in Preferences -> About
-      placeholder: "e.g. 0.4.0"
+      placeholder: "e.g. 0.4.1"
     validations:
       required: true
 

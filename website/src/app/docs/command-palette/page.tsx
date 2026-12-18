@@ -21,7 +21,7 @@ const SHORTCUT_GROUPS = [
   {
     title: "Dashboard & Global",
     rows: [
-      ["Open Command Palette", "Ctrl+K", "⌘K"],
+      ["Open Command Palette (Dashboard or Note window)", "Ctrl+K", "⌘K"],
       ["Focus Dashboard search", "Ctrl+F", "⌘F"],
       ["Open Keyboard Shortcuts modal", "?", "?"],
       ["Global Hotkey (Create Note / Toggle Dashboard / Command Palette)", "Configurable in Preferences", "Configurable in Preferences"],
@@ -75,12 +75,18 @@ export default function CommandPalettePage() {
         <h2>Global Command Palette</h2>
         <p>
           Press <kbd className="docs-kbd">Ctrl+K</kbd> (<kbd className="docs-kbd">⌘K</kbd> on macOS)
-          inside the Dashboard — or bind <strong>Open Command Palette (Quick Search)</strong> to
-          your <strong>Global Hotkey</strong> in Preferences to summon it from anywhere on your
-          desktop.
+          inside the Dashboard <strong>or any floating sticky note window</strong> — or bind{" "}
+          <strong>Open Command Palette (Quick Search)</strong> to your{" "}
+          <strong>Global Hotkey</strong> in Preferences to summon it from anywhere on your desktop
+          (native Wayland <code>GlobalShortcuts</code> portal supported on GNOME 48+ and KDE Plasma
+          6).
         </p>
         <p>
-          With an empty query, Quick Actions appear first so you can immediately create a note,
+          When the Dashboard is closed or unfocused, the Command Palette opens as a{" "}
+          <strong>standalone centered floating card</strong> without flashing the Dashboard behind
+          it. With an empty query, your <strong>last 3 used actions</strong> (<code>Recent</code>)
+          appear first, followed by your <strong>most frequently used actions</strong> (
+          <code>Frequent</code>), alongside <strong>Open / Toggle Dashboard</strong>, create a note,
           bring open notes to the front, open/close all notes, trigger Sync All, toggle Dark Mode
           or Read-Only mode, restart, or quit.
         </p>

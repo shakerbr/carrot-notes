@@ -15,7 +15,7 @@ This directory contains the AUR `PKGBUILD` for `carrotnotes-bin`.
    cd carrotnotes-bin
    makepkg --printsrcinfo > .SRCINFO
    git add PKGBUILD .SRCINFO
-   git commit -m "Release v0.4.0"
+   git commit -m "Release v0.4.1"
    git push
    ```
 

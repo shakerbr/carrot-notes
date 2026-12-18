@@ -131,12 +131,12 @@ jobs:
           $stageDir = Join-Path $PWD "portable-stage/carrotnotes"
           New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
           Copy-Item "src-tauri/target/release/carrotnotes.exe" (Join-Path $stageDir "carrotnotes.exe")
-          @"
-Carrot Notes Portable Mode
-==========================
-Keeping this file next to carrotnotes.exe stores all notes, settings, snapshots,
-attachments, and WebView2 cache inside the local .\data folder instead of %APPDATA%.
-"@ | Set-Content -Path (Join-Path $stageDir "portable.txt") -Encoding UTF8
+          @(
+            "Carrot Notes Portable Mode"
+            "=========================="
+            "Keeping this file next to carrotnotes.exe stores all notes, settings, snapshots,"
+            "attachments, and WebView2 cache inside the local .\data folder instead of %APPDATA%."
+          ) | Set-Content -Path (Join-Path $stageDir "portable.txt") -Encoding UTF8
           $portableZip = Join-Path $PWD "carrotnotes_$($env:VERSION)_x64_portable.zip"
           Compress-Archive -Path "$stageDir\*" -DestinationPath $portableZip -Force
 

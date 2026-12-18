@@ -95,7 +95,7 @@ interface ChecklistItem {
 const INITIAL_ITEMS: ChecklistItem[] = [
   { id: "1", text: "Tags & multi-reminders", done: true },
   { id: "2", text: "Nextcloud / WebDAV sync", done: true },
-  { id: "3", text: "release notes", highlight: "Ship v0.4.0", done: false },
+  { id: "3", text: "release notes", highlight: "Ship v0.4.1", done: false },
   { id: "4", text: "Try toggling themes or rolling me up!", done: false },
 ];
 
