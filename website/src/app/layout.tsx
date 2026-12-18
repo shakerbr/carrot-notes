@@ -54,7 +54,7 @@ const SOFTWARE_JSON_LD = {
   license: "https://opensource.org/licenses/MIT",
   url: SITE.url,
   downloadUrl: SITE.releasesLatest,
-  codeRepository: SITE.repo,
+  codeRepository: SITE.github,
   description:
     "Lightweight, local-first desktop sticky notes app built with Rust and Tauri 2. Rich visual (WYSIWYG) Markdown editor, inline images, interactive checklists, global Command Palette, local auto-save snapshots, Windows portable mode, and optional Nextcloud/WebDAV or self-hosted Docker REST API sync.",
   screenshot: [
