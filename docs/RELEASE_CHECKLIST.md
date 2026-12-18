@@ -61,5 +61,5 @@
 
 | Release | Date | Status | Highlights & Checklist Additions |
 | :--- | :--- | :--- | :--- |
-| **v0.4.1** | 2026-12-18 | Shipping | Windows standalone Portable `.zip` (closes #21), native Wayland `GlobalShortcuts` portal + CLI flags, standalone centered Command Palette + note `Ctrl+K` + held-key repeat guard + recent/frequent action ranking, persisted Dashboard geometry, GNOME 49 Flatpak rendering fix, Homebrew Tap, Winget/AUR manifests, and website SEO/GSC. |
+| **v0.4.1** | 2026-12-18 | Shipped & Verified | Windows standalone Portable `.zip` (closes #21), native Wayland `GlobalShortcuts` portal + CLI flags, standalone centered Command Palette + note `Ctrl+K` + held-key repeat guard + recent/frequent action ranking, persisted Dashboard geometry, GNOME 49 Flatpak rendering fix, NSIS `RestartManager.nsh` fix for `tauri-cli 2.13.0`, Homebrew Tap, Winget/AUR manifests, and website SEO/GSC. |
 | **v0.4.0** | 2026-12-12 | Shipped & Verified | Floating Selection Toolbar, rich Dashboard cards, pinnable style controls, full website UI/UX redesign, light/dark `demo.gif` & screenshots, interactive sticky note playground, theme compare slider, OS-aware Smart Download, `Ctrl+K` Command Palette, draggable ScrollCarrot handle, and automated `npm run check:release` CI guard. |

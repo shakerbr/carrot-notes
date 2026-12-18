@@ -11,7 +11,7 @@ provides=('carrotnotes')
 conflicts=('carrotnotes')
 options=('!strip')
 source=("https://github.com/shakerbr/carrot-notes/releases/download/v${pkgver}/carrotnotes_${pkgver}_amd64.deb")
-sha256sums=('f0859aeb49e6b67935691a4f109243bb1045f8ed8554bb82ed3488d34fec874d')
+sha256sums=('681120739d38b066f6833637e976c9117a969b88cd1e3b09a5f97d6f28e164f8')
 
 package() {
   tar -xf "${srcdir}/data.tar.gz" -C "${pkgdir}"

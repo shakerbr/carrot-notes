@@ -14,6 +14,6 @@ ReleaseDate: 2026-12-18
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_x64-setup.exe
-    InstallerSha256: 0335436E2376FA2F5E737F79D9BCED966A0F9F35701CB86EA22662572606E9C7
+    InstallerSha256: 6042AE314B79D0CE0EBF72C5B2B3B36987EB68213A94DC4C0D817C2BE595926B
 ManifestType: installer
 ManifestVersion: 1.6.0
