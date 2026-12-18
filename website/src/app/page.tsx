@@ -107,13 +107,14 @@ const BENTO_FEATURES: Array<{
     title: "Global Command Palette",
     description: (
       <>
-        Summon instant Quick Actions and scoped search across{" "}
+        Summon Quick Actions (<span className="bento-inline-chip">Recent</span> &amp;{" "}
+        <span className="bento-inline-chip">Frequent</span>) and scoped search across{" "}
         <span className="bento-scope-chip">@ titles</span>,{" "}
         <span className="bento-scope-chip">/ content</span>,{" "}
         <span className="bento-scope-chip"># tags</span>,{" "}
         <span className="bento-scope-chip">* pinned</span>, and{" "}
-        <span className="bento-scope-chip">~ archived</span> notes from the Dashboard or a
-        Global Hotkey.
+        <span className="bento-scope-chip">~ archived</span> notes as a standalone centered
+        card from anywhere — or inside any note window.
       </>
     ),
     tag: "Ctrl+K",
@@ -188,20 +189,20 @@ const PLATFORMS = [
   {
     name: "Linux",
     details:
-      "Verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora across Wayland and X11, with native system tray and in-app updater.",
-    packages: [".deb", ".rpm", "AppImage", "Flatpak"],
+      "Verified on Ubuntu/GNOME, Kubuntu/KDE, Debian, and Fedora across Wayland and X11, with native GlobalShortcuts portal support, system tray, and in-app updater.",
+    packages: [".deb", ".rpm", "AppImage", "Flatpak", "AUR"],
   },
   {
     name: "Windows",
     details:
-      "Verified on Windows 10 & 11 with a custom NSIS Update / Repair / Uninstall installer, HKCU autostart, and precision touchpad scrolling.",
-    packages: [".exe (NSIS)", ".msi"],
+      "Verified on Windows 10 & 11 with a custom NSIS Update / Repair / Uninstall installer, zero-install Portable .zip mode, HKCU autostart, and precision touchpad scrolling.",
+    packages: [".exe (NSIS)", ".msi", "Portable .zip"],
   },
   {
     name: "macOS",
     details:
-      "Verified Universal binary for Apple Silicon and Intel Macs with live Dock visibility toggle and Finder-mounted DMG updates.",
-    packages: ["Universal .dmg"],
+      "Verified Universal binary for Apple Silicon and Intel Macs with official Homebrew tap (shakerbr/tap/carrot-notes), live Dock toggle, and Finder-mounted DMG updates.",
+    packages: ["Homebrew", "Universal .dmg"],
   },
 ];
 

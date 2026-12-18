@@ -46,6 +46,19 @@ const FAQ_GROUPS: { title: string; items: FaqEntry[] }[] = [
           </p>
         ),
       },
+      {
+        q: "How does Windows Portable mode (.zip) work?",
+        a: (
+          <p>
+            Download <code>carrotnotes_{SITE.version}_x64_portable.zip</code>, extract it anywhere
+            (such as a USB drive or synced folder), and run <code>carrotnotes.exe</code>. Keeping
+            the included <code>portable.txt</code> marker file (or an empty <code>.portable</code>{" "}
+            file) beside the executable stores all notes, settings, snapshots, attachments,
+            Dashboard geometry, and WebView2 data inside <code>.\data\</code> instead of{" "}
+            <code>%APPDATA%</code>.
+          </p>
+        ),
+      },
     ],
   },
   {
@@ -162,9 +175,13 @@ const FAQ_GROUPS: { title: string; items: FaqEntry[] }[] = [
         q: "Why doesn't my Global Hotkey work on Linux Wayland?",
         a: (
           <p>
-            Strict Wayland compositors block apps from registering system-wide hotkeys directly for
-            security reasons. On Wayland, you can bind a custom desktop shortcut in GNOME/KDE
-            Settings to launch Carrot Notes or check{" "}
+            Carrot Notes supports the native XDG{" "}
+            <code>org.freedesktop.portal.GlobalShortcuts</code> portal on{" "}
+            <strong>GNOME 48+ / Ubuntu</strong> and <strong>KDE Plasma 6</strong> — accept the
+            one-time desktop permission prompt when enabling your hotkey in Preferences. On older
+            or strict compositors without portal support, bind a custom desktop shortcut to{" "}
+            <code>carrotnotes --toggle-dashboard</code>, <code>--new-note</code>, or{" "}
+            <code>--command-palette</code>. See{" "}
             <a
               href={`${SITE.github}/blob/main/docs/WAYLAND.md`}
               target="_blank"
@@ -172,7 +189,7 @@ const FAQ_GROUPS: { title: string; items: FaqEntry[] }[] = [
             >
               docs/WAYLAND.md
             </a>{" "}
-            for compositor-specific tips.
+            for details.
           </p>
         ),
       },

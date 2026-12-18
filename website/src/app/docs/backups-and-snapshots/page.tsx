@@ -10,13 +10,15 @@ export const metadata: Metadata = {
 
 const DATA_PATHS = [
   ["Linux", "~/.config/com.shakerbr.carrotnotes/"],
-  ["Windows", "%APPDATA%\\com.shakerbr.carrotnotes\\"],
+  ["Windows (Installed)", "%APPDATA%\\com.shakerbr.carrotnotes\\"],
+  ["Windows (Portable .zip)", ".\\data\\ (next to carrotnotes.exe when portable.txt is present)"],
   ["macOS", "~/Library/Application Support/com.shakerbr.carrotnotes/"],
 ] as const;
 
 const FILES_TABLE = [
   ["notes.json", "Your active and archived notes (titles, Markdown bodies, tags, reminders, themes, window geometry)"],
   ["settings.json", "Preferences, custom colors, custom fonts, sync endpoints, and snapshot configuration"],
+  ["dashboard_geometry.json", "Saved Dashboard window position and size across restarts"],
   ["snapshots/", "Timestamped local backup snapshots (snap-*.json) for 1-click rollback"],
   ["attachments/<note_id>/", "Per-note inline image files referenced by Markdown ![](filename.png) links"],
 ] as const;

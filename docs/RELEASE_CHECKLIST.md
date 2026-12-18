@@ -12,18 +12,19 @@
 - [ ] Run Rust checks: `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` and `cargo test --manifest-path src-tauri/Cargo.toml`.
 
 ## 2. Version, Config & Changelog Parity
-- [ ] Bump version in `package.json`.
+- [ ] Bump version in `package.json` and `package-lock.json`.
 - [ ] Bump version in `src-tauri/Cargo.toml` and refresh `src-tauri/Cargo.lock`.
 - [ ] Bump version in `src-tauri/tauri.conf.json`.
 - [ ] Update `website/src/lib/config.ts`:
   - `version` & `versionTag`
   - `releaseHighlight` (concise, scannable hero badge summary)
-  - All 6 direct installer URLs (`deb`, `rpm`, `appImage`, `windowsExe`, `windowsMsi`, `macosDmg`)
+  - All 7 direct installer URLs (`deb`, `rpm`, `appImage`, `windowsExe`, `windowsMsi`, `windowsPortable`, `macosDmg`)
 - [ ] Add dated release section to `CHANGELOG.md` (`## [X.Y.Z] - YYYY-MM-DD`).
 - [ ] Add matching release entry to `website/src/app/changelog/page.tsx` (`<h2>X.Y.Z</h2>` with `Latest` badge moved from previous release).
 - [ ] Add matching `<release version="X.Y.Z" date="YYYY-MM-DD">` entry to `packaging/flatpak/io.github.shakerbr.CarrotNotes.metainfo.xml` and validate with `appstreamcli validate --pedantic --no-net`.
-- [ ] Update `packaging/winget/*.yaml` (version + installer URL + SHA256) and `packaging/aur/PKGBUILD` (`pkgver` + `.deb` SHA256).
-- [ ] Update `README.md` install filename snippets to `X.Y.Z` and refresh `<lastmod>` in `website/public/sitemap.xml`.
+- [ ] Update `packaging/winget/*.yaml`, `packaging/winget/README.md`, `packaging/aur/PKGBUILD`, `packaging/aur/README.md`, and `.github/ISSUE_TEMPLATE/bug_report.yml` placeholder.
+- [ ] Update `README.md` install filename snippets and refresh `<lastmod>` in `website/public/sitemap.xml`.
+- [ ] Verify every `.github/workflows/*.yml` parses as valid YAML before pushing a release tag.
 - [ ] Verify `website/src/app/layout.tsx` busts Cloudflare edge cache with `?v=${SITE.version}` on `main.css`.
 
 ## 3. Screenshots, GIFs & Documentation Sync
@@ -31,12 +32,13 @@
 - [ ] Verify both `docs/screenshots/` and `website/public/assets/screenshots/` contain matching light & dark assets (`demo.gif`, `demo-dark.gif`, dashboard tabs, Command Palette, selection toolbar, tags/reminders, note themes).
 - [ ] Update GitHub docs: `README.md` (light/dark `<picture>` tags, feature list, platform table), `docs/README.md`, and any affected `docs/*.md` (`CLOUD-SYNC.md`, `WAYLAND.md`).
 - [ ] Update Website docs (`website/src/app/docs/**`): Getting Started, Editor, Command Palette, Backups & Snapshots, Cloud Sync, Install, FAQ.
-- [ ] Update Website interactive components if relevant:
-  - `website/src/app/page.tsx` (Hero, creative Bento cards, Showcase, Platforms)
-  - `website/src/components/InteractiveStickyNote.tsx` (reflect any new note themes/controls)
-  - `website/src/components/CommandPalette.tsx` (add any new docs pages or actions)
+- [ ] Audit & update **ALL Website interactive surfaces & docs** whenever a feature, package format, or distribution channel is added:
+  - `website/src/app/page.tsx` (Hero, Bento feature cards, Showcase, and **`PLATFORMS` packages list**)
+  - `website/src/app/docs/**` (`getting-started`, `editor`, `command-palette`, `backups-and-snapshots`, `cloud-sync`, `install`, `faq`)
+  - `website/src/components/InteractiveStickyNote.tsx` (reflect any new note themes/controls/sample release text)
+  - `website/src/components/CommandPalette.tsx` (add any new docs pages, actions, or `@` download formats)
   - `website/src/components/SmartDownloadButton.tsx` (add any new installer formats)
-- [ ] Run automated sync guard: `npm run check:release` (must pass 100%).
+- [ ] Run automated sync guard: `npm run check:release` (must pass 100%, currently 26/26 checks).
 
 ## 4. CI, Release Tag & Live Verification
 - [ ] Push `dev` and confirm GitHub Actions **CI** passes green (`App (Lint & Tests)` including `check:release` + `Website (Next.js Build)`).

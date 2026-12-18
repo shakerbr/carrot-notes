@@ -29,6 +29,13 @@ const pkg = JSON.parse(readText("package.json"));
 const version = pkg.version;
 const versionTag = `v${version}`;
 
+const pkgLock = JSON.parse(readText("package-lock.json"));
+check(
+  pkgLock.version === version && pkgLock.packages?.[""]?.version === version,
+  `package-lock.json version matches (${version})`,
+  `package-lock.json version (${pkgLock.version}) != package.json (${version})`
+);
+
 const tauriConf = JSON.parse(readText("src-tauri/tauri.conf.json"));
 check(
   tauriConf.version === version,
@@ -114,6 +121,49 @@ check(
     readmeMd.includes(`carrotnotes_${version}_universal.dmg`),
   `README.md install snippets match ${version}`,
   `README.md install snippets have stale version numbers (expected ${version})`
+);
+
+const aurReadme = readText("packaging/aur/README.md");
+check(
+  aurReadme.includes(`Release v${version}`),
+  `packaging/aur/README.md matches v${version}`,
+  `packaging/aur/README.md has stale version (expected Release v${version})`
+);
+
+const wingetReadme = readText("packaging/winget/README.md");
+check(
+  wingetReadme.includes(`/${version}/`) && wingetReadme.includes(`carrotnotes_${version}_x64-setup.exe`),
+  `packaging/winget/README.md matches ${version}`,
+  `packaging/winget/README.md has stale version (expected ${version})`
+);
+
+// 3b. Website Platforms, SmartDownloadButton, CommandPalette & Install docs parity
+const homePage = readText("website/src/app/page.tsx");
+check(
+  homePage.includes('"Portable .zip"') && homePage.includes('"Homebrew"') && homePage.includes('"AUR"'),
+  `website/src/app/page.tsx PLATFORMS lists Portable .zip, Homebrew, and AUR`,
+  `website/src/app/page.tsx PLATFORMS is missing one of: Portable .zip, Homebrew, AUR`
+);
+
+const smartDl = readText("website/src/components/SmartDownloadButton.tsx");
+check(
+  smartDl.includes("SITE.downloads.windowsPortable") && smartDl.includes("SITE.downloads.windowsMsi"),
+  `website/src/components/SmartDownloadButton.tsx includes Windows Portable .zip and .msi`,
+  `website/src/components/SmartDownloadButton.tsx is missing windowsPortable or windowsMsi`
+);
+
+const cmdPalette = readText("website/src/components/CommandPalette.tsx");
+check(
+  cmdPalette.includes("SITE.downloads.windowsPortable") && cmdPalette.includes("SITE.downloads.windowsMsi"),
+  `website/src/components/CommandPalette.tsx includes Windows Portable .zip and .msi`,
+  `website/src/components/CommandPalette.tsx is missing windowsPortable or windowsMsi`
+);
+
+const installDocs = readText("website/src/app/docs/install/page.tsx");
+check(
+  installDocs.includes("SITE.downloads.windowsPortable") && installDocs.includes("shakerbr/tap/carrot-notes"),
+  `website/src/app/docs/install/page.tsx covers Portable .zip and Homebrew tap`,
+  `website/src/app/docs/install/page.tsx is missing windowsPortable or shakerbr/tap/carrot-notes`
 );
 
 // 4. Website SEO & Cloudflare CSS cache-buster
