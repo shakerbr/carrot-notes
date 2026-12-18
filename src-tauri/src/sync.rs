@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 use crate::{attachments, webdav};
@@ -278,7 +277,7 @@ pub(crate) fn sync_to_local_directory(
     fs::write(&backup_path, &notes_json)
         .map_err(|e| format!("Failed to write master backup file: {}", e))?;
 
-    let config_dir = app_handle.path().app_config_dir().ok();
+    let config_dir = crate::storage::get_app_data_dir(&app_handle).ok();
 
     for note in &new_notes {
         let id = note.get("id").and_then(|v| v.as_str()).unwrap_or("unknown");
@@ -551,7 +550,7 @@ pub(crate) async fn restore_note_from_cloud(
     note_id: String,
 ) -> Result<String, String> {
     let mut backup_notes = fetch_cloud_sync_notes(endpoint, token).await?;
-    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+    if let Ok(config_dir) = crate::storage::get_app_data_dir(&app_handle) {
         attachments::extract_and_strip_embedded_attachments(&config_dir, &mut backup_notes);
     }
     let note = backup_notes
@@ -570,7 +569,7 @@ pub(crate) async fn restore_note_from_webdav(
     password: String,
     note_id: String,
 ) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().ok();
+    let config_dir = crate::storage::get_app_data_dir(&app_handle).ok();
     let backup_notes =
         webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
             .await?;
@@ -763,7 +762,7 @@ pub(crate) async fn cloud_pull_notes(
     token: String,
 ) -> Result<String, String> {
     let mut notes = fetch_cloud_sync_notes(endpoint, token).await?;
-    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+    if let Ok(config_dir) = crate::storage::get_app_data_dir(&app_handle) {
         attachments::extract_and_strip_embedded_attachments(&config_dir, &mut notes);
     }
     serde_json::to_string(&notes).map_err(|e| e.to_string())
@@ -785,7 +784,7 @@ pub(crate) async fn webdav_pull_notes(
     username: String,
     password: String,
 ) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().ok();
+    let config_dir = crate::storage::get_app_data_dir(&app_handle).ok();
     let notes =
         webdav::pull_notes_with_attachments(&url, &username, &password, config_dir.as_deref())
             .await?;
@@ -801,7 +800,7 @@ pub(crate) async fn webdav_push_notes(
     notes_json: String,
 ) -> Result<String, String> {
     let filtered = notes_json_for_sync(&notes_json)?;
-    let config_dir = app_handle.path().app_config_dir().ok();
+    let config_dir = crate::storage::get_app_data_dir(&app_handle).ok();
     webdav::push_notes_with_attachments(
         &url,
         &username,
@@ -823,7 +822,7 @@ pub(crate) async fn sync_notes_to_cloud(
         return Err("Cloud endpoint URL is empty".to_string());
     }
     let filtered = notes_json_for_sync(&notes_json)?;
-    let payload = if let Ok(config_dir) = app_handle.path().app_config_dir() {
+    let payload = if let Ok(config_dir) = crate::storage::get_app_data_dir(&app_handle) {
         attachments::embed_referenced_attachments_in_notes_json(&config_dir, &filtered)?
     } else {
         filtered

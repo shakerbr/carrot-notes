@@ -480,10 +480,7 @@ static STANDALONE_PALETTE_ACTIVE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 fn dashboard_geometry_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-    let dir = app.path().app_config_dir().ok()?;
-    if !dir.exists() {
-        let _ = std::fs::create_dir_all(&dir);
-    }
+    let dir = crate::storage::get_app_data_dir(app).ok()?;
     Some(dir.join("dashboard_geometry.json"))
 }
 

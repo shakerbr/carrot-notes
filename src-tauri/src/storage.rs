@@ -1,22 +1,74 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::{attachments, portability, snapshots};
 
-// Helper to get the notes path in the user's config folder
-pub(crate) fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let mut path = app_handle
-        .path()
-        .app_config_dir()
-        .map_err(|e| e.to_string())?;
-    
-    // Ensure the folder exists
+static PORTABLE_DATA_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+
+/// Detect portable mode by checking for a `portable.txt` or `.portable` marker file
+/// next to the running executable. When present, all app data lives under `<exe_dir>/data`.
+pub fn detect_portable_data_dir_for_exe(exe_path: &Path) -> Option<PathBuf> {
+    let exe_dir = exe_path.parent()?;
+    if exe_dir.join("portable.txt").exists() || exe_dir.join(".portable").exists() {
+        Some(exe_dir.join("data"))
+    } else {
+        None
+    }
+}
+
+fn portable_data_dir() -> Option<&'static PathBuf> {
+    PORTABLE_DATA_DIR
+        .get_or_init(|| {
+            let exe = std::env::current_exe().ok()?;
+            detect_portable_data_dir_for_exe(&exe)
+        })
+        .as_ref()
+}
+
+/// Configure portable mode before Tauri / WebView initializes (called from `main.rs`).
+/// On Windows, redirects WebView2's user data folder into `<exe_dir>/data/webview2`
+/// so zero files are written to `%APPDATA%` or `%LOCALAPPDATA%`.
+pub fn configure_portable_env() {
+    let Some(data_dir) = portable_data_dir() else {
+        return;
+    };
+    let _ = fs::create_dir_all(data_dir);
+    #[cfg(target_os = "windows")]
+    if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_none() {
+        let webview_dir = data_dir.join("webview2");
+        let _ = fs::create_dir_all(&webview_dir);
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &webview_dir);
+    }
+}
+
+pub(crate) fn is_portable_mode() -> bool {
+    portable_data_dir().is_some()
+}
+
+/// Resolve the active application data directory:
+/// - Portable mode (`portable.txt` or `.portable` next to binary): `<exe_dir>/data`
+/// - Standard installed mode: OS `app_config_dir()`
+pub(crate) fn get_app_data_dir(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let path = if let Some(dir) = portable_data_dir() {
+        dir.clone()
+    } else {
+        app_handle
+            .path()
+            .app_config_dir()
+            .map_err(|e| e.to_string())?
+    };
     if !path.exists() {
         fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     }
-    
+    Ok(path)
+}
+
+// Helper to get the notes path in the active app data folder
+pub(crate) fn get_notes_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let mut path = get_app_data_dir(app_handle)?;
     path.push("notes.json");
     Ok(path)
 }
@@ -53,15 +105,7 @@ pub(crate) fn update_note_open_status(app_handle: &tauri::AppHandle, id: &str, i
 
 // Helper to get the settings path
 pub(crate) fn get_settings_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let mut path = app_handle
-        .path()
-        .app_config_dir()
-        .map_err(|e| e.to_string())?;
-    
-    if !path.exists() {
-        fs::create_dir_all(&path).map_err(|e| e.to_string())?;
-    }
-    
+    let mut path = get_app_data_dir(app_handle)?;
     path.push("settings.json");
     Ok(path)
 }
@@ -110,7 +154,7 @@ pub(crate) fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Re
     let path = get_notes_path(&app_handle)?;
     let previous_json = fs::read_to_string(&path).ok();
     fs::write(&path, &notes_json).map_err(|e| e.to_string())?;
-    if let Ok(config_dir) = app_handle.path().app_config_dir() {
+    if let Ok(config_dir) = get_app_data_dir(&app_handle) {
         let cfg = read_snapshot_config(&app_handle);
         let _ = snapshots::maybe_auto_snapshot_with_config(
             &config_dir,
@@ -127,14 +171,14 @@ pub(crate) fn save_notes(app_handle: tauri::AppHandle, notes_json: String) -> Re
 
 #[tauri::command]
 pub(crate) fn list_local_snapshots(app_handle: tauri::AppHandle) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     let list = snapshots::list_snapshots(&config_dir)?;
     serde_json::to_string(&list).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub(crate) fn create_local_snapshot(app_handle: tauri::AppHandle) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     let notes_path = get_notes_path(&app_handle)?;
     let current = if notes_path.exists() {
         fs::read_to_string(&notes_path).map_err(|e| e.to_string())?
@@ -147,7 +191,7 @@ pub(crate) fn create_local_snapshot(app_handle: tauri::AppHandle) -> Result<Stri
 
 #[tauri::command]
 pub(crate) fn restore_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     let snapshot_json = snapshots::read_snapshot(&config_dir, &filename)?;
     let notes_path = get_notes_path(&app_handle)?;
 
@@ -173,7 +217,7 @@ pub(crate) fn save_note_attachment(
     filename: String,
     base64_data: String,
 ) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     attachments::save_attachment(&config_dir, &note_id, &filename, &base64_data)
 }
 
@@ -183,7 +227,7 @@ pub(crate) fn read_note_attachment(
     note_id: String,
     filename: String,
 ) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     attachments::read_attachment_data_url(&config_dir, &note_id, &filename)
 }
 
@@ -193,7 +237,7 @@ pub(crate) fn delete_note_attachment(
     note_id: String,
     filename: String,
 ) -> Result<(), String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     attachments::delete_attachment(&config_dir, &note_id, &filename)
 }
 
@@ -203,7 +247,7 @@ pub(crate) fn save_note_attachment_from_path(
     note_id: String,
     file_path: String,
 ) -> Result<String, String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     let (filename, data_url, alt) =
         attachments::save_attachment_from_path(&config_dir, &note_id, Path::new(&file_path))?;
     Ok(serde_json::json!({
@@ -237,7 +281,7 @@ pub(crate) async fn pick_and_save_note_attachment(
     let src = file_path
         .into_path()
         .map_err(|e| format!("Invalid image path: {}", e))?;
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     let (filename, data_url, alt) =
         attachments::save_attachment_from_path(&config_dir, &note_id, &src)?;
     Ok(serde_json::json!({
@@ -251,7 +295,7 @@ pub(crate) async fn pick_and_save_note_attachment(
 
 #[tauri::command]
 pub(crate) fn delete_local_snapshot(app_handle: tauri::AppHandle, filename: String) -> Result<(), String> {
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = get_app_data_dir(&app_handle)?;
     snapshots::delete_snapshot(&config_dir, &filename)?;
     if let Ok(notes_path) = get_notes_path(&app_handle) {
         if let Ok(notes_json) = fs::read_to_string(&notes_path) {
@@ -324,7 +368,7 @@ pub(crate) async fn export_notes_zip(app: tauri::AppHandle, notes_json: String) 
         .into_path()
         .map_err(|e| format!("Invalid destination path: {}", e))?;
 
-    let config_dir = app.path().app_config_dir().ok();
+    let config_dir = get_app_data_dir(&app).ok();
     let count = portability::write_notes_zip_with_attachments(
         &notes_json,
         &dest,
@@ -359,7 +403,7 @@ pub(crate) async fn import_notes_zip(app: tauri::AppHandle) -> Result<String, St
         .into_path()
         .map_err(|e| format!("Invalid zip path: {}", e))?;
 
-    let config_dir = app.path().app_config_dir().ok();
+    let config_dir = get_app_data_dir(&app).ok();
     let (kind, notes) =
         portability::read_notes_zip_with_attachments(&src, config_dir.as_deref())?;
     Ok(serde_json::json!({
@@ -394,7 +438,7 @@ pub(crate) async fn export_markdown_folder(
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let config_dir = app.path().app_config_dir().ok();
+    let config_dir = get_app_data_dir(&app).ok();
     let (count, created_dir) = portability::write_markdown_folder_with_attachments(
         &notes_json,
         &parent_dir,
@@ -428,7 +472,7 @@ pub(crate) async fn import_markdown_folder(app: tauri::AppHandle) -> Result<Stri
         .into_path()
         .map_err(|e| format!("Invalid folder path: {}", e))?;
 
-    let config_dir = app.path().app_config_dir().ok();
+    let config_dir = get_app_data_dir(&app).ok();
     let notes = portability::read_markdown_folder_with_attachments(&dir, config_dir.as_deref())?;
     Ok(serde_json::json!({
         "cancelled": false,
@@ -438,3 +482,40 @@ pub(crate) async fn import_markdown_folder(app: tauri::AppHandle) -> Result<Stri
     .to_string())
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detect_portable_data_dir_uses_exe_sibling_data_when_marker_exists() {
+        let base = std::env::temp_dir().join(format!(
+            "carrotnotes_portable_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let fake_exe = base.join("carrotnotes.exe");
+        fs::write(&fake_exe, b"").unwrap();
+
+        // Without marker -> standard installed mode (None)
+        assert_eq!(detect_portable_data_dir_for_exe(&fake_exe), None);
+
+        // With portable.txt -> <exe_dir>/data
+        fs::write(base.join("portable.txt"), b"portable").unwrap();
+        assert_eq!(
+            detect_portable_data_dir_for_exe(&fake_exe),
+            Some(base.join("data"))
+        );
+
+        // With .portable instead of portable.txt -> <exe_dir>/data
+        fs::remove_file(base.join("portable.txt")).unwrap();
+        fs::write(base.join(".portable"), b"").unwrap();
+        assert_eq!(
+            detect_portable_data_dir_for_exe(&fake_exe),
+            Some(base.join("data"))
+        );
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}

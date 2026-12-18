@@ -263,14 +263,13 @@ pub(crate) fn send_desktop_notification(title: &str, body: &str) {
 
 #[tauri::command]
 pub(crate) fn get_app_info(app_handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
-    let data_dir = app_handle
-        .path()
-        .app_config_dir()
+    let data_dir = crate::storage::get_app_data_dir(&app_handle)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
     Ok(serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "dataDir": data_dir,
+        "portable": crate::storage::is_portable_mode(),
     }))
 }
 
@@ -292,9 +291,7 @@ pub(crate) fn get_platform_info(app_handle: tauri::AppHandle) -> Result<serde_js
         "~/Documents/CarrotNotes".to_string()
     };
 
-    let data_dir = app_handle
-        .path()
-        .app_config_dir()
+    let data_dir = crate::storage::get_app_data_dir(&app_handle)
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_default();
 
@@ -370,7 +367,7 @@ pub(crate) fn open_note_attachment(
         return Err("Invalid attachment filename".to_string());
     }
     let safe_id = attachments::sanitize_note_id(&note_id)?;
-    let config_dir = app_handle.path().app_config_dir().map_err(|e| e.to_string())?;
+    let config_dir = crate::storage::get_app_data_dir(&app_handle)?;
     let path = attachments::note_attachments_dir(&config_dir, &note_id)?.join(&filename);
     if !path.is_file() {
         return Err("Attachment file not found".to_string());

@@ -13,7 +13,7 @@ mod wayland_shortcuts;
 pub mod attachments;
 pub mod portability;
 mod snapshots;
-mod storage;
+pub mod storage;
 mod sync;
 mod system;
 mod updater;
