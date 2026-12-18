@@ -69,11 +69,25 @@ export default function DocsInstallPage() {
       </section>
 
       <section className="page-section">
-        <h2 className="page-section-title">Windows (.exe / .msi)</h2>
+        <h2 className="page-section-title">Windows (.exe / .msi / Portable .zip)</h2>
         <p className="page-section-lead">
           Download <code>carrotnotes_{SITE.version}_x64-setup.exe</code> (or the{" "}
           <code>.msi</code> installer from GitHub Releases) and run it. Uses the built-in Windows
           WebView2 runtime.
+        </p>
+        <p className="page-section-lead">
+          Prefer zero install? Grab{" "}
+          <a
+            href={SITE.downloads.windowsPortable}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-link"
+          >
+            <code>carrotnotes_{SITE.version}_x64_portable.zip</code>
+          </a>
+          , unzip anywhere, and run <code>carrotnotes.exe</code>. Keeping the included{" "}
+          <code>portable.txt</code> marker file next to the executable stores all notes, settings,
+          snapshots, attachments, and WebView2 data inside a local <code>.\data\</code> folder.
         </p>
         <div className="docs-callout">
           <h3>First launch on Windows (SmartScreen)</h3>

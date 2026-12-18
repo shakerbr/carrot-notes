@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
 PackageIdentifier: shakerbr.CarrotNotes
-PackageVersion: 0.4.0
+PackageVersion: 0.4.1
 PackageLocale: en-US
 Publisher: Shaker Br
 PublisherUrl: https://github.com/shakerbr
@@ -29,7 +29,7 @@ Tags:
   - nextcloud
   - tauri
   - open-source
-ReleaseNotesUrl: https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.0
+ReleaseNotesUrl: https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.1
 Documentations:
   - DocumentLabel: Documentation
     DocumentUrl: https://carrot-notes.spidrahub.com/docs

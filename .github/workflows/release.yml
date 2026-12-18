@@ -191,6 +191,10 @@ attachments, and WebView2 cache inside the local .\data folder instead of %APPDA
               `windowsExe:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_x64-setup.exe"`
             );
             src = src.replace(
+              /windowsPortable:\s*\n?\s*"https:\/\/github\.com\/shakerbr\/carrot-notes\/releases\/download\/[^"]+"/,
+              `windowsPortable:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_x64_portable.zip"`
+            );
+            src = src.replace(
               /macosDmg:\s*\n?\s*"https:\/\/github\.com\/shakerbr\/carrot-notes\/releases\/download\/[^"]+"/,
               `macosDmg:\n      "https://github.com/shakerbr/carrot-notes/releases/download/${tag}/carrotnotes_${ver}_universal.dmg"`
             );

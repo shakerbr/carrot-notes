@@ -194,7 +194,7 @@ Download the latest release from [**GitHub Releases**](https://github.com/shaker
 
 ```bash
 sudo apt update
-sudo apt install ./carrotnotes_0.4.0_amd64.deb
+sudo apt install ./carrotnotes_0.4.1_amd64.deb
 ```
 
 > **Troubleshooting:** On fresh installs or live sessions (e.g. Kubuntu, Ubuntu, Debian), `apt install` may report unmet dependencies such as `libayatana-appindicator3-1` or `libwebkit2gtk-4.1-0`. Run **`sudo apt update`** first (and on Ubuntu/Kubuntu live sessions, **`sudo add-apt-repository universe -y`**) to refresh package indexes. If problems persist, use the **AppImage** below (no system packages required).
@@ -202,8 +202,8 @@ sudo apt install ./carrotnotes_0.4.0_amd64.deb
 ### AppImage (portable Linux)
 
 ```bash
-chmod +x carrotnotes_0.4.0_amd64.AppImage
-./carrotnotes_0.4.0_amd64.AppImage
+chmod +x carrotnotes_0.4.1_amd64.AppImage
+./carrotnotes_0.4.1_amd64.AppImage
 ```
 
 ### macOS (Homebrew or Universal `.dmg`)
@@ -214,12 +214,12 @@ Install via the official Homebrew tap (recommended — avoids the Gatekeeper pro
 brew install --cask --no-quarantine shakerbr/tap/carrot-notes
 ```
 
-Or download `carrotnotes_0.4.0_universal.dmg` from GitHub Releases and drag `carrotnotes` into `Applications`.
+Or download `carrotnotes_0.4.1_universal.dmg` from GitHub Releases and drag `carrotnotes` into `Applications`.
 - *First launch (macOS Gatekeeper):* Since the app is not Apple-notarized, macOS may show *"Apple could not verify carrotnotes"*. Click **Done**, then open **System Settings → Privacy & Security → Security** and click **Open Anyway** (one-time per version), or run `xattr -cr /Applications/carrotnotes.app` in Terminal.
 
 ### Windows & Other Packaging
 
-- **Windows:** Download `carrotnotes_0.4.0_x64-setup.exe` (or `.msi`) from GitHub Releases — or use the standalone **Portable `.zip`** (starting with `v0.4.1`, unzip anywhere and run `carrotnotes.exe`; keeping `portable.txt` next to the `.exe` stores all notes, settings, snapshots, attachments, and WebView2 state inside `.\data\`).
+- **Windows:** Download `carrotnotes_0.4.1_x64-setup.exe` (or `.msi`) from GitHub Releases — or use the standalone **Portable `.zip`** (`carrotnotes_0.4.1_x64_portable.zip`: unzip anywhere and run `carrotnotes.exe`; keeping `portable.txt` next to the `.exe` stores all notes, settings, snapshots, attachments, and WebView2 state inside `.\data\`).
   - *First launch (Windows SmartScreen):* Since Carrot Notes is an independent, unsigned open-source app, Windows may show *"Windows protected your PC"*. Click **More info → Run anyway**.
   - Winget manifests are maintained in [`packaging/winget/`](packaging/winget/).
 - **Flatpak (Linux):** See [`packaging/flatpak/README.md`](packaging/flatpak/README.md).

@@ -1,6 +1,6 @@
 # Maintainer: Shaker Br <https://github.com/shakerbr>
 pkgname=carrotnotes-bin
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="Fast, local-first floating desktop sticky notes with Markdown and optional sync"
 arch=('x86_64')

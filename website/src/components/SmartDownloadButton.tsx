@@ -18,6 +18,7 @@ const ALL_OPTIONS: DownloadOption[] = [
   { label: "Fedora / RHEL", ext: ".rpm", href: SITE.downloads.rpm, os: "linux" },
   { label: "Linux Portable", ext: "AppImage", href: SITE.downloads.appImage, os: "linux" },
   { label: "Windows Installer", ext: ".exe (NSIS)", href: SITE.downloads.windowsExe, os: "windows" },
+  { label: "Windows Portable", ext: ".zip", href: SITE.downloads.windowsPortable, os: "windows" },
   { label: "Windows MSI", ext: ".msi", href: SITE.downloads.windowsMsi, os: "windows" },
   { label: "macOS Universal", ext: ".dmg", href: SITE.downloads.macosDmg, os: "macos" },
 ];

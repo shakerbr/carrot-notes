@@ -7,22 +7,24 @@ export const SITE = {
   releases: "https://github.com/shakerbr/carrot-notes/releases",
   releasesLatest: "https://github.com/shakerbr/carrot-notes/releases/latest",
   issues: "https://github.com/shakerbr/carrot-notes/issues",
-  version: "0.4.0",
-  versionTag: "v0.4.0",
+  version: "0.4.1",
+  versionTag: "v0.4.1",
   releaseHighlight:
-    "Floating formatting toolbar, rich note cards & cross-platform polish",
+    "Windows Portable .zip, Wayland global hotkeys & standalone Command Palette",
   author: "Shaker Br",
   license: "MIT",
   downloads: {
-    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.deb",
-    rpm: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes-0.4.0-1.x86_64.rpm",
+    deb: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_amd64.deb",
+    rpm: "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes-0.4.1-1.x86_64.rpm",
     appImage:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_amd64.AppImage",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_amd64.AppImage",
     windowsExe:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_x64-setup.exe",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_x64-setup.exe",
     windowsMsi:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_x64_en-US.msi",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_x64_en-US.msi",
+    windowsPortable:
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_x64_portable.zip",
     macosDmg:
-      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.0/carrotnotes_0.4.0_universal.dmg",
+      "https://github.com/shakerbr/carrot-notes/releases/download/v0.4.1/carrotnotes_0.4.1_universal.dmg",
   },
 } as const;

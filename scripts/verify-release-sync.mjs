@@ -51,13 +51,14 @@ check(
   `website/src/lib/config.ts is missing version: "${version}" or versionTag: "${versionTag}"`
 );
 
-// 2. All 6 direct installer URLs in website/src/lib/config.ts match current version
+// 2. All 7 direct installer URLs in website/src/lib/config.ts match current version
 const requiredAssets = [
   `releases/download/${versionTag}/carrotnotes_${version}_amd64.deb`,
   `releases/download/${versionTag}/carrotnotes-${version}-1.x86_64.rpm`,
   `releases/download/${versionTag}/carrotnotes_${version}_amd64.AppImage`,
   `releases/download/${versionTag}/carrotnotes_${version}_x64-setup.exe`,
   `releases/download/${versionTag}/carrotnotes_${version}_x64_en-US.msi`,
+  `releases/download/${versionTag}/carrotnotes_${version}_x64_portable.zip`,
   `releases/download/${versionTag}/carrotnotes_${version}_universal.dmg`,
 ];
 for (const asset of requiredAssets) {

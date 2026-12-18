@@ -64,6 +64,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.4.1" date="2026-12-18">
+      <url type="details">https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.1</url>
+      <description>
+        <p>Windows standalone portable .zip mode, native Wayland GlobalShortcuts portal with CLI trigger flags, standalone centered Command Palette with recent/frequent action ranking and note Ctrl+K, persisted Dashboard geometry, and GNOME 49 Flatpak rendering fixes.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-12">
       <url type="details">https://github.com/shakerbr/carrot-notes/releases/tag/v0.4.0</url>
       <description>

@@ -31,8 +31,86 @@ export default function ChangelogPage() {
 
       <article className="changelog-entry">
         <div className="changelog-version">
-          <h2>0.4.0</h2>
+          <h2>0.4.1</h2>
           <span className="version-badge">Latest</span>
+          <span className="changelog-date">December 18, 2026</span>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Added</h3>
+          <ul>
+            <li>
+              <strong>Windows Standalone Portable Mode (<code>.zip</code>)</strong> — placing{" "}
+              <code>portable.txt</code> (or <code>.portable</code>) next to{" "}
+              <code>carrotnotes.exe</code> stores all notes, settings, snapshots, attachments,
+              Dashboard geometry, and WebView2 data inside a local <code>.\data\</code> folder
+              instead of <code>%APPDATA%</code>. Automatically published as{" "}
+              <code>carrotnotes_0.4.1_x64_portable.zip</code> (closes #21)
+            </li>
+            <li>
+              <strong>Native Wayland Global Shortcuts Portal</strong> — full cross-window global
+              hotkeys on GNOME 48+ / Ubuntu and KDE Plasma 6 via{" "}
+              <code>org.freedesktop.portal.GlobalShortcuts</code>, plus CLI trigger flags (
+              <code>--toggle-dashboard</code>, <code>--new-note</code>,{" "}
+              <code>--command-palette</code>)
+            </li>
+            <li>
+              <strong>Standalone Centered Command Palette &amp; Note <code>Ctrl+K</code></strong>{" "}
+              — opens as a compact, centered floating palette (<code>440×420</code>) without
+              flashing the Dashboard behind it, works inside sticky note windows, and ranks your{" "}
+              <strong>last 3 used actions</strong> (<code>Recent</code>) followed by most used (
+              <code>Frequent</code>)
+            </li>
+            <li>
+              <strong>Persisted Dashboard Window Geometry</strong> — saves and restores Dashboard{" "}
+              <code>(x, y)</code> position and size across restarts, tray hide/show, and standalone
+              Command Palette transitions
+            </li>
+            <li>
+              <strong>Packaging &amp; Discoverability</strong> — official macOS Homebrew Tap (
+              <code>shakerbr/homebrew-tap</code>), Windows Winget manifests, Arch AUR{" "}
+              <code>PKGBUILD</code>, GNOME 49 Flatpak runtime fixes, and website SEO (
+              <code>robots.txt</code>, <code>sitemap.xml</code>, OpenGraph/Twitter cards)
+            </li>
+          </ul>
+        </div>
+
+        <div className="changelog-section">
+          <h3>Fixed</h3>
+          <ul>
+            <li>
+              <strong>Global hotkey key-repeat leak</strong> — held trigger keys (e.g.{" "}
+              <code>Ctrl+Shift+Super+N</code>) no longer leak repeated characters into the Command
+              Palette input
+            </li>
+            <li>
+              <strong>Command Palette tab navigation</strong> — fixed tab ID aliases so{" "}
+              <strong>Open / Toggle Dashboard</strong>, <strong>Preferences</strong>,{" "}
+              <strong>Sync</strong>, and <code>#tag</code> filters always open the right tab
+            </li>
+            <li>
+              <strong>GNOME 49 Flatpak rendering</strong> — switched to{" "}
+              <code>shared-modules/libappindicator-gtk3</code>, <code>--socket=x11</code>,{" "}
+              <code>WEBKIT_DISABLE_DMABUF_RENDERER=0</code>, and <code>EGL_PLATFORM=x11</code>
+            </li>
+          </ul>
+        </div>
+
+        <p style={{ marginTop: "1.5rem" }}>
+          <a
+            href={`${SITE.releases}/tag/v0.4.1`}
+            className="btn btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download v0.4.1
+          </a>
+        </p>
+      </article>
+
+      <article className="changelog-entry">
+        <div className="changelog-version">
+          <h2>0.4.0</h2>
           <span className="changelog-date">December 12, 2026</span>
         </div>
 
